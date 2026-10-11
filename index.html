@@ -449,7 +449,8 @@
         <div class="modal-content" style="background: #fdf5e6; border-color: #8b4513;">
             <h3 style="text-align:center; color: #8b4513; margin-top:0;">📜 剧情回放卷宗 📜</h3>
             <p style="font-size:12px; color:#666; text-align:center;">阅览过往剧情，或手动修改 AI 判定的错误</p>
-            <div id="history-list-container" style="max-height: 60vh; overflow-y: auto; padding: 10px; background: rgba(255,255,255,0.7); border: 1px solid #d2b48c; border-radius: 8px;">
+            <button class="btn-sm" id="compress-hist-btn" style="background:#2e8b57; width:100%; padding:8px; margin-bottom:12px; font-size:13px; font-weight:bold; border-radius:8px;" onclick="compressHistoryToSummary()">⚡ 提炼前情大纲 (保留最新30回，清爽提速)</button>
+            <div id="history-list-container" style="max-height: 55vh; overflow-y: auto; padding: 10px; background: rgba(255,255,255,0.7); border: 1px solid #d2b48c; border-radius: 8px;">
             </div>
             <button class="close-btn" style="margin-top:15px; background: #8b4513;" onclick="document.getElementById('history-modal').classList.remove('active')">合上卷宗</button>
         </div>
@@ -1636,6 +1637,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             const empP = gameState.empPersonality || document.getElementById('emp-personality-val').innerText;
             const pregText = gameState.pregnancy === 0 ? "无" : `怀孕${gameState.pregnancy}个月`;
             const wbText = gameState.worldbook ? `【世界书】\n${gameState.worldbook}\n` : "";
+            const summaryText = gameState.storySummary ? `\n【前情提要·过往历史大纲】\n${gameState.storySummary}\n` : "";
             
             let chronicleText = "";
             if(gameState.chronicles && gameState.chronicles.length > 0) {
@@ -1712,7 +1714,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${gameState.rank}，孕期：${pregText}。
 属性：${statsText}。
 皇帝：${gameState.empName}，年龄：${gameState.empAge}岁，性格：【${empP}】（⚠️极其重要：皇帝所有台词、动作必须100%贴合该性格！刚正绝不偏私，风流极易撩拨，冷漠字字如冰，天真喜怒无常，温柔如沐春风，傲娇口是心非，腹黑笑里藏刀。严禁全部写成千篇一律的温和霸道总裁！）。
-${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
+${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
 
 【剧情与排版铁律】
 1. 所有剧情描述、场景过渡、动作描写，必须统统使用 [发言] 标签！把“旁白”或“系统”当成一个人名。
@@ -2517,7 +2519,7 @@ ${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
             showModal('wb-modal');
         }
 
-/* ================= 📜 剧情回放与编辑系统 ================= */
+/* ================= 📜 剧情回放与大纲压缩系统 ================= */
         function showHistory() {
             renderHistoryList();
             showModal('history-modal');
@@ -2530,13 +2532,30 @@ ${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
         function renderHistoryList() {
             const container = document.getElementById('history-list-container');
             container.innerHTML = '';
-            if(!gameState.history || gameState.history.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color:#999;">暂无剧情记录</div>'; return;
+
+            // 📜 1. 若已有前情大纲，置顶渲染大纲专属展示卡片
+            if (gameState.storySummary) {
+                container.innerHTML += `
+                    <div style="background: #fff8dc; border: 2px solid #b8860b; border-radius: 8px; padding: 12px; margin-bottom: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+                            <strong style="color: #8b4513; font-size: 14px;">📖 【过往历史前情大纲】</strong>
+                            <button class="btn-sm" style="background:#8b4513; font-size:11px; padding:2px 8px;" onclick="editStorySummary()">✏️ 修改大纲</button>
+                        </div>
+                        <div style="font-size: 13px; line-height: 1.6; color: #444; white-space: pre-wrap;">${escapeHTML(gameState.storySummary)}</div>
+                    </div>
+                `;
             }
+
+            if (!gameState.history || gameState.history.length === 0) {
+                container.innerHTML += '<div style="text-align:center; color:#999; padding:20px 0;">暂无剧情记录</div>';
+                return;
+            }
+
+            // 📜 2. 渲染当前保留的对话（通常为最近30条）
             gameState.history.forEach((msg, idx) => {
                 let isUser = msg.role === 'user';
                 let color = isUser ? '#4682b4' : '#c71585';
-                let roleName = isUser ? '【玩家 / 系统触发】' : '【AI 剧情生成】';
+                let roleName = isUser ? '【玩家 / 行动】' : '【剧情进展】';
                 
                 container.innerHTML += `
                     <div style="margin-bottom:15px; border-bottom:1px dashed #d2b48c; padding-bottom:10px;">
@@ -2555,6 +2574,81 @@ ${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
             setTimeout(() => { container.scrollTop = container.scrollHeight; }, 50);
         }
 
+        // ⚡ 一键提炼大纲：保留最近30条，前文浓缩为史官大纲
+        async function compressHistoryToSummary() {
+            if (!gameState.history || gameState.history.length <= 30) {
+                return alert("⚠️ 当前剧情记录不足30回（现存 " + (gameState.history ? gameState.history.length : 0) + " 回），运行流畅，暂无需提炼压缩！");
+            }
+
+            const apiData = JSON.parse(localStorage.getItem('palace_api_settings') || '{}');
+            if (!apiData.url || !apiData.key) return alert("请先在左上角菜单配置好 API 密钥再执行提炼！");
+
+            let toSummarizeCount = gameState.history.length - 30;
+            if (!confirm(`确定要提炼前情大纲吗？\n将把前 ${toSummarizeCount} 回对话提炼为精炼史官大纲，并保留最新的 30 回对话。\n（此操作将彻底解除卡顿，大幅提升响应速度！）`)) return;
+
+            const btn = document.getElementById('compress-hist-btn');
+            if (btn) { btn.innerText = "⏳ 史官正在编撰大纲，请稍候..."; btn.disabled = true; }
+
+            const toSummarize = gameState.history.slice(0, gameState.history.length - 30);
+            const keepHistory = gameState.history.slice(-30);
+
+            let oldSummaryPart = gameState.storySummary ? `【此前已有的大纲背景】：\n${gameState.storySummary}\n\n` : "";
+            let historyText = toSummarize.map(m => (m.role === 'user' ? '玩家' : '剧情') + '：' + m.content).join("\n");
+
+            // 防单次字符过载
+            if (historyText.length > 15000) historyText = historyText.slice(-15000);
+
+            const prompt = `你是《水云间》文字游戏的宫廷史官。请根据以下过往剧情对话，撰写一份条理清晰、文字优美的【前情提要大纲】（400~600字）。
+${oldSummaryPart}【本次需总结的历史对话（共${toSummarize.length}回）】：
+${historyText}
+
+【撰写要求】：
+1. 重点归纳：重要人物的生死废黜、位份晋降、子嗣诞生、重大恩怨冲突、皇帝好感变化及核心主线进展。
+2. 语言紧凑干练，按时间脉络叙述。
+3. 必须且只能输出大纲正文，严禁输出任何多余寒暄、说明或系统指令标签！`;
+
+            try {
+                let fetchUrl, headers, requestBody;
+                if (apiData.provider === 'gemini') {
+                    fetchUrl = `${apiData.url}/v1beta/models/${apiData.model || 'gemini-1.5-flash'}:generateContent?key=${apiData.key}`;
+                    headers = { 'Content-Type': 'application/json' };
+                    requestBody = { contents: [{ role: 'user', parts: [{ text: prompt }] }] };
+                } else {
+                    fetchUrl = `${apiData.url}/v1/chat/completions`;
+                    headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiData.key}` };
+                    requestBody = { model: apiData.model, messages: [{ role: "user", content: prompt }] };
+                }
+
+                const res = await fetch(fetchUrl, { method: 'POST', headers, body: JSON.stringify(requestBody) });
+                if (!res.ok) throw new Error("API请求失败 (" + res.status + ")");
+                const json = await res.json();
+                let summaryResult = apiData.provider === 'gemini' ? json.candidates[0].content.parts[0].text : json.choices[0].message.content;
+
+                gameState.storySummary = summaryResult.trim();
+                gameState.history = keepHistory;
+                autoSave();
+                renderHistoryList();
+                showToast("⚡ 前情大纲提炼完成！回放卡顿已解除！");
+            } catch (err) {
+                alert("提炼大纲失败：" + err.message);
+                console.error(err);
+            } finally {
+                if (btn) { btn.innerText = "⚡ 提炼前情大纲 (保留最新30回，清爽提速)"; btn.disabled = false; }
+            }
+        }
+
+        // 手动修改前情大纲
+        function editStorySummary() {
+            let current = gameState.storySummary || "";
+            let updated = prompt("【修改前情大纲】\n可自由补记或删改过往历史记忆：", current);
+            if (updated !== null) {
+                gameState.storySummary = updated.trim();
+                autoSave();
+                renderHistoryList();
+                showToast("大纲已更新！");
+            }
+        }
+
         function editHistory(idx) {
             document.getElementById(`hist-content-${idx}`).style.display = 'none';
             document.getElementById(`hist-edit-${idx}`).style.display = 'block';
@@ -2567,7 +2661,7 @@ ${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
             
             if (idx === gameState.history.length - 1) {
                 let cleanText = newText.replace(/\[天宠[+-]\d+\]/g, '').replace(/\[位份[：:].*?\]/g, '').replace(/\[背景[：:].*?\]/g, '').replace(/\[更新.*?\]/g, '').trim();
-                const chunkRegex = /(?:\[|【)发言(?:\]|】)\s*([^：:]+)[：:]([\s\S]*?)(?=(?:(?:\[|【)发言(?:\]|】))|$)/g;
+                const chunkRegex = /(?:\[\vert{}【)发言(?:\]|】)\s*([^：:]+)[：:]([\s\S]*?)(?=(?:(?:\[\vert{}【)发言(?:\]|】))|\$)/g;
                 let cMatch, lastSpeaker = gameState.history[idx].role === 'assistant' ? '系统' : gameState.playerName, lastText = cleanText;
                 while ((cMatch = chunkRegex.exec(cleanText)) !== null) {
                     lastSpeaker = cMatch[1].trim(); 
