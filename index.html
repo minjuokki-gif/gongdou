@@ -60,6 +60,7 @@
         
         .game-time-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); color: white; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #ffd700; box-shadow: 0 0 10px rgba(255,215,0,0.5); z-index: 50;}
         .game-money-display { position: absolute; top: 60px; right: 20px; background: rgba(0,0,0,0.6); color: #98fb98; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #3cb371; box-shadow: 0 0 10px rgba(60,179,113,0.5); z-index: 50;}
+        .game-prestige-display { position: absolute; top: 100px; right: 20px; background: rgba(0,0,0,0.6); color: #d8b4fe; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #a855f7; box-shadow: 0 0 10px rgba(168,85,247,0.45); z-index: 50;}
         .loc-display { position: absolute; top: 115px; left: 20px; color: white; text-shadow: 1px 1px 3px black; font-weight: bold; font-size: 15px; z-index: 50; background: rgba(0,0,0,0.4); padding: 4px 10px; border-radius: 15px; }
 
         /* 📸 ✨ 双人同屏：最大化立绘防遮挡排版 ✨ 📸 */
@@ -142,6 +143,18 @@
         .form-group { margin-bottom: 15px; }
         .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
         #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; display: none; z-index: 7000; text-align: center; }
+        .bedroom-fab { position: absolute; top: 152px; left: 20px; z-index: 55; background: linear-gradient(135deg,#a855f7,#7c3aed); color: #fff; border: 2px solid rgba(255,255,255,0.85); border-radius: 22px; padding: 8px 15px; font-family: inherit; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(124,58,237,0.45); display: none; }
+        .bed-section-title { margin: 14px 0 6px; font-weight: bold; color: #4c1d95; border-bottom: 1px dashed #c4b5fd; padding-bottom: 4px; }
+        .bed-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 8px; }
+        .bed-card { background: #fff; border: 1px solid #d8b4fe; border-radius: 10px; padding: 8px; font-size: 13px; color: #3b2a55; }
+        .bed-name { font-weight: bold; color: #4c1d95; font-size: 13px; }
+        .bed-desc { font-size: 11px; color: #7e6a94; line-height: 1.4; }
+        .bed-btn { background: #7c3aed; color: #fff; border: none; border-radius: 14px; padding: 4px 12px; font-size: 12px; font-family: inherit; cursor: pointer; font-weight: bold; }
+        .bed-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .bed-btn-ghost { background: #ede9fe; color: #6d28d9; }
+        .bed-btn-action { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 10px; border-radius: 10px; background: #f5f3ff; color: #4c1d95; border: 1px solid #c4b5fd; text-align: left; }
+        .bed-btn-action small { font-weight: normal; font-size: 11px; color: #7e6a94; }
+        #bedroom-panel-content { max-height: 65vh; overflow-y: auto; padding-right: 4px; }
     </style>
 </head>
 <body>
@@ -194,7 +207,7 @@
             </div>
             <div class="system-feedback" id="sys-feedback">等待嬷嬷验看(需配置识图API)...</div>
             <div class="stats-grid" id="stats-grid"></div>
-            <div class="pts-row">潜能：<span id="pts-left">10</span></div>
+            <div class="pts-row">潜能（1点=100属性，初始各项500，满分1000）：<span id="pts-left">10</span></div>
             <button class="submit-btn" id="submit-btn" onclick="goToEmperorSettings()">✨ 呈递名册，设置帝王 ✨</button>
         </div>
     </div>
@@ -247,8 +260,10 @@
     <div id="gameplay-screen" class="screen">
         <button class="back-btn" id="leave-scene-btn" style="position:absolute; top:75px; left:20px; z-index:50;" onclick="showMap()">‹ 离开当前场景</button>
         <div class="loc-display" id="loc-display">当前位置：皇帝正殿</div>
+        <button class="bedroom-fab" id="bedroom-panel-btn" onclick="openBedroomPanel()">🛏 寝居行动</button>
         <div class="game-time-display" id="game-time">入宫1年1月 上旬</div>
         <div class="game-money-display" id="game-money">银两：0</div>
+        <div class="game-prestige-display" id="game-prestige">威望：0</div>
         
         <img id="player-trans-ingame" class="portrait-trans player-pos-trans" src="">
         <img id="player-framed-ingame" class="portrait-framed player-pos-framed" src="">
@@ -315,6 +330,7 @@
                     <p style="margin:5px 0;"><b>姓名：</b><span id="player-name-val"></span></p>
                     <p style="margin:5px 0;"><b>位份：</b><span id="player-rank-val" style="color:#b8860b; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>家世：</b><span id="player-bg-display"></span></p>
+                    <p style="margin:5px 0;"><b>威望：</b><span id="player-prestige-val" style="color:#7b2fbe; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>孕期：</b><span id="player-preg-val" style="color:#e91e63;"></span></p>
                     <p style="margin:5px 0;"><b>子嗣：</b><span id="player-child-val" style="color:#4682b4;"></span></p>
                     <div class="al-grid" id="modal-stats-grid" style="background: rgba(255,255,255,0.7);"></div>
@@ -359,6 +375,7 @@
                 <div class="al-left">
                     <p style="margin:5px 0;"><b>家世：</b><span id="cd-bg"></span></p>
                     <p style="margin:5px 0;"><b>圣宠：</b><span id="cd-favor" style="color:#b8860b; font-weight:bold;"></span></p>
+                    <p style="margin:5px 0;"><b>威望：</b><span id="cd-prestige" style="color:#7b2fbe; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>性格：</b><span id="cd-personality"></span></p>
                     <p style="margin:5px 0;"><b>人际：</b><span id="cd-relations"></span></p>
                     <p style="margin:5px 0;"><b>孕期：</b><span id="cd-preg" style="color:#e91e63;"></span></p>
@@ -374,7 +391,8 @@
                     </div>
                 </div>
             </div>
-            <button class="close-btn" style="background:#ff8c00; margin-top: 10px; margin-bottom: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.2);" onclick="editCurrentConcubine()">✏️ 神仙造化 (修改此妃档案)</button>
+            <button class="close-btn" style="background:#7c3aed; margin-top: 10px; margin-bottom: 5px;" onclick="openVisitCurrentNpc()">💬 相处 · 送礼</button>
+            <button class="close-btn" style="background:#ff8c00; margin-top: 2px; margin-bottom: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.2);" onclick="editCurrentConcubine()">✏️ 神仙造化 (修改此妃档案)</button>
             <button class="close-btn" style="background:#d02090;" onclick="document.getElementById('concubine-detail-modal').classList.remove('active')">返回花名册</button>
         </div>
     </div>
@@ -465,6 +483,22 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="bedroom-modal" style="z-index: 6400;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#a855f7; background:#faf5ff; max-width:560px;">
+            <h3 style="text-align:center; color:#6d28d9; margin-top:0;">🛏 寝居 · 行动面板</h3>
+            <div id="bedroom-panel-content"></div>
+            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="document.getElementById('bedroom-modal').classList.remove('active')">收起面板</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="visit-modal" style="z-index: 6500;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#a855f7; background:#faf5ff; max-width:520px;">
+            <h3 style="text-align:center; color:#6d28d9; margin-top:0;">💬 当面相处</h3>
+            <div id="visit-panel-content" style="max-height:60vh; overflow-y:auto; padding-right:4px;"></div>
+            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="returnToNpcDetail()">返回妃嫔档案</button>
+        </div>
+    </div>
+
     <div id="toast"></div>
 
     <script>
@@ -474,10 +508,16 @@
         const periods = ['上旬', '中旬', '下旬'];
         let prevScreen = 'start-screen';
         let lastRawInput = ""; // 核心修复：用于防吞字
+
+        // 属性统一 0~1000 制：建卡每项初始 500（即原本的 5），1 潜力点 = 100 属性；满分 1000
+        const STAT_MAX = 1000;
+        const STAT_START = 500;
+        const STAT_POINT = 100;
         
         const defaultState = {
             playerAvatar: '', empAvatar: '', playerName: '', empName: '', empAge: 20, empPersonality: '风流',
-            favor: 0, year: 1, month: 1, period: 0, rank: '待定', 
+            favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
+            ap: 3, inventory: {}, statScale: 1000,
             pregnancy: 0, children: [], 
             worldbook: '', harem: [], history: [], isGenerating: false, currentLoc: '皇帝正殿',
             isPlayerTransparent: false, isEmpTransparent: false,
@@ -491,8 +531,621 @@
         let gameState = JSON.parse(JSON.stringify(defaultState));
         let dialogueQueue = []; let isTyping = false; let typeTimer = null;
 
+        /* =========================================================
+           👑 位份 / 威望体系 —— 月度自动结算 + 有依据的圣意晋位
+           need = 升入该位份所需的最低威望；quota = 同时在位上限（9999 = 不限）
+           想调节奏，只改这张表就行。
+        ========================================================= */
+        const RANK_TABLE = [
+            { name: '官女子', need: 0, quota: 9999, salary: 10 },
+            { name: '答应', need: 15, quota: 9999, salary: 20 },
+            { name: '常在', need: 40, quota: 9999, salary: 30 },
+            { name: '贵人', need: 80, quota: 9999, salary: 50 },
+            { name: '嫔', need: 140, quota: 6, salary: 100 },
+            { name: '妃', need: 220, quota: 4, salary: 200 },
+            { name: '贵妃', need: 320, quota: 2, salary: 300 },
+            { name: '皇贵妃', need: 440, quota: 1, salary: 400 },
+            { name: '皇后', need: 600, quota: 1, salary: 500 }
+        ];
+
+        function roundPrestige(n) { return Math.round((Number(n) || 0) * 10) / 10; }
+        function formatPrestige(n) { const v = roundPrestige(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+
+        function normalizeRankName(rawRank) {
+            const s = String(rawRank == null ? '' : rawRank).replace(/\s/g, '');
+            if (!s) return '';
+            const exact = RANK_TABLE.find(r => r.name === s);
+            if (exact) return exact.name;
+            const sorted = [...RANK_TABLE].sort((a, b) => b.name.length - a.name.length);
+            const hit = sorted.find(r => s.includes(r.name));
+            return hit ? hit.name : s;
+        }
+        function getRankIndex(rawRank) { return RANK_TABLE.findIndex(r => r.name === normalizeRankName(rawRank)); }
+        function getRankInfo(rawRank) { const i = getRankIndex(rawRank); return i >= 0 ? RANK_TABLE[i] : null; }
+        function getRankNeed(rawRank) { const info = getRankInfo(rawRank); return info ? info.need : 0; }
+        function getRankSalary(rawRank) { const info = getRankInfo(rawRank); return info ? info.salary : 20; }
+        function getNextRankInfo(rawRank) { const i = getRankIndex(rawRank); return (i >= 0 && i < RANK_TABLE.length - 1) ? RANK_TABLE[i + 1] : null; }
+
+        function countRankHolders(rawRank) {
+            const target = normalizeRankName(rawRank);
+            if (!RANK_TABLE.some(r => r.name === target)) return 0;
+            let count = 0;
+            if (normalizeRankName(gameState.rank) === target) count++;
+            (gameState.harem || []).forEach(h => {
+                if (!h || h.isDead) return;
+                if (h.rank && normalizeRankName(h.rank) === target) count++;
+            });
+            return count;
+        }
+
+        function hasRankVacancy(rawRank) {
+            const info = getRankInfo(rawRank);
+            return !!info && countRankHolders(info.name) < info.quota;
+        }
+
+        function updatePrestigeDisplay() {
+            const el = document.getElementById('game-prestige');
+            if (el) el.innerText = `威望：${formatPrestige(gameState.prestige)}`;
+            const rankEl = document.getElementById('player-rank-val');
+            if (rankEl) rankEl.innerText = gameState.rank;
+        }
+
+        function addPrestige(person, amount) {
+            if (!person) return 0;
+            const before = Number(person.prestige) || 0;
+            const after = Math.max(0, roundPrestige(before + (Number(amount) || 0)));
+            person.prestige = after;
+            if (person === gameState) updatePrestigeDisplay();
+            return roundPrestige(after - before);
+        }
+
+        // 剧情/沙盒直接贬位后，把威望压到新位份的起点，免得下个月又自动升回去
+        function syncPrestigeToRankBaseline(person) {
+            if (!person) return;
+            const info = getRankInfo(person.rank);
+            person.prestige = info ? info.need : 0;
+        }
+
+        const SPECIAL_RANKS = ['冷宫', '庶人', '废妃', '废后', '罪妾'];
+
+        // 圣意晋位：皇帝（AI）可以按功劳/宠爱直接晋位，但要有依据、守规矩，不能随手乱封
+        const AI_PROMOTION_MERIT_RE = /(诞下|诞育|皇子|公主|皇嗣|龙胎|龙裔|龙嗣|有喜|喜脉|怀孕|有孕|身孕|救驾|护驾|救主|护主|挡刀|舍身|立功|大功|有功|功勋|献策|献计|解围|赈灾|平乱|贤德|孝心|侍疾|才艺|献艺|琴艺|舞艺|诗书|刺绣|喜欢|钟情|恩宠|宠爱|侍寝|承宠|朕心甚悦|深得朕心)/;
+        const AI_PROMOTION_STRONG_RE = /(诞下|诞育|皇子|公主|皇嗣|龙胎|龙裔|救驾|护驾|救主|护主|挡刀|舍身|立功|大功|有功|献策|献计|赈灾|平乱)/;
+        const AI_PROMOTION_FAVOR_MIN = 60;
+
+        function evaluateAIPromotion(person, rawTarget, narrativeText, isPlayer) {
+            const curIdx = getRankIndex(person.rank);
+            const newIdx = getRankIndex(rawTarget);
+            if (curIdx < 0 || newIdx < 0 || newIdx <= curIdx) return { ok: false, reason: 'not_promotion', message: '不是晋升' };
+            const jump = newIdx - curIdx;
+            const text = String(narrativeText || '');
+            const strongMerit = AI_PROMOTION_STRONG_RE.test(text);
+            const merit = AI_PROMOTION_MERIT_RE.test(text);
+            const favor = Number(person.favor) || 0;
+            const prestige = Number(person.prestige) || 0;
+            const targetInfo = RANK_TABLE[newIdx];
+            const maxJump = strongMerit ? 2 : 1;
+            if (jump > maxJump) {
+                return { ok: false, reason: 'jump', message: `圣意晋位默认一次只能升一级，大功（诞育皇嗣/救驾等）最多可越一级；${RANK_TABLE[curIdx].name}→${targetInfo.name} 跨了${jump}级` };
+            }
+            if (countRankHolders(targetInfo.name) >= targetInfo.quota) {
+                return { ok: false, reason: 'quota', message: `${targetInfo.name}名额已满（${targetInfo.quota}席），这次晋位无法生效` };
+            }
+            const hasReason = merit || favor >= AI_PROMOTION_FAVOR_MIN || prestige >= targetInfo.need;
+            if (!hasReason) {
+                return { ok: false, reason: 'no_reason', message: `正文里没有功劳/恩宠依据（圣宠 ${favor}/100，威望 ${formatPrestige(prestige)}/${targetInfo.need}）` };
+            }
+            const why = merit ? '正文有功/恩宠依据' : (favor >= AI_PROMOTION_FAVOR_MIN ? `圣宠 ${favor}，帝王偏爱` : `威望 ${formatPrestige(prestige)} 已达门槛`);
+            return { ok: true, message: why };
+        }
+
+        // AI 的 [位份: ...]：开局初封、降位/废黜、冷宫/庶人起复，以及有理由的圣意晋位
+        function applyPlayerRankDecree(rawRank, narrativeText) {
+            const requested = normalizeRankName(rawRank);
+            if (!requested) return false;
+            const oldRaw = gameState.rank;
+            const oldIdx = getRankIndex(oldRaw);
+            const newIdx = getRankIndex(requested);
+            if (oldRaw === '待定' || oldIdx < 0) {
+                if (newIdx >= 0) {
+                    let idx = newIdx;
+                    while (idx > 0 && countRankHolders(RANK_TABLE[idx].name) >= RANK_TABLE[idx].quota) idx--;
+                    gameState.rank = RANK_TABLE[idx].name;
+                    gameState.prestige = Math.max(Number(gameState.prestige) || 0, RANK_TABLE[idx].need);
+                    showToast(`🌸 获封：${gameState.rank}`);
+                    if (typeof logToChronicle === 'function') logToChronicle(`【圣旨下达】内务府传旨，${gameState.playerName}初封为 ${gameState.rank}（威望 ${formatPrestige(gameState.prestige)}）。`);
+                    updatePrestigeDisplay();
+                    return true;
+                }
+                gameState.rank = requested;
+                syncPrestigeToRankBaseline(gameState);
+                showToast(`🍂 位份：${gameState.rank}`);
+                return true;
+            }
+            if (newIdx < 0) {
+                gameState.rank = requested;
+                syncPrestigeToRankBaseline(gameState);
+                showToast(`🍂 位份：${gameState.rank}`);
+                if (typeof logToChronicle === 'function') logToChronicle(`【圣旨下达】内务府传旨，${gameState.playerName}被贬为 ${gameState.rank}。`);
+                updatePrestigeDisplay();
+                return true;
+            }
+            if (newIdx < oldIdx) { // 降位
+                gameState.rank = requested;
+                syncPrestigeToRankBaseline(gameState);
+                showToast(`🍂 获罪降位：${RANK_TABLE[oldIdx].name} → ${gameState.rank}`);
+                if (typeof logToChronicle === 'function') logToChronicle(`【圣旨下达】内务府传旨，${gameState.playerName}由${RANK_TABLE[oldIdx].name}降为 ${gameState.rank}。`);
+                updatePrestigeDisplay();
+                return true;
+            }
+            if (newIdx > oldIdx) {
+                const verdict = evaluateAIPromotion(gameState, requested, narrativeText, true);
+                if (!verdict.ok) {
+                    showToast(`🛡️ 圣意晋位被拦截：${verdict.message}`);
+                    console.warn('[位份护栏] 已拦截 AI 晋位:', rawRank, '；原因:', verdict.reason);
+                    return false;
+                }
+                const fromName = RANK_TABLE[oldIdx].name;
+                gameState.rank = requested;
+                gameState.prestige = Math.max(Number(gameState.prestige) || 0, RANK_TABLE[newIdx].need);
+                showToast(`👑 圣意晋位：${fromName} → ${requested}（${verdict.message}）`);
+                if (typeof logToChronicle === 'function') logToChronicle(`【圣意晋位】${gameState.playerName} 有功/得宠，获旨由${fromName}晋为 ${requested}。`);
+                updatePrestigeDisplay();
+                return true;
+            }
+            gameState.rank = requested; // 同名规范化，不改威望
+            return false;
+        }
+
+        // AI [更新: 姓名|好感|圣宠|新位份] 的位份栏：只放行降位、废黜、死亡，不能给已有妃嫔升位
+        function changeNpcRankByAI(target, rawRank, narrativeText) {
+            if (!target || !rawRank) return false;
+            let nRank = String(rawRank).replace(/位份[：:]?/g, '').replace(/降为/g, '').replace(/升为/g, '').trim();
+            nRank = normalizeRankName(nRank);
+            if (!nRank) return false;
+            if (["死亡", "赐死", "病逝", "殁"].includes(nRank)) {
+                target.isDead = true; target.rank = "👻已故"; target.title = "";
+                if (typeof logToChronicle === 'function') logToChronicle(`【香消玉殒】${target.name} 现已 ${nRank}。`);
+                return true;
+            }
+            const oldIdx = getRankIndex(target.rank);
+            const newIdx = getRankIndex(nRank);
+            if (oldIdx >= 0 && newIdx >= 0) {
+                if (newIdx === oldIdx) return false;
+                if (newIdx > oldIdx) {
+                    const verdict = evaluateAIPromotion(target, nRank, narrativeText, false);
+                    if (!verdict.ok) {
+                        showToast(`🛡️ 圣意晋位被拦截：${target.name} — ${verdict.message}`);
+                        console.warn('[位份护栏] 已拦截 AI 晋位:', target.name, target.rank, '→', nRank, '；原因:', verdict.reason);
+                        return false;
+                    }
+                    const fromName = RANK_TABLE[oldIdx].name;
+                    target.rank = nRank;
+                    target.prestige = Math.max(Number(target.prestige) || 0, RANK_TABLE[newIdx].need);
+                    showToast(`👑 圣意晋位：${target.name} ${fromName} → ${nRank}（${verdict.message}）`);
+                    if (typeof logToChronicle === 'function') logToChronicle(`【圣意晋位】${(target.title || '') + target.name} 有功/得宠，获旨由${fromName}晋为 ${nRank}。`);
+                    return true;
+                }
+                target.rank = nRank;
+                syncPrestigeToRankBaseline(target);
+            } else {
+                // 冷宫/庶人起复、或贬为冷宫/庶人：按标签改位份，威望回到新位份起点
+                target.rank = nRank;
+                syncPrestigeToRankBaseline(target);
+            }
+            if (["官女子", "答应", "庶人", "冷宫", "废妃"].includes(nRank)) target.title = "";
+            if (typeof logToChronicle === 'function') logToChronicle(`【后宫旨意】传皇上口谕，${target.name} 位阶变动为 ${nRank}。`);
+            return true;
+        }
+
+        // 旧存档兼容：没有 prestige/shiqin 的，按当前位份补一条“刚好保住现在位份”的威望
+        function migratePrestigeSystem(legacy) {
+            if (legacy) {
+                const cur = getRankInfo(gameState.rank);
+                gameState.prestige = cur ? cur.need : 0;
+                gameState.shiqin = 0;
+                (gameState.harem || []).forEach(h => {
+                    const info = getRankInfo(h.rank);
+                    h.prestige = info ? info.need : 0;
+                    h.shiqin = 0;
+                });
+            }
+            if (typeof gameState.prestige !== 'number' || !isFinite(gameState.prestige)) {
+                const cur = getRankInfo(gameState.rank);
+                gameState.prestige = cur ? cur.need : 0;
+            }
+            gameState.prestige = Math.max(0, roundPrestige(gameState.prestige));
+            if (typeof gameState.shiqin !== 'number' || !isFinite(gameState.shiqin)) gameState.shiqin = 0;
+            (gameState.harem || []).forEach(h => {
+                if (!h) return;
+                if (typeof h.prestige !== 'number' || !isFinite(h.prestige)) {
+                    const info = getRankInfo(h.rank);
+                    h.prestige = info ? info.need : 0;
+                }
+                h.prestige = Math.max(0, roundPrestige(h.prestige));
+                if (typeof h.shiqin !== 'number' || !isFinite(h.shiqin)) h.shiqin = 0;
+            });
+            gameState.rankSystem = 2;
+        }
+
+        // 属性从旧的 0~10 制升级到 0~1000 制：旧档自动 ×100（500 即原“5”的中庸水平）
+        function migrateStatScale(legacy) {
+            if (legacy) {
+                if (gameState.playerStats) {
+                    for (let k in gameState.playerStats) {
+                        const entry = gameState.playerStats[k];
+                        if (entry && typeof entry === 'object' && typeof entry.v === 'number') entry.v = Math.round(entry.v * 100);
+                        else if (typeof entry === 'number') gameState.playerStats[k] = Math.round(entry * 100);
+                    }
+                }
+                (gameState.harem || []).forEach(h => {
+                    if (!h || !h.stats) return;
+                    for (let k in h.stats) if (typeof h.stats[k] === 'number') h.stats[k] = Math.round(h.stats[k] * 100);
+                });
+            }
+            if (!gameState.playerStats) gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
+            gameState.statScale = 1000;
+        }
+
+        function getMonthlyPrestigeGain(favor) {
+            favor = Number(favor) || 0;
+            if (favor > 80) return 0.6;
+            if (favor > 50) return 0.3;
+            if (favor > 20) return 0.1;
+            if (favor < 0) return -0.3;
+            return 0;
+        }
+
+        // 月度晋位/降位：威望门槛 + 位份名额 + 侍寝过（怀孕不降位）
+        function resolveRankChange(person, isPlayer) {
+            if (!person) return null;
+            const curIdx = getRankIndex(person.rank);
+            if (curIdx < 0) return null;
+            const prestige = Number(person.prestige) || 0;
+
+            // 晋位：必须已经侍寝过至少一次；从最高位往下找“威望够 + 有空缺”的位份
+            if ((Number(person.shiqin) || 0) > 0) {
+                for (let i = RANK_TABLE.length - 1; i > curIdx; i--) {
+                    const info = RANK_TABLE[i];
+                    if (prestige < info.need) continue;
+                    if (countRankHolders(info.name) < info.quota) {
+                        const from = RANK_TABLE[curIdx].name;
+                        person.rank = info.name;
+                        return { person, isPlayer, type: 'promote', from, to: info.name };
+                    }
+                }
+            }
+
+            // 降位：威望跌破“保位线”（前一档的门槛）才降一级；怀孕中不降位
+            const cur = RANK_TABLE[curIdx];
+            const keepLine = curIdx > 0 ? RANK_TABLE[curIdx - 1].need : 0;
+            if (prestige < keepLine && !(Number(person.pregnancy) > 0)) {
+                const target = curIdx - 1;
+                const from = cur.name;
+                person.rank = RANK_TABLE[target].name;
+                return { person, isPlayer, type: 'demote', from, to: RANK_TABLE[target].name };
+            }
+            return null;
+        }
+
+        function settleMonthlyPrestigeAndRanks() {
+            // 每月按圣宠给一点威望（圣宠越高，威望自然涨得越快）
+            addPrestige(gameState, getMonthlyPrestigeGain(gameState.favor));
+            const changes = [];
+            const pr = resolveRankChange(gameState, true);
+            if (pr) changes.push(pr);
+
+            (gameState.harem || []).forEach(h => {
+                if (!h || h.isDead) return;
+                addPrestige(h, getMonthlyPrestigeGain(h.favor));
+                const hr = resolveRankChange(h, false);
+                if (hr) changes.push(hr);
+            });
+
+            changes.forEach(ch => {
+                const who = ch.isPlayer ? gameState.playerName : ch.person.name;
+                const displayName = ch.isPlayer ? who : ((ch.person.title || '') + who);
+                if (ch.type === 'promote') {
+                    showToast(`👑 月度结算：${ch.isPlayer ? '你' : displayName} 威望达标，晋位【${ch.from}】→【${ch.to}】`);
+                    logToChronicle(`【月度晋位】${displayName} 威望达到 ${formatPrestige(ch.person.prestige)}，由${ch.from}晋为${ch.to}。`);
+                } else {
+                    showToast(`🍂 月度结算：${ch.isPlayer ? '你' : displayName} 威望不足，降位【${ch.from}】→【${ch.to}】`);
+                    logToChronicle(`【月度降位】${displayName} 威望 ${formatPrestige(ch.person.prestige)} 不足以维持${ch.from}，降为${ch.to}。`);
+                }
+            });
+            updatePrestigeDisplay();
+            return changes;
+        }
+
+        /* =========================================================
+           🛏 寝居行动 / 物品背包 / 内务府采买 —— 纯代码养成，不耗 AI 额度
+           image 留空时用 icon(emoji) 顶上；以后把图片路径填进 image 即可。
+        ========================================================= */
+        const BEDROOM_AP_MAX = 3;
+        const ITEM_CATALOG = {
+            'hongzao_geng': { name: '红枣银耳羹', icon: '🍲', image: '', category: '膳食', price: 12, effect: { health: 20 }, desc: '温润滋补 · 体质 +20' },
+            'guihua_gao': { name: '桂花糕', icon: '🥮', image: '', category: '膳食', price: 8, effect: { charm: 20 }, desc: '香甜养颜 · 容貌 +20' },
+            'yanwo_zhou': { name: '燕窝粥', icon: '🥣', image: '', category: '膳食', price: 30, effect: { health: 20, charm: 20 }, desc: '滋阴养颜 · 体质 +20、容貌 +20' },
+            'renshen_tang': { name: '人参鸡汤', icon: '🍗', image: '', category: '膳食', price: 45, effect: { health: 50 }, desc: '大补元气 · 体质 +50' },
+            'anshen_tang': { name: '安神汤', icon: '🌿', image: '', category: '药品', price: 20, effect: { intel: 20 }, desc: '宁心益智 · 才智 +20' },
+            'yangyan_gao': { name: '养颜膏', icon: '🌸', image: '', category: '药品', price: 60, effect: { charm: 20, charisma: 20 }, desc: '润泽肌肤 · 容貌 +20、魅力 +20' },
+            'shenrong_yuan': { name: '参茸养元丸', icon: '💊', image: '', category: '药品', price: 50, effect: { health: 50 }, desc: '补气养血 · 体质 +50' },
+            'gift_ronghua': { name: '绒花簪', icon: '🌺', image: '', category: '礼物', price: 18, usable: false, giftAffection: 4, desc: '赠人小礼 · 好感 +4' },
+            'gift_xiangnang': { name: '苏绣香囊', icon: '🧧', image: '', category: '礼物', price: 30, usable: false, giftAffection: 7, desc: '女儿家的小玩意 · 好感 +7' },
+            'gift_huajuan': { name: '花鸟画轴', icon: '🖼️', image: '', category: '礼物', price: 50, usable: false, giftAffection: 10, desc: '清雅之礼 · 好感 +10' },
+            'gift_zhenzhu': { name: '南海珍珠', icon: '📿', image: '', category: '礼物', price: 100, usable: false, giftAffection: 18, desc: '贵重之礼 · 好感 +18' }
+        };
+        const BEDROOM_TRAININGS = [
+            { key: 'dance', name: '练习歌舞', icon: '💃', desc: '歌舞 +20' },
+            { key: 'needle', name: '练习女红', icon: '🧵', desc: '女红 +20' },
+            { key: 'intel', name: '研读诗书', icon: '📖', desc: '才智 +20' },
+            { key: 'cunning', name: '揣摩心计', icon: '🪶', desc: '心机 +20' },
+            { key: 'charm', name: '对镜梳妆', icon: '🪞', desc: '容貌 +20' },
+            { key: 'charisma', name: '练习仪态', icon: '🪷', desc: '魅力 +20' },
+            { key: 'health', name: '静养歇息', icon: '🌙', desc: '体质 +20' }
+        ];
+
+        function ensureBedroomState() {
+            if (typeof gameState.ap !== 'number' || !isFinite(gameState.ap)) gameState.ap = BEDROOM_AP_MAX;
+            gameState.ap = Math.max(0, Math.min(BEDROOM_AP_MAX, Math.floor(gameState.ap)));
+            if (!gameState.inventory || typeof gameState.inventory !== 'object' || Array.isArray(gameState.inventory)) gameState.inventory = {};
+            else gameState.inventory = Object.assign({}, gameState.inventory);
+            Object.keys(gameState.inventory).forEach(id => {
+                const n = Number(gameState.inventory[id]) || 0;
+                if (!ITEM_CATALOG[id] || n <= 0) delete gameState.inventory[id];
+                else gameState.inventory[id] = Math.floor(n);
+            });
+        }
+
+        function getItemCount(id) { return Math.max(0, Number((gameState.inventory || {})[id]) || 0); }
+        function addItem(id, n) {
+            if (!ITEM_CATALOG[id]) return false;
+            if (!gameState.inventory || typeof gameState.inventory !== 'object') gameState.inventory = {};
+            gameState.inventory[id] = Math.max(0, (Number(gameState.inventory[id]) || 0) + (Number(n) || 0));
+            if (gameState.inventory[id] <= 0) delete gameState.inventory[id];
+            return true;
+        }
+
+        function adjustPlayerStat(key, delta) {
+            if (!statsConfig[key]) return 0;
+            const before = Number(statsConfig[key].v) || 0;
+            const after = Math.max(0, Math.min(STAT_MAX, before + Number(delta || 0)));
+            statsConfig[key].v = after;
+            if (!gameState.playerStats) gameState.playerStats = {};
+            gameState.playerStats[key] = { v: after };
+            return after - before;
+        }
+
+        function isInOwnBedroom() {
+            const locEl = document.getElementById('loc-display');
+            const locText = locEl && locEl.innerText ? locEl.innerText.trim() : '';
+            return locText.includes('女主卧室') || locText === '当前位置：寝宫';
+        }
+
+        function updateBedroomPanelButton() {
+            const btn = document.getElementById('bedroom-panel-btn');
+            if (!btn) return;
+            // 按钮在 gameplay-screen 内部，屏幕本身 display:none 时自然不会露出，不必再判 active
+            const show = isInOwnBedroom();
+            btn.style.display = show ? 'block' : 'none';
+            if (show) btn.innerText = `🛏 寝居行动（${Number(gameState.ap) || 0}/${BEDROOM_AP_MAX}）`;
+        }
+
+        function spendBedroomAp(n) {
+            ensureBedroomState();
+            n = n || 1;
+            if (gameState.ap < n) {
+                showToast('🛏 本旬行动点用完了。去「宫门」点「结束本旬」进下一旬吧。');
+                return false;
+            }
+            gameState.ap -= n;
+            return true;
+        }
+
+        function buyBedroomItem(id) {
+            const def = ITEM_CATALOG[id];
+            if (!def) return;
+            ensureBedroomState();
+            if ((Number(gameState.money) || 0) < def.price) { showToast(`💰 银两不足：${def.name} 需要 ${def.price} 两`); return; }
+            gameState.money -= def.price;
+            addItem(id, 1);
+            if (document.getElementById('game-money')) document.getElementById('game-money').innerText = `银两：${gameState.money}`;
+            showToast(`🧺 内务府：买下【${def.name}】，花去 ${def.price} 两。`);
+            renderBedroomPanel();
+            autoSave();
+        }
+
+        function sellBedroomItem(id) {
+            const def = ITEM_CATALOG[id];
+            if (!def || getItemCount(id) <= 0) return;
+            ensureBedroomState();
+            const income = Math.max(1, Math.floor(def.price / 2));
+            addItem(id, -1);
+            gameState.money = (Number(gameState.money) || 0) + income;
+            if (document.getElementById('game-money')) document.getElementById('game-money').innerText = `银两：${gameState.money}`;
+            showToast(`💵 卖出【${def.name}】×1，换得 ${income} 两。`);
+            renderBedroomPanel();
+            autoSave();
+        }
+
+        function useBedroomItem(id) {
+            const def = ITEM_CATALOG[id];
+            if (!def) return;
+            if (def.usable === false) { showToast(`🎁 ${def.name} 是礼物，请到「花名册 → 妃嫔档案 → 相处·送礼」里送给妃嫔。`); return; }
+            ensureBedroomState();
+            if (getItemCount(id) <= 0) { showToast('背包里没有这个了。'); return; }
+            const effects = def.effect || {};
+            const willHelp = Object.keys(effects).some(k => effects[k] > 0 ? statsConfig[k] && statsConfig[k].v < STAT_MAX : statsConfig[k] && statsConfig[k].v > 0);
+            if (!willHelp) { showToast(`✨ ${def.name} 的功效已到上限，不必再用了。`); return; }
+            if (!spendBedroomAp(1)) return;
+            addItem(id, -1);
+            const changes = [];
+            Object.keys(effects).forEach(k => {
+                const actual = adjustPlayerStat(k, effects[k]);
+                if (actual !== 0) changes.push(`${statsConfig[k].name} ${actual > 0 ? '+' : ''}${actual}`);
+            });
+            showToast(`🍽️ 用了【${def.name}】：${changes.join('、')}（行动点 -1）`);
+            renderBedroomPanel();
+            autoSave();
+        }
+
+        function trainBedroomStat(key) {
+            const tr = BEDROOM_TRAININGS.find(t => t.key === key);
+            if (!tr) return;
+            ensureBedroomState();
+            if (!statsConfig[key] || statsConfig[key].v >= STAT_MAX) { showToast(`✨ ${tr.name}已臻化境，无需再练。`); return; }
+            if (!spendBedroomAp(1)) return;
+            const actual = adjustPlayerStat(key, 20); // 日常练习每次 +20（建卡潜能点才是 +100）
+            showToast(`🛏 ${tr.name}：${statsConfig[key].name} +${actual}（${statsConfig[key].v}/${STAT_MAX}，行动点 -1）`);
+            renderBedroomPanel();
+            autoSave();
+        }
+
+        function openBedroomPanel() {
+            if (!isInOwnBedroom()) { showToast('🛏 只有回到自己的寝宫（女主卧室），才能打开寝居面板。'); return; }
+            ensureBedroomState();
+            renderBedroomPanel();
+            showModal('bedroom-modal');
+        }
+
+        function renderBedroomPanel() {
+            const box = document.getElementById('bedroom-panel-content');
+            if (!box) return;
+            ensureBedroomState();
+            const inv = gameState.inventory || {};
+            const ownedAllIds = Object.keys(ITEM_CATALOG).filter(id => (inv[id] || 0) > 0);
+            const ownedIds = ownedAllIds.filter(id => ITEM_CATALOG[id].usable !== false);
+            const ownedGiftIds = ownedAllIds.filter(id => ITEM_CATALOG[id].usable === false);
+            const apDots = '●'.repeat(gameState.ap) + '○'.repeat(Math.max(0, BEDROOM_AP_MAX - gameState.ap));
+            let html = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 10px; background:#ede9fe; border-radius:10px; margin-bottom:10px; font-weight:bold; color:#5b21b6;">
+                <span>本旬行动点：<span style="letter-spacing:2px; color:#7c3aed;">${apDots}</span> ${gameState.ap}/${BEDROOM_AP_MAX}</span>
+                <span>银两：${Number(gameState.money) || 0}</span>
+            </div>
+            <div class="bed-section-title">🍽️ 用膳 · 服药 <span style="font-weight:normal;color:#8b7aa8;">（消耗 1 行动点 + 库存 1 件）</span></div>`;
+            if (ownedIds.length === 0) {
+                html += `<div style="color:#8b7aa8; font-size:13px; padding:6px 2px 10px;">背包空空的。去下面「内务府采买」买些膳食、药材吧。</div>`;
+            } else {
+                html += '<div class="bed-grid">';
+                ownedIds.forEach(id => {
+                    const d = ITEM_CATALOG[id];
+                    const icon = d.image ? `<img src="${d.image}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;" alt="">` : `<span style="font-size:28px;">${d.icon}</span>`;
+                    html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name} <span style="color:#7c3aed;">×${inv[id]}</span></div><div class="bed-desc">${d.category} · ${d.desc}</div></div></div><div style="display:flex;gap:6px;margin-top:6px;"><button class="bed-btn" onclick="useBedroomItem('${id}')">使用</button><button class="bed-btn bed-btn-ghost" onclick="sellBedroomItem('${id}')">卖 ${Math.max(1, Math.floor(d.price / 2))} 两</button></div></div>`;
+                });
+                html += '</div>';
+            }
+            if (ownedGiftIds.length > 0) {
+                html += `<div style="font-size:12px; color:#8b7aa8; padding:2px 0 4px;">🎁 礼物库存：${ownedGiftIds.map(id => `${ITEM_CATALOG[id].icon}${ITEM_CATALOG[id].name}×${inv[id]}`).join('、')}（到花名册 → 妃嫔档案 → 相处·送礼）</div>`;
+            }
+            html += `<div class="bed-section-title">🛏 寝居日常 <span style="font-weight:normal;color:#8b7aa8;">（各消耗 1 行动点）</span></div><div class="bed-grid">`;
+            BEDROOM_TRAININGS.forEach(t => {
+                const cur = statsConfig[t.key] ? statsConfig[t.key].v : 0;
+                html += `<button class="bed-btn bed-btn-action" ${gameState.ap <= 0 || cur >= STAT_MAX ? 'disabled' : ''} onclick="trainBedroomStat('${t.key}')"><span>${t.icon} ${t.name}</span><small>${t.desc} · 当前 ${cur}/${STAT_MAX}</small></button>`;
+            });
+            html += '</div>';
+            html += `<div class="bed-section-title">🏪 内务府采买 <span style="font-weight:normal;color:#8b7aa8;">（花银两，不耗行动点）</span></div><div class="bed-grid">`;
+            Object.keys(ITEM_CATALOG).forEach(id => {
+                const d = ITEM_CATALOG[id];
+                const icon = d.image ? `<img src="${d.image}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;" alt="">` : `<span style="font-size:24px;">${d.icon}</span>`;
+                html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name}</div><div class="bed-desc">${d.desc}</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><span style="color:#b45309;font-weight:bold;">${d.price} 两</span><button class="bed-btn" onclick="buyBedroomItem('${id}')">购买</button></div></div>`;
+            });
+            html += `</div><div style="margin-top:10px;font-size:12px;color:#8b7aa8;">行动点每旬自动恢复 ${BEDROOM_AP_MAX} 点；用不完不会留到下个时段。这里的一切都由代码结算，不消耗 AI 额度。</div>`;
+            box.innerHTML = html;
+        }
+
+        /* ================= 💬 妃嫔当面相处（寒暄 / 送礼） ================= */
+        let currentVisitNpcIndex = -1;
+
+        function openVisitCurrentNpc() {
+            openVisitPanel(currentEditNpcIndex);
+        }
+
+        function openVisitPanel(idx) {
+            const h = (gameState.harem || [])[idx];
+            if (!h) return;
+            if (h.isDead) { showToast('斯人已逝，无法相处……'); return; }
+            currentVisitNpcIndex = idx;
+            document.getElementById('concubine-detail-modal').classList.remove('active');
+            renderVisitPanel();
+            showModal('visit-modal');
+        }
+
+        function returnToNpcDetail() {
+            document.getElementById('visit-modal').classList.remove('active');
+            if (currentVisitNpcIndex >= 0 && gameState.harem[currentVisitNpcIndex]) showConcubineDetail(currentVisitNpcIndex);
+        }
+
+        function renderVisitPanel() {
+            const box = document.getElementById('visit-panel-content');
+            if (!box) return;
+            const h = (gameState.harem || [])[currentVisitNpcIndex];
+            if (!h) { box.innerHTML = ''; return; }
+            ensureBedroomState();
+            const inv = gameState.inventory || {};
+            const giftIds = Object.keys(ITEM_CATALOG).filter(id => ITEM_CATALOG[id].usable === false);
+            const ownedGifts = giftIds.filter(id => (inv[id] || 0) > 0);
+            let html = `<div style="background:#ede9fe;border-radius:10px;padding:10px;margin-bottom:10px;color:#4c1d95;font-size:13px;line-height:1.7;">
+                <div style="font-size:16px;font-weight:bold;text-align:center;margin-bottom:4px;">${h.title || ''}${h.rank} · ${h.name}</div>
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>好感：<b>${Number(h.affection) || 0}</b></span><span>圣宠：<b>${h.favor}</b></span><span>性格：<b>${h.personality || '未知'}</b></span></div>
+                <div style="margin-top:4px;">本旬行动点：<b>${gameState.ap}/${BEDROOM_AP_MAX}</b>　银两：<b>${Number(gameState.money) || 0}</b></div>
+            </div>
+            <div class="bed-section-title">💬 当面寒暄</div>
+            <div style="font-size:12px;color:#7e6a94;margin-bottom:6px;">写点和她说的话，交给 AI 按她的性格、当前好感和上下文来判好感是加还是减；不看你自己的属性门槛。</div>
+            <textarea id="visit-chat-input" class="wb-textarea" style="height:64px;border-color:#c4b5fd;margin-bottom:6px;" placeholder="对${h.name}说点什么… 例：夸她今日气色好／冷嘲热讽她几句"></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <button class="bed-btn" onclick="sendVisitChat()" ${gameState.ap <= 0 ? 'disabled' : ''}>💬 开口寒暄（消耗 1 行动点，AI 判定）</button>
+                <span style="font-size:12px;color:#7e6a94;align-self:center;">好感由剧情对话决定，可能与任何数值无关。</span>
+            </div>
+            <div class="bed-section-title">🎁 送礼 <span style="font-weight:normal;color:#8b7aa8;">（消耗 1 行动点 + 1 件礼物）</span></div>`;
+            if (ownedGifts.length === 0) {
+                html += `<div style="font-size:13px;color:#8b7aa8;padding:4px 0;">背包里没有礼物。回寝居面板的「内务府采买」可以买绒花簪、香囊、画轴、珍珠。</div>`;
+            } else {
+                html += '<div class="bed-grid">';
+                ownedGifts.forEach(id => {
+                    const d = ITEM_CATALOG[id];
+                    const icon = d.image ? `<img src="${d.image}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;" alt="">` : `<span style="font-size:26px;">${d.icon}</span>`;
+                    html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name} <span style="color:#7c3aed;">×${inv[id]}</span></div><div class="bed-desc">${d.desc}</div></div></div><button class="bed-btn" style="margin-top:6px;" onclick="giveGiftToNpc('${id}')" ${gameState.ap <= 0 || (Number(h.affection) || 0) >= 100 ? 'disabled' : ''}>送出</button></div>`;
+                });
+                html += '</div>';
+            }
+            html += `<div style="margin-top:12px;font-size:12px;color:#8b7aa8;">挑拨、收买、造谣、下毒这些不放在面对面的面板里，以后单独做暗线。</div>`;
+            box.innerHTML = html;
+        }
+
+        async function sendVisitChat() {
+            const h = (gameState.harem || [])[currentVisitNpcIndex];
+            if (!h) return;
+            if (h.isDead) { showToast('斯人已逝，无法相处……'); return; }
+            const inputEl = document.getElementById('visit-chat-input');
+            const words = (inputEl && inputEl.value ? inputEl.value : '').trim();
+            if (!words) { showToast('先写点和她说的话吧。'); return; }
+            const apiData = JSON.parse(localStorage.getItem('palace_api_settings') || '{}');
+            if (!apiData.url || !apiData.key) { showToast('请先在左上角菜单配置 API，才能让 AI 判定这次寒暄。'); return; }
+            if (!spendBedroomAp(1)) return;
+            document.getElementById('visit-modal').classList.remove('active');
+            gameState.history.push({ role: "user", content: `系统提示：玩家当面与【${(h.title || '') + h.rank + ' ' + h.name}】寒暄，玩家对她说：“${words}”。请结合她的性格与当前好感自然回应；并根据她听完这句话的真实反应，在回复末尾输出 [更新: ${h.name}|好感变动|0|]（可正可负，一般±1~±10，不能凭空给大数）。` });
+            showToast(`💬 你与${h.name}寒暄起来……`);
+            await requestAI(false);
+        }
+
+        function giveGiftToNpc(id) {
+            const h = (gameState.harem || [])[currentVisitNpcIndex];
+            const def = ITEM_CATALOG[id];
+            if (!h || !def || def.usable !== false) return;
+            if (h.isDead) { showToast('斯人已逝，礼物送不出去了……'); return; }
+            if (getItemCount(id) <= 0) { showToast('这件礼物已经没有了。'); return; }
+            if ((Number(h.affection) || 0) >= 100) { showToast(`${h.name}对你的好感已满。`); return; }
+            if (!spendBedroomAp(1)) return;
+            addItem(id, -1);
+            const gain = Number(def.giftAffection) || 1;
+            h.affection = Math.max(-100, Math.min(100, (Number(h.affection) || 0) + gain));
+            showToast(`🎁 把【${def.name}】送给${h.name}：好感 +${gain}（当前 ${h.affection}）`);
+            renderVisitPanel();
+            autoSave();
+        }
+
         function updateTimeDisplay() { 
             document.getElementById('game-time').innerText = `入宫${gameState.year}年${gameState.month}月 ${periods[gameState.period]}`; 
+            if (typeof updateBedroomPanelButton === 'function') updateBedroomPanelButton();
         }
 
         const menuToggle = document.getElementById('menu-toggle');
@@ -519,7 +1172,7 @@
         // ✨ 纯古风形容词翻译器
         function getAncientAttr(type, value) {
             let level = 0;
-            if(value <= 2) level = 0; else if(value <= 4) level = 1; else if(value <= 6) level = 2; else if(value <= 8) level = 3; else level = 4;
+            if(value < 100) level = 0; else if(value < 300) level = 1; else if(value < 600) level = 2; else if(value < 850) level = 3; else level = 4;
             const words = {
                 'charm': ['貌若无盐', '小家碧玉', '楚楚动人', '沉鱼落雁', '绝代倾城'],
                 'intel': ['愚笨粗鄙', '略通文墨', '冰雪聪明', '蕙质兰心', '咏絮之才'],
@@ -554,7 +1207,13 @@
             reader.onload = (e) => {
                 try { 
                     let loadedState = JSON.parse(e.target.result); 
+                    const legacyRankSystem = loadedState.rankSystem === undefined;
+                    const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
                     gameState = Object.assign({}, defaultState, loadedState);
+                    gameState.isGenerating = false;
+                    migratePrestigeSystem(legacyRankSystem);
+                    ensureBedroomState();
+                    migrateStatScale(legacyStatScale);
                     
                     if(gameState.playerStats) {
                         for(let k in statsConfig) {
@@ -569,6 +1228,8 @@
                     renderStats(); 
                     
                     updateTimeDisplay(); 
+                    updatePrestigeDisplay();
+                    document.getElementById('game-money').innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
                     document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '皇帝正殿'}`; 
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap['女主卧室']}')`; 
                     
@@ -578,6 +1239,7 @@
                         if(pImg) { pImg.src = gameState.playerAvatar; pImg.style.display = 'block'; }
                     }
                     switchScreen('gameplay-screen'); showToast("存档导入成功！"); 
+                    autoSave();
 
                     if(gameState.history && gameState.history.length > 0) {
                         const lastMsg = gameState.history[gameState.history.length - 1];
@@ -589,16 +1251,16 @@
 
         /* ================= 秀女系统 ================= */
         let basePts = 10; let currentBgCost = 0; 
-        const statsConfig = { 'charm': { name: '容貌', v: 5 }, 'intel': { name: '才智', v: 5 }, 'cunning': { name: '心机', v: 5 }, 'dance': { name: '歌舞', v: 5 }, 'needle': { name: '女红', v: 5 }, 'health': { name: '体质', v: 5 }, 'luck': { name: '福源', v: 5 }, 'charisma': { name: '魅力', v: 5 } };
+        const statsConfig = { 'charm': { name: '容貌', v: 500 }, 'intel': { name: '才智', v: 500 }, 'cunning': { name: '心机', v: 500 }, 'dance': { name: '歌舞', v: 500 }, 'needle': { name: '女红', v: 500 }, 'health': { name: '体质', v: 500 }, 'luck': { name: '福源', v: 500 }, 'charisma': { name: '魅力', v: 500 } };
         const backgrounds = [ { name: '正一品太傅嫡女', cost: 5 }, { name: '从二品总督庶女', cost: 4 }, { name: '正三品巡抚嫡女', cost: 3 }, { name: '皇商世家嫡女', cost: 2 }, { name: '江南富商之女', cost: 1 }, { name: '武林世家传人', cost: 0 }, { name: '正四品知府庶女', cost: -1 }, { name: '异国献祭贡女', cost: -2 }, { name: '从六品州判嫡女', cost: -2 }, { name: '正八品县丞之女', cost: -3 }, { name: '没落侯府庶女', cost: -4 }, { name: '平民百姓之女', cost: -5 } ];
 
-        function calculateRemainingPts() { let cost = 0; for(let k in statsConfig) cost += (statsConfig[k].v - 5); return basePts - currentBgCost - cost; }
+        function calculateRemainingPts() { let cost = 0; for(let k in statsConfig) cost += (statsConfig[k].v - STAT_START) / STAT_POINT; return basePts - currentBgCost - cost; }
         function renderStats() {
             const grid = document.getElementById('stats-grid'); grid.innerHTML = ''; let rem = calculateRemainingPts();
-            for(let key in statsConfig) { grid.innerHTML += `<div class="stat-item"><span>${statsConfig[key].name}</span><div class="stat-controls"><button class="btn-pt" onclick="modStat('${key}',-1)">-</button><span style="width:16px;text-align:center;">${statsConfig[key].v}</span><button class="btn-pt" onclick="modStat('${key}',1)">+</button></div></div>`; }
+            for(let key in statsConfig) { grid.innerHTML += `<div class="stat-item"><span>${statsConfig[key].name}</span><div class="stat-controls"><button class="btn-pt" onclick="modStat('${key}',-1)">-</button><span style="width:42px;text-align:center;">${statsConfig[key].v}</span><button class="btn-pt" onclick="modStat('${key}',1)">+</button></div></div>`; }
             document.getElementById('pts-left').innerText = rem; document.getElementById('submit-btn').disabled = rem < 0; document.getElementById('submit-btn').innerText = rem < 0 ? "⛔ 潜能透支" : "✨ 呈递名册，设置帝王 ✨";
         }
-        function modStat(k, d) { let rem = calculateRemainingPts(); if(d>0 && rem>0 && statsConfig[k].v<10) statsConfig[k].v++; else if(d<0 && statsConfig[k].v>0) statsConfig[k].v--; renderStats(); }
+        function modStat(k, d) { let rem = calculateRemainingPts(); if(d>0 && rem>0 && statsConfig[k].v<STAT_MAX) statsConfig[k].v += STAT_POINT; else if(d<0 && statsConfig[k].v>0) statsConfig[k].v = Math.max(0, statsConfig[k].v - STAT_POINT); renderStats(); }
         function rollAge() { document.getElementById('age-val').innerText = Math.floor(Math.random()*5)+15; }
         function rollBg() { const bg = backgrounds[Math.floor(Math.random()*backgrounds.length)]; currentBgCost = bg.cost; document.getElementById('bg-val').innerText = bg.name; document.getElementById('bg-cost-val').innerText = `(${bg.cost>0?'-':'+'}${Math.abs(bg.cost)}点)`; renderStats(); }
         
@@ -752,6 +1414,8 @@
         };
 
         function openPresetModal() {
+            const presetTitle = document.querySelector('#preset-modal h3');
+            if (presetTitle) presetTitle.innerText = "👗 挑选初始立绘";
             const list = document.getElementById('preset-avatar-list'); list.innerHTML = '';
             playerPresets.forEach(p => {
                 list.innerHTML += `
@@ -779,15 +1443,15 @@
             document.getElementById('preset-modal').classList.remove('active');
             
             if(gameState.rank === '待定') {
-                document.getElementById('sys-feedback').innerHTML = "【系统】已换上绝美透明大立绘！(容貌+2)";
-                statsConfig['charm'].v = Math.min(10, statsConfig['charm'].v + 2); renderStats();
+                document.getElementById('sys-feedback').innerHTML = "【系统】已换上绝美透明大立绘！(容貌+20)";
+                statsConfig['charm'].v = Math.min(STAT_MAX, statsConfig['charm'].v + 20); renderStats();
             } else {
                 showToast("👗 立绘更换成功！"); autoSave();
             }
         }
 
         function cheatStats() {
-            for(let k in statsConfig) statsConfig[k].v = 10;
+            for(let k in statsConfig) statsConfig[k].v = STAT_MAX;
             document.getElementById('bg-val').innerText = '正一品太傅嫡女';
             gameState.playerBg = '正一品太傅嫡女';
             gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
@@ -796,11 +1460,29 @@
 
         // 🌸 上帝之手：修改玩家全属性、子嗣、年龄、位份、银两
         function editPlayerStats() {
+            const oldPlayerName = gameState.playerName;
             let newName = prompt(`【我的姓名】：${gameState.playerName}\n请输入新姓名：`, gameState.playerName);
             if (newName !== null && newName.trim() !== "") gameState.playerName = newName.trim();
+            // 玩家改名后，记得把玉牒里“生母=旧名”的记录一并改成新名，否则孩子会被当成别人的
+            if (oldPlayerName !== gameState.playerName && Array.isArray(gameState.royalChildren)) {
+                gameState.royalChildren.forEach(ch => { if (ch.mother === oldPlayerName) ch.mother = gameState.playerName; });
+            }
 
             let newRank = prompt(`【当前位份】：${gameState.rank}\n请输入新位份（如：贵妃、嫔、答应）：`, gameState.rank);
-            if (newRank !== null && newRank.trim() !== "") gameState.rank = newRank.trim();
+            if (newRank !== null && newRank.trim() !== "") {
+                const normalizedRank = normalizeRankName(newRank);
+                if (normalizedRank !== gameState.rank) {
+                    gameState.rank = normalizedRank || newRank.trim();
+                    // 手动升降位时把威望拨回新位份起点（下一步的威望输入框仍可自行覆盖）
+                    syncPrestigeToRankBaseline(gameState);
+                }
+            }
+
+            let newPrestige = prompt(`【当前威望】：${formatPrestige(gameState.prestige)}\n位份门槛（威望）：${RANK_TABLE.map(r => r.name + ' ' + r.need).join(' / ')}\n请输入新的威望（0-9999，可填小数）：`, formatPrestige(gameState.prestige));
+            if (newPrestige !== null && !isNaN(parseFloat(newPrestige))) gameState.prestige = Math.max(0, Math.min(9999, roundPrestige(parseFloat(newPrestige))));
+
+            let newShiqin = prompt(`【已侍寝次数】：${gameState.shiqin || 0}\n晋位必须至少侍寝过 1 次：`, gameState.shiqin || 0);
+            if (newShiqin !== null && !isNaN(parseInt(newShiqin))) gameState.shiqin = Math.max(0, parseInt(newShiqin));
 
             let curAge = document.getElementById('age-val') ? document.getElementById('age-val').innerText : "16";
             let newAge = prompt(`【当前年龄】：${curAge} 岁\n请输入新年龄：`, curAge);
@@ -818,6 +1500,10 @@
             let newChildren = prompt(`【当前子嗣】：${currChildren || "无"}\n请输入子嗣列表（多个子嗣用逗号隔开，留空则清空）：`, currChildren);
             if (newChildren !== null) {
                 gameState.children = newChildren.trim() ? newChildren.split(/[,，]/).map(s => s.trim()).filter(Boolean) : [];
+                // 手动删掉的名字同步移出玉牒；新加的名字由下面的 syncRoyalChildren() 自动补录
+                if (Array.isArray(gameState.royalChildren)) {
+                    gameState.royalChildren = gameState.royalChildren.filter(ch => !isPlayerMotherName(ch.mother) || gameState.children.includes(ch.name));
+                }
             }
 
             let preg = prompt(`【当前孕期】：${gameState.pregnancy || 0} 个月\n输入 0 为未孕，或填入怀孕月份(1-10)：`, gameState.pregnancy || 0);
@@ -831,20 +1517,22 @@
             }
 
             let pStatsStr = `${statsConfig.charm.v},${statsConfig.intel.v},${statsConfig.cunning.v},${statsConfig.dance.v},${statsConfig.needle.v},${statsConfig.health.v},${statsConfig.luck.v},${statsConfig.charisma.v}`;
-            let newPStats = prompt(`【修改我的八维属性】(0-10)\n顺序：容貌,才智,心机,歌舞,女红,体质,福源,魅力\n用逗号隔开：`, pStatsStr);
+            let newPStats = prompt(`【修改我的八维属性】(0-${STAT_MAX})\n顺序：容貌,才智,心机,歌舞,女红,体质,福源,魅力\n用逗号隔开：`, pStatsStr);
             if (newPStats !== null) {
                 let arr = newPStats.split(/[,，]/);
                 if (arr.length === 8) {
                     const keys = ['charm','intel','cunning','dance','needle','health','luck','charisma'];
                     if (!gameState.playerStats) gameState.playerStats = {};
                     keys.forEach((k, idx) => {
-                        let val = Math.max(0, Math.min(10, parseInt(arr[idx]) || 0));
+                        let val = Math.max(0, Math.min(STAT_MAX, parseInt(arr[idx]) || 0));
                         statsConfig[k].v = val;
                         gameState.playerStats[k] = { v: val };
                     });
                 }
             }
 
+            syncRoyalChildren();
+            updatePrestigeDisplay();
             autoSave();
             showPlayerStats();
             showToast("🌸 您的档案、属性与子嗣已成功更新！");
@@ -870,40 +1558,71 @@
             showToast("👑 已换上绝美圣上立绘！");
         }
 
-        async function handleImage(input, type) {
-            if(input.files && input.files[0]) {
+        // 🖼️ 上传头像先压到 768px 内的 WebP 再保存：原图动辄几 MB，直接 base64 塞 localStorage 会撑爆配额
+        function compressImageFile(file, maxSide = 768, quality = 0.82) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = async function(e) {
-                    const base64Img = e.target.result;
-                    if(type === 'player') {
-                        gameState.isPlayerTransparent = false; 
-                        document.getElementById('avatar-preview').src = base64Img; document.getElementById('avatar-preview').style.display = 'block'; document.getElementById('avatar-hint').style.display = 'none'; gameState.playerAvatar = base64Img;
-                        const feedbackEl = document.getElementById('sys-feedback'); feedbackEl.innerHTML = "嬷嬷正在连线AI验看小像...";
-                        const savedApi = JSON.parse(localStorage.getItem('palace_api_settings') || '{}');
-                        if(savedApi.url && savedApi.key) {
-                            try {
-                                const sysPrompt = "你是一位刻薄的清宫嬷嬷。评价照片颜值。必须且只能返回：评语|数字（-5到+5）。";
-                                let fetchUrl, headers, requestBody;
-                                if(savedApi.provider === 'gemini') {
-                                    const mimeType = base64Img.match(/data:(.*?);/)[1]; const rawBase64 = base64Img.split(',')[1];
-                                    fetchUrl = `${savedApi.url}/v1beta/models/${savedApi.model}:generateContent?key=${savedApi.key}`;
-                                    headers = { 'Content-Type': 'application/json' }; requestBody = { contents: [{ parts: [ { text: sysPrompt }, { inline_data: { mime_type: mimeType, data: rawBase64 } } ] }] };
-                                } else {
-                                    fetchUrl = `${savedApi.url}/v1/chat/completions`; headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${savedApi.key}` };
-                                    requestBody = { model: savedApi.model, messages: [{ role: "user", content: [ { type: "text", text: sysPrompt }, { type: "image_url", image_url: { url: base64Img } } ] }] };
-                                }
-                                const res = await fetch(fetchUrl, { method: 'POST', headers, body: JSON.stringify(requestBody) });
-                                const json = await res.json();
-                                let aiText = savedApi.provider === 'gemini' ? json.candidates[0].content.parts[0].text : json.choices[0].message.content;
-                                const parts = aiText.split('|'); let scoreChange = parseInt(parts[1]) || 0;
-                                statsConfig['charm'].v = Math.max(0, Math.min(10, statsConfig['charm'].v + scoreChange));
-                                feedbackEl.innerHTML = `嬷嬷：${parts[0]||'不予置评。'} (容貌${scoreChange>0?'+':''}${scoreChange})`; renderStats();
-                            } catch(err) { feedbackEl.innerHTML = "【识图失败】随机(容貌+1)"; if(statsConfig['charm'].v <= 9) statsConfig['charm'].v += 1; renderStats(); }
-                        } else { feedbackEl.innerHTML = "【未配置API】随机(容貌+1)"; if(statsConfig['charm'].v <= 9) statsConfig['charm'].v += 1; renderStats(); }
-                    } else { document.getElementById('emp-avatar-preview').src = base64Img; document.getElementById('emp-avatar-preview').style.display = 'block'; document.getElementById('emp-avatar-hint').style.display = 'none'; gameState.empAvatar = base64Img; }
-                }
-                reader.readAsDataURL(input.files[0]);
+                reader.onerror = () => reject(new Error('读取图片失败'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('图片解码失败'));
+                    img.onload = () => {
+                        try {
+                            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = Math.max(1, Math.round(img.width * scale));
+                            canvas.height = Math.max(1, Math.round(img.height * scale));
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            let out = canvas.toDataURL('image/webp', quality);
+                            if (!out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', quality);
+                            resolve(out);
+                        } catch (err) { reject(err); }
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImage(input, type) {
+            if(!input.files || !input.files[0]) return;
+            let base64Img;
+            try {
+                base64Img = await compressImageFile(input.files[0]);
+            } catch(err) {
+                console.error('图片处理失败', err);
+                showToast('图片读取失败，请换一张试试（JPG / PNG / WebP）');
+                return;
             }
+            if(type === 'player') {
+                gameState.isPlayerTransparent = false; 
+                document.getElementById('avatar-preview').src = base64Img; document.getElementById('avatar-preview').style.display = 'block'; document.getElementById('avatar-hint').style.display = 'none'; gameState.playerAvatar = base64Img;
+                const feedbackEl = document.getElementById('sys-feedback'); feedbackEl.innerHTML = "嬷嬷正在连线AI验看小像...";
+                const savedApi = JSON.parse(localStorage.getItem('palace_api_settings') || '{}');
+                if(savedApi.url && savedApi.key) {
+                    try {
+                        const sysPrompt = "你是一位刻薄的清宫嬷嬷。评价照片颜值。必须且只能返回：评语|数字（-5到+5）。";
+                        let fetchUrl, headers, requestBody;
+                        if(savedApi.provider === 'gemini') {
+                            const mimeType = base64Img.match(/data:(.*?);/)[1]; const rawBase64 = base64Img.split(',')[1];
+                            fetchUrl = `${savedApi.url}/v1beta/models/${savedApi.model}:generateContent?key=${savedApi.key}`;
+                            headers = { 'Content-Type': 'application/json' }; requestBody = { contents: [{ parts: [ { text: sysPrompt }, { inline_data: { mime_type: mimeType, data: rawBase64 } } ] }] };
+                        } else {
+                            fetchUrl = `${savedApi.url}/v1/chat/completions`; headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${savedApi.key}` };
+                            requestBody = { model: savedApi.model, messages: [{ role: "user", content: [ { type: "text", text: sysPrompt }, { type: "image_url", image_url: { url: base64Img } } ] }] };
+                        }
+                        const res = await fetch(fetchUrl, { method: 'POST', headers, body: JSON.stringify(requestBody) });
+                        const json = await res.json();
+                        let aiText = savedApi.provider === 'gemini' ? json.candidates[0].content.parts[0].text : json.choices[0].message.content;
+                        const parts = aiText.split('|'); let scoreChange = Math.max(-5, Math.min(5, parseInt(parts[1]) || 0)) * 20;
+                        statsConfig['charm'].v = Math.max(0, Math.min(STAT_MAX, statsConfig['charm'].v + scoreChange));
+                        feedbackEl.innerHTML = `嬷嬷：${parts[0]||'不予置评。'} (容貌${scoreChange>0?'+':''}${scoreChange})`; renderStats();
+                    } catch(err) { feedbackEl.innerHTML = "【识图失败】随机(容貌+20)"; if(statsConfig['charm'].v <= STAT_MAX - 20) statsConfig['charm'].v += 20; renderStats(); }
+                } else { feedbackEl.innerHTML = "【未配置API】随机(容貌+20)"; if(statsConfig['charm'].v <= STAT_MAX - 20) statsConfig['charm'].v += 20; renderStats(); }
+            } else { document.getElementById('emp-avatar-preview').src = base64Img; document.getElementById('emp-avatar-preview').style.display = 'block'; document.getElementById('emp-avatar-hint').style.display = 'none'; gameState.empAvatar = base64Img; }
+            input.value = '';
         }
         function goToEmperorSettings() { if(calculateRemainingPts() < 0) return; switchScreen('emperor-setting-screen'); rollEmpAge(); rollEmpPersonality(); rollEmpStats(); rollDowagerPersonality(); }
 
@@ -932,9 +1651,10 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 title: "", rank: "皇后", name: "朴敏珠", bg: "太后本家嫡女",
                 age: 22, favor: 15, 
                 personality: "温软避世(渴望自由，唯独对玩家深情)", affection: 100, 
-                stats: {charm:9, intel:8, cunning:3, dance:7, needle:8, health:4, luck:6, charisma:10}, 
+                stats: {charm:900, intel:800, cunning:300, dance:700, needle:800, health:400, luck:600, charisma:1000}, 
                 image: minjuOutfits[Math.floor(Math.random() * minjuOutfits.length)], 
-                isTransparent: true, pregnancy: 0, children: []
+                isTransparent: true, pregnancy: 0, children: [],
+                prestige: getRankNeed("皇后"), shiqin: 0
             });
             
             // 纯血《深宫曲》字库提取
@@ -994,13 +1714,13 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if (f >= 70) { if (exclusiveCount < 1 && favoredCount < 3) { exclusiveCount++; favoredCount++; } else if (favoredCount < 3) { f = Math.floor(Math.random() * 29) + 40; favoredCount++; } else f = Math.floor(Math.random() * 40); } 
             else if (f >= 40) { if (favoredCount < 3) favoredCount++; else f = Math.floor(Math.random() * 40); }
 
-            let cStats = {}; ['charm','intel','cunning','dance','needle','health','luck','charisma'].forEach(k => cStats[k] = Math.floor(Math.random()*10)+1);
+            let cStats = {}; ['charm','intel','cunning','dance','needle','health','luck','charisma'].forEach(k => cStats[k] = (Math.floor(Math.random()*10)+1)*100);
             
             let poolKey;
-            if(cStats.charm <= 2) poolKey = 'level0_2';
-            else if(cStats.charm <= 4) poolKey = 'level3_4';
-            else if(cStats.charm <= 6) poolKey = 'level5_6';
-            else if(cStats.charm <= 8) poolKey = 'level7_8';
+            if(cStats.charm <= 200) poolKey = 'level0_2';
+            else if(cStats.charm <= 400) poolKey = 'level3_4';
+            else if(cStats.charm <= 600) poolKey = 'level5_6';
+            else if(cStats.charm <= 800) poolKey = 'level7_8';
             else poolKey = 'level9_10';
             
             if(tempPools[poolKey].length === 0) {
@@ -1075,6 +1795,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
             
             fullName = surname + givenName;
+            usedGivenNames.add(givenName); // 以前只查不记，导致重名去重形同虚设
 
                 // 🌟 核心修复1：位份和封号严格分离存入数据库
                 h.push({
@@ -1083,7 +1804,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     name: fullName,
                     bg: finalBg,
                     age: age, favor: f, personality: personalities[Math.floor(Math.random()*personalities.length)], affection: isNew?0:(Math.floor(Math.random()*101)-50),
-                    stats: cStats, image: assignedImg, isTransparent: true, pregnancy: 0, children: []
+                    stats: cStats, image: assignedImg, isTransparent: true, pregnancy: 0, children: [],
+                    prestige: getRankNeed(baseRank), shiqin: 0
                 });
             }
             gameState.harem = h.sort((a,b) => b.favor - a.favor);
@@ -1097,9 +1819,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empAge = parseInt(document.getElementById('emp-age-val').innerText);
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
-                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.pregnancy = 0; gameState.worldbook = '';
+                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.prestige = 0; gameState.shiqin = 0; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
                 gameState.history = []; gameState.children = [];
+                gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
+                updatePrestigeDisplay();
 
                 if(gameState.playerAvatar) {
                     const pid = gameState.isPlayerTransparent ? 'player-trans-ingame' : 'player-framed-ingame';
@@ -1136,6 +1860,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         function showMap() {
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["宫门"]}')`;
             document.getElementById('loc-display').innerText = "当前位置：宫门";
+            gameState.currentLoc = "宫门";
+            updateBedroomPanelButton();
             document.getElementById('map-overlay').classList.add('active');
             document.getElementById('out-map-overlay').classList.remove('active'); 
             clearNpcAvatar(); 
@@ -1146,6 +1872,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             document.getElementById('out-map-overlay').classList.add('active');
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["京城街道"]}')`;
             document.getElementById('loc-display').innerText = "当前位置：京城街道";
+            gameState.currentLoc = "京城街道";
+            updateBedroomPanelButton();
             clearNpcAvatar();
         }
 
@@ -1159,6 +1887,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             document.getElementById('out-map-overlay').classList.remove('active'); 
             document.getElementById('loc-display').innerText = `当前位置：${locName}`;
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[locName]}')`;
+            gameState.currentLoc = locName;
+            updateBedroomPanelButton();
             clearNpcAvatar(); 
 
             gameState.history.push({role: "user", content: `系统提示：玩家来到了 ${locName}。安排偶遇事件。若在宫外，请描写热闹的市井或神秘的奇遇。`});
@@ -1169,6 +1899,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             document.getElementById('map-overlay').classList.remove('active');
             document.getElementById('loc-display').innerText = `当前位置：后宫闲聊处`;
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["后宫闲聊处"]}')`;
+            gameState.currentLoc = "后宫闲聊处";
+            updateBedroomPanelButton();
             clearNpcAvatar();
 
             gameState.history.push({role: "user", content: `系统提示：玩家打算去拜访妃嫔。请系统简短发问：“你想去见哪位小主？”`});
@@ -1272,8 +2004,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 
         // 👑 核心：时间流转与沙盒引擎 (完美同步修复版) 👑
         function advanceTimeAndRunSandbox() {
+            let monthRolled = false;
             gameState.period++; 
+            gameState.ap = BEDROOM_AP_MAX; // 新的时段，寝居行动点回满
             if(gameState.period > 2) { 
+                monthRolled = true;
                 gameState.period = 0; gameState.month++; 
                 if(gameState.month > 12) { 
                     gameState.year++; gameState.month = 1; 
@@ -1286,8 +2021,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.harem.forEach(h => { if(h.pregnancy > 0) { h.pregnancy++; if(h.pregnancy >= 10) h.pregnancy = 10; } });
                 
                 // ✨ 银两系统：月底内务府按位份发工资
-                let salaryMap = {"皇后": 500, "皇贵妃": 400, "贵妃": 300, "妃": 200, "嫔": 100, "贵人": 50, "常在": 30, "答应": 20, "官女子": 10};
-                let salary = salaryMap[gameState.rank] || 20;
+                let salary = getRankSalary(gameState.rank);
                 if(gameState.money === undefined) gameState.money = 0;
                 gameState.money += salary;
                 logToChronicle(`【内务府发薪】本月内务府按例发放月俸，娘娘领到 ${salary} 两银子。`);
@@ -1314,8 +2048,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                         return;
                     } else if (h.stats.health === 0) {
                         logToChronicle(`【病入膏肓】${h.title||""}${h.rank}${h.name} 气血耗尽，太医连连摇头，称恐怕随时会去了...`);
-                    } else if (h.stats.health < 10 && Math.random() < 0.3) {
-                        h.stats.health++; 
+                    } else if (h.stats.health < STAT_MAX && Math.random() < 0.3) {
+                        h.stats.health += 100; 
                     }
                 });
 
@@ -1326,6 +2060,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     // ✨ 削弱NPC加分：现在NPC侍寝也只能老老实实加 1~2 点
                     let randFav = Math.floor(Math.random() * 2) + 1; 
                     activeNpc.favor = Math.min(100, activeNpc.favor + randFav);
+                    // 侍寝一次：威望 +4，侍寝次数 +1（与原版深宫曲同款规则）
+                    activeNpc.shiqin = (Number(activeNpc.shiqin) || 0) + 1;
+                    addPrestige(activeNpc, 4);
                     logToChronicle(`【承宠】敬事房通报，皇上翻了 ${activeNpc.title || ""}${activeNpc.rank} ${activeNpc.name} 的牌子 (宠爱+${randFav})。`);
 
                     // ✨ 核心修复1：圣宠随时间加速流失（色衰而爱弛）
@@ -1358,8 +2095,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                             for(let ms of manchuSurnames) { if(sponsor.name.startsWith(ms)) { sName = ms; break; } }
                             
                             let newName = sName + givenName;
-                            let cStats = {}; ['charm','intel','cunning','dance','needle','luck','charisma'].forEach(k => cStats[k] = Math.floor(Math.random()*10)+1);
-                            cStats['health'] = Math.floor(Math.random()*6)+5; 
+                            let cStats = {}; ['charm','intel','cunning','dance','needle','luck','charisma'].forEach(k => cStats[k] = (Math.floor(Math.random()*10)+1)*100);
+            cStats['health'] = (Math.floor(Math.random()*6)+5) * 100;
                             let personalities = ["嚣张跋扈", "温婉可人", "心思深沉", "天真烂漫", "胆小懦弱", "娇纵做作", "清高孤傲", "笑面虎"];
                             
                             let allAvailableImages = []; for (let key in portraitPools) { allAvailableImages = allAvailableImages.concat(portraitPools[key]); }
@@ -1368,7 +2105,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                             gameState.harem.push({
                                 title: "", rank: "答应", name: newName, bg: sponsor.bg.replace(/嫡女|庶女|独女|嫡长女|庶长女/, "旁支"), age: Math.floor(Math.random()*4)+15, favor: 10, 
                                 personality: personalities[Math.floor(Math.random()*personalities.length)], affection: 0, stats: cStats, 
-                                image: randomFace, isTransparent: true, pregnancy: 0, children: [], relations: {}
+                                image: randomFace, isTransparent: true, pregnancy: 0, children: [], relations: {},
+                                prestige: getRankNeed("答应"), shiqin: 0
                             });
                             logToChronicle(`【族亲入宫】${sponsor.name} 的母家为了巩固家族恩宠，将族亲 ${newName} 送入宫中，初封答应。`);
                         }
@@ -1390,7 +2128,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                             
                             let rankW = {"皇后":1,"皇贵妃":2,"贵妃":3,"妃":4,"嫔":5,"贵人":6,"常在":7,"答应":8,"官女子":9};
                             let r1 = rankW[n1.rank] || 10; let r2 = rankW[n2.rank] || 10;
-                            let isDiscovered = Math.random() > (n1.stats.cunning * 0.1); 
+                            let isDiscovered = Math.random() > (n1.stats.cunning * 0.001); 
 
                             // ✨ 核心修复：取消无差别攻击！好感>=10是真朋友，绝不互害。
                             let isHostile = (relScore <= -5); // 负数才是真仇人
@@ -1410,8 +2148,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                         let exType = extremeEvents[Math.floor(Math.random() * extremeEvents.length)];
                                         
                                         if (exType === "假孕") {
-                                            if (isDiscovered || n1.stats.cunning < 6) {
+                                            if (isDiscovered || n1.stats.cunning < 600) {
                                                 n1.rank = "庶人"; n1.title = ""; n1.favor = 0; n1.pregnancy = 0;
+                                                syncPrestigeToRankBaseline(n1);
                                                 logToChronicle(`【假孕争宠】${n1.name} 胆大包天假装遇喜，被太医院拆穿！此乃欺君，立刻褫夺封号废为庶人！`);
                                             } else {
                                                 n1.favor = Math.min(100, n1.favor + 20); n1.pregnancy = 1; 
@@ -1420,10 +2159,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                         } else if (exType === "推落水") {
                                             let success = n1.stats.cunning >= n2.stats.cunning || Math.random() < 0.4;
                                             if (success) {
-                                                n2.stats.health -= 4;
-                                                logToChronicle(`【推人落水】太液池边突发意外，${n2.name} 被人暗中推下水，受惊高烧不退（体质-4）。`);
+                                                n2.stats.health -= 150;
+                                                logToChronicle(`【推人落水】太液池边突发意外，${n2.name} 被人暗中推下水，受惊高烧不退（体质-150）。`);
                                                 if (isDiscovered) {
                                                     n1.rank = "答应"; n1.favor = Math.max(0, n1.favor - 30);
+                                                    syncPrestigeToRankBaseline(n1);
                                                     logToChronicle(`【真相大白】有扫地太监作证是 ${n1.name} 伸的手！皇上震怒，将其降为答应。`);
                                                 }
                                             } else {
@@ -1432,10 +2172,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                         } else if (exType === "扎小人") {
                                             if (isDiscovered) {
                                                 n1.rank = "庶人"; n1.title = ""; n1.favor = 0;
+                                                syncPrestigeToRankBaseline(n1);
                                                 logToChronicle(`【巫蛊之祸】内务府在 ${n1.name} 宫中搜出写着 ${n2.name} 生辰八字的木偶！直接废为庶人打入冷宫！`);
                                             } else {
-                                                n2.stats.luck = Math.max(0, n2.stats.luck - 3); n2.stats.health -= 2;
-                                                logToChronicle(`【巫蛊咒魇】${n1.name} 深夜扎小人咒骂 ${n2.name}。这几日 ${n2.name} 噩梦连连（福源、体质下降）。`);
+                                                n2.stats.luck = Math.max(0, n2.stats.luck - 100); n2.stats.health -= 100;
+                                                logToChronicle(`【巫蛊咒魇】${n1.name} 深夜扎小人咒骂 ${n2.name}。这几日 ${n2.name} 噩梦连连（福源-100、体质-100）。`);
                                             }
                                         }
                                     } else if (rand < 0.12) { 
@@ -1447,18 +2188,18 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                         
                                         if (isSuccess) { 
                                             if (pType === "鹤顶红") {
-                                                if (Math.random() < 0.5 || n2.stats.health >= 7) { 
-                                                    n2.stats.health -= 4; 
-                                                    logToChronicle(`【惊险生还】${n2.name} 误食“鹤顶红”，所幸太医抢救及时捡回一命，但气血大损 (体质-4)！`);
+                                                if (Math.random() < 0.5 || n2.stats.health >= 700) { 
+                                                    n2.stats.health -= 250; 
+                                                    logToChronicle(`【惊险生还】${n2.name} 误食“鹤顶红”，所幸太医抢救及时捡回一命，但气血大损 (体质-250)！`);
                                                 } else {
                                                     n2.stats.health = 0; n2.isDead = true; n2.rank = "👻毒发"; n2.title = "";
                                                     logToChronicle(`【恶毒命案】${n2.name} 饮汤后七窍流血暴毙，太医验尸惊觉所中之毒乃“鹤顶红”！`);
                                                 }
                                             } else if (pType === "妒芳容") {
-                                                n2.stats.charm = Math.max(0, n2.stats.charm - 1); 
-                                                logToChronicle(`【容颜受损】${n2.name} 误用掺了“妒芳容”的脂粉，容颜微损（容貌-1）。`);
+                                                n2.stats.charm = Math.max(0, n2.stats.charm - 100); 
+                                                logToChronicle(`【容颜受损】${n2.name} 误用掺了“妒芳容”的脂粉，容颜微损（容貌-100）。`);
                                             } else if (pType === "红花汤") {
-                                                n2.pregnancy = 0; n2.infertile = true; n2.stats.health -= 3;
+                                                n2.pregnancy = 0; n2.infertile = true; n2.stats.health -= 150;
                                                 logToChronicle(`【滑胎绝育】${n2.name} 误食“红花汤”凄惨小产，伤了根本，日后【珠胎难结】！`);
                                             }
                                         } else {
@@ -1471,10 +2212,12 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                                 let idx = rankOrder.indexOf(n1.rank);
                                                 if (idx >= 0 && idx < rankOrder.length - 1) n1.rank = rankOrder[idx + 1];
                                                 else if (idx === -1) n1.rank = "答应";
+                                                syncPrestigeToRankBaseline(n1);
                                                 n1.favor = Math.max(0, n1.favor - 20);
                                                 logToChronicle(`【真相大白】查出在脂粉里下“妒芳容”的主使是 ${n1.name}。皇上斥其拈酸吃醋，降位为 ${n1.rank}！`);
                                             } else {
                                                 n1.rank = "庶人"; n1.title = ""; n1.favor = 0; n1.pregnancy = 0;
+                                                syncPrestigeToRankBaseline(n1);
                                                 logToChronicle(`【真相大白】慎刑司彻查毒药案，揪出幕后主使竟是 ${n1.name}！皇上震怒，褫夺封号废为庶人！`);
                                             }
                                         } else {
@@ -1492,11 +2235,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                         if (pType < 0.4) {
                                             logToChronicle(`【禁足】${n1.name} 以“不懂规矩”为由，罚 ${n2.name} 禁足半月抄写佛经。`);
                                         } else if (pType < 0.7) {
-                                            n2.stats.health -= 1;
-                                            logToChronicle(`【罚跪】${n1.name} 借故刁难，罚 ${n2.name} 在御花园长跪（体质-1）。`);
+                                            n2.stats.health -= 50;
+                                            logToChronicle(`【罚跪】${n1.name} 借故刁难，罚 ${n2.name} 在御花园长跪（体质-50）。`);
                                         } else {
-                                            n2.stats.health -= 2;
-                                            logToChronicle(`【掌嘴】${n1.name} 怒斥 ${n2.name} 冲撞，命宫女狠狠掌嘴（体质-2）。`);
+                                            n2.stats.health -= 100;
+                                            logToChronicle(`【掌嘴】${n1.name} 怒斥 ${n2.name} 冲撞，命宫女狠狠掌嘴（体质-100）。`);
                                         }
                                     } else {
                                         logToChronicle(`【口角风波】${n1.name} 与 ${n2.name} 互相嘲讽夹枪带棒，闹得极其难看。`);
@@ -1541,19 +2284,20 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 
             gameState.harem.sort((a,b)=>b.favor-a.favor);
 
-            // ✨ 确保所有被暗害/折磨/下药的妃嫔属性严格锁在0~10之间并实时固化
+            // ✨ 确保所有被暗害/折磨/下药的妃嫔属性严格锁在0~1000之间并实时固化
             gameState.harem.forEach(h => {
                 if(h.stats) {
                     for(let k in h.stats) {
                         if (k === 'health') {
-                            // 体质允许负数（负数用于触发病逝），但上限不能超10
-                            h.stats[k] = Math.min(10, h.stats[k]);
+                            // 体质允许负数（负数用于触发病逝），上限 1000
+                            h.stats[k] = Math.min(STAT_MAX, h.stats[k]);
                         } else {
-                            h.stats[k] = Math.max(0, Math.min(10, h.stats[k]));
+                            h.stats[k] = Math.max(0, Math.min(STAT_MAX, h.stats[k]));
                         }
                     }
                 }
             });
+            if (monthRolled) settleMonthlyPrestigeAndRanks();
             autoSave(); // 强制写入本地存储，防止花名册数据脱节
         }
 
@@ -1599,7 +2343,10 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 let roll = Math.random() * 100;
                 if (roll < userChance) {
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["浴池"]}')`; document.getElementById('loc-display').innerText = "当前位置：浴池";
-                    nightEventText = `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。`;
+                    // 侍寝一次：威望 +4、侍寝次数 +1（由代码结算，不靠 AI 记账）
+                    gameState.shiqin = (Number(gameState.shiqin) || 0) + 1;
+                    addPrestige(gameState, 4);
+                    nightEventText = `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4）`;
                 } else if (roll < userChance + 30) {
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
                     nightEventText = `系统提示：皇上今日政务繁忙，独寝。新的一旬过渡。`;
@@ -1613,11 +2360,14 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     // ✨ 核心修复2：不仅要告诉AI她侍寝了，还要在底层数据里真金白银地给她加恩宠！
                     let nightFav = Math.floor(Math.random() * 3) + 1;
                     luckyNpc.favor = Math.min(100, luckyNpc.favor + nightFav);
+                    luckyNpc.shiqin = (Number(luckyNpc.shiqin) || 0) + 1;
+                    addPrestige(luckyNpc, 4);
 
                     nightEventText = `系统提示：皇上今夜翻了【${luckyNpc.title||""}${luckyNpc.rank} ${luckyNpc.name}】的牌子 (底层数值已同步加分+${nightFav})。玩家独寝过渡。`;
                 }
             }
 
+            updateBedroomPanelButton();
             gameState.history.push({role: "user", content: nightEventText});
             await requestAI();
         }
@@ -1634,6 +2384,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
             let bgList = Object.keys(bgMap).join("、");
             let statsText = `银两:${gameState.money}两 `; for(let k in statsConfig) statsText += `${statsConfig[k].name}:${statsConfig[k].v} `;
+            const promptRankTable = RANK_TABLE.map(r => `${r.name}${r.need}${r.quota < 9999 ? `(${r.quota}席)` : ''}`).join(' → ');
             const empP = gameState.empPersonality || document.getElementById('emp-personality-val').innerText;
             const pregText = gameState.pregnancy === 0 ? "无" : `怀孕${gameState.pregnancy}个月`;
             const wbText = gameState.worldbook ? `【世界书】\n${gameState.worldbook}\n` : "";
@@ -1684,7 +2435,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 let tStr = h.title ? h.title : "";
                 let tVal = (typeof h.tendency === 'number' && !isNaN(h.tendency)) ? h.tendency : ({ "嚣张跋扈":50, "心思深沉":45, "笑面虎":45, "娇纵做作":35, "清高孤傲":20, "天真烂漫":20, "温婉可人":15, "胆小懦弱":10 }[h.personality] || 25);
                 if (h.rank === "皇后") tVal = 0;
-            haremText += `- ${tStr}${h.rank} ${h.name} (家世:${h.bg}, ${h.age}岁, 性格:${h.personality}, 心机:${h.stats.cunning}, 倾向:${tVal}, 宠:${h.favor}${pregInfo}${childInfo}${relInfo})\n`; 
+            haremText += `- ${tStr}${h.rank} ${h.name} (家世:${h.bg}, ${h.age}岁, 性格:${h.personality}, 心机:${h.stats.cunning}, 倾向:${tVal}, 宠:${h.favor}, 威望:${formatPrestige(h.prestige || 0)}${pregInfo}${childInfo}${relInfo})\n`; 
             });
             
             let loversText = "【红尘暗缘(秘密情郎)】\n";
@@ -1707,11 +2458,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             extraRules += "【红牌警告：严禁霸王硬上弓】无论NPC对玩家好感多高，严禁主动描写任何直接的性行为或强迫侍寝！必须发乎情止乎礼。只有在玩家主动勾引或同意后才可顺水推舟。\n";
             extraRules += "【红牌警告：情绪稳定与合理宫斗】皇上和高位妃嫔必须保持上位者的体面与情绪稳定！严禁动辄暴怒让人“滚”或滥用极刑(如拔舌、杖毙)。惩罚必须与错误匹配，保留妃嫔人权！\n";
             
-            if(statsConfig['cunning'].v <= 4) extraRules += "【隐藏】玩家心机极低，极易被别人暗算和利用。\n";
-            else if(statsConfig['cunning'].v >= 8) extraRules += "【隐藏】玩家城府极深，手段狠辣。任何人试图算计玩家，都会被立刻反杀！\n";
+            if(statsConfig['cunning'].v <= 400) extraRules += "【隐藏】玩家心机极低，极易被别人暗算和利用。\n";
+            else if(statsConfig['cunning'].v >= 800) extraRules += "【隐藏】玩家城府极深，手段狠辣。任何人试图算计玩家，都会被立刻反杀！\n";
 
             return `你是《水云间》文字游戏引擎，必须严格遵守响应规则！
-玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${gameState.rank}，孕期：${pregText}。
+玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${gameState.rank}，威望：${formatPrestige(gameState.prestige)}，已侍寝：${gameState.shiqin || 0}次，孕期：${pregText}。
 属性：${statsText}。
 皇帝：${gameState.empName}，年龄：${gameState.empAge}岁，性格：【${empP}】（⚠️极其重要：皇帝所有台词、动作必须100%贴合该性格！刚正绝不偏私，风流极易撩拨，冷漠字字如冰，天真喜怒无常，温柔如沐春风，傲娇口是心非，腹黑笑里藏刀。严禁全部写成千篇一律的温和霸道总裁！）。
 ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
@@ -1736,17 +2487,26 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 - 【大恩】+10 ~ +15：初次诊出龙胎、诞育皇嗣。
 - 【严惩】-5 ~ -15：争风吃醋被抓现行、当众失仪。
 - 【雷霆】-20 ~ -50：涉及投毒残害龙嗣、秽乱宫闱（直接降位或打入冷宫）。
+- 【系统校验】大恩级(+10~+15)只在正文确有诊出龙胎、诞育皇嗣、救驾等大功时生效；雷霆级(-20~-50)只在正文确有投毒、巫蛊、秽乱、残害皇嗣等重罪时生效，否则自动按严惩 -15 封顶。日常加减请严格贴合帝王性格刻度，不要凭空放大。
+
+【👑 位份与威望（系统 + 圣意，双轨并行）】
+- 位份顺序与威望门槛：${promptRankTable}。名额：${RANK_TABLE.filter(r => r.quota < 9999).map(r => r.name + r.quota + '席').join('、')}。
+- 常规晋位：系统每月按「威望达到门槛 + 目标位份有空缺 + 已经侍寝过至少1次」自动结算，怀孕期间不降位；这条不需要你写标签。
+- 圣意晋位：你（皇帝）可以按功劳、诞育、恩宠直接下旨晋升玩家或妃嫔，但要有依据、不能随意：正文写明理由（如诞下皇嗣、救驾立功、献艺得力、深得圣心等），或者目标圣宠已达 60 以上，或威望已达目标门槛。通常一次圣旨只升一级；诞育皇嗣/救驾等大功最多可越一级；目标位份名额已满时会失败。
+- 圣意晋位用现有标签：玩家 [位份: 新位份]，妃嫔 [更新: 姓名|0|0|新位份]。通过后系统会把TA的威望抬到新位份的起点；被拦下时你会看到系统提示。
+- 威望主要来源：侍寝(+4/次)、诊出有孕(+10)、诞下皇嗣(+15)、每月按圣宠自动结算(圣宠>80 +0.6，>50 +0.3，>20 +0.1)。与妃嫔争锋占了上风、揭穿他人、当众失仪、被压一头等，都可用 [威望+1~5] / [威望-1~5] 表达，系统单次最多认 ±10。
 
 【！！！强制系统指令（必须在回复的最末尾单独一行输出）！！！】
 1. 换场景必加：[背景: 场景名]（你必须且只能从地图库中选：${bgList}。若无合适选自编）。
 2. 皇帝对玩家好感变动：[天宠+X] 或 [天宠-X]！
-3. 玩家位份变化：[位份: 新位份]（【红牌警告】未获明确旨意晋升或降位，绝对禁止输出此标签！千万别瞎填！）
-4. 妃嫔日常与大事件：[更新: 姓名|好感变动|圣宠变动|新位份]（日常波动+/-5以内）。【红牌警告】若妃嫔没犯大错、没有被明确旨意降位或晋升，"新位份"这一栏必须严格留空！例如日常只写：[更新: 姓名|+5|+2|]！只有打入冷宫、或明确贬黜时才填入！赐死/病逝填“死亡”。
+3. 玩家位份：[位份: 新位份] 可用于：玩家位份还是“待定”时的初封；明确降位/废为庶人/打入冷宫；以及皇帝依据功劳、诞育或宠爱下的圣意晋位（正文写明理由，一次默认只升一级、大功最多越一级，名额满或无理由会被系统拦下）。
+4. 妃嫔日常与大事件：[更新: 姓名|好感变动|圣宠变动|新位份]（日常波动+/-5以内）。“新位份”一栏可用于：明确降位、废为庶人/冷宫、赐死/病逝（填“死亡”）；新角色第一次出场建档（格式：[更新: 新姓名|0|初始圣宠|初封位份]，系统会自动建档并给威望起点）；以及皇帝依据功劳或宠爱的圣意晋位（正文写明理由，一次默认只升一级、大功最多越一级，名额满或无理由会被拦下）。日常只写：[更新: 姓名|+5|+2|]！
 5. 情郎私会雷达：只要玩家与情郎互动，必须输出 [更新: 情郎姓名|好感变动|疑心变动|]。皇上不在场或无证据时疑心不变或微增。
 6. 怀孕与流产：太医诊出有喜，必须加 [怀孕: 姓名]；遇害流产，必须加 [流产: 姓名]。【特殊情况】若玩家主动在剧情中声称自己提前生下孩子（如神仙点化、仙丹催生等）或已经小产，请立刻顺从玩家的设定，无视实际怀孕月份，直接在结尾输出对应的 [诞下: 性别·名字|玩家] 或 [流产: 玩家]，孕期自会清零！
-7. 玩家属性变动：若玩家在剧情中调养容颜、练习才艺、刺绣制衣或身患恶疾，必须输出对应标签，例如：[容貌+1]、[体质-1]、[心机+1]、[女红+1]（仅限八维：容貌/才智/心机/歌舞/女红/体质/福源/魅力，单次变动+/-1至2）。
+7. 玩家属性变动：若玩家在剧情中调养容颜、练习才艺、刺绣制衣或身患恶疾，必须输出对应标签，例如：[容貌+20]、[体质-50]、[心机+20]、[女红+30]（仅限八维：容貌/才智/心机/歌舞/女红/体质/福源/魅力；属性满分 1000，单次变动一般为 ±10~±50，绝不要超过 ±100）。
 8. 银两增减：若剧情发生金钱交易（打赏、购买、获赏等），请在结尾输出具体的【单次收支数额】标签，如：[银两-50] 或 [银两+100]（日常花销通常在10~100之间）。【红牌警告】X只能是这一次花费的差值！严禁由你来计算总账！绝对不允许输出扣光玩家钱财的离谱大数！
 9. 倾向变动：若某个妃嫔在剧情中受了刺激黑化，或被感化向善，请输出 [倾向变动: 姓名|+X] 或 [倾向变动: 姓名|-X]（X 必须介于 1 到 5 之间，日常微小改变为1~2，重大变故顶多5，严禁过大变动！）。
+10. 威望变动（可选，不要与系统自动结算重复）：侍寝、怀孕、诞下、每月圣宠结算由系统自动加/扣，不要再输出这些重复的 [威望] 标签。与妃嫔争锋、被顶撞、失仪、揭穿算计、受到嘉奖等额外奖惩，可用 [威望+X] 或 [威望-X]（X 为 1~5 的整数，不能凭空给），系统单次最多认 ±10。加威望不等于立刻晋位，晋位仍由圣意或月度结算决定。
 
 【完美输出示例 1：发生重大惩罚（位分填入）】
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
@@ -1781,7 +2541,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         gameState.pregnancy = 0; 
                         if (typeof logToChronicle === 'function') logToChronicle(`【皇家喜报】玩家顺利诞下${childName}！`);
                         gameState.children.push(childName);
-                        showToast(`🌸 上帝权限：【${childName}】已强行入玉牒！`);
+                        addPrestige(gameState, 15);
+                        showToast(`🌸 上帝权限：【${childName}】已强行入玉牒！（威望+15）`);
                     });
                     autoSave(); displayDialogue("系统", "龙凤胎已强行登记完毕！"); return; 
                 }
@@ -1867,6 +2628,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             gameState.isGenerating = true;
             const sendBtn = document.getElementById('send-btn');
             sendBtn.innerText = "等..."; sendBtn.disabled = true;
+            let requestTimeoutId = null;
 
             try {
                 let fetchUrl, headers, requestBody;
@@ -1885,8 +2647,11 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     requestBody = { model: apiData.model, messages: messages };
                 }
 
-                const res = await fetch(fetchUrl, { method: 'POST', headers, body: JSON.stringify(requestBody) });
-                if(!res.ok) throw new Error("API连接失败");
+                // ⏰ 120 秒没有回应就自动中止，避免网络挂起时按钮永远卡在“等...”、输入被锁死
+                const controller = new AbortController();
+                requestTimeoutId = setTimeout(() => controller.abort(), 120000);
+                const res = await fetch(fetchUrl, { method: 'POST', headers, body: JSON.stringify(requestBody), signal: controller.signal });
+                if(!res.ok) throw new Error("API连接失败（HTTP " + res.status + "）");
                 const json = await res.json();
                 let reply = apiData.provider === 'gemini' ? json.candidates[0].content.parts[0].text : json.choices[0].message.content;
                 
@@ -1898,7 +2663,11 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 parseAndDisplayAI(reply);
 
             } catch(e) { 
-                displayDialogue("系统", "系统报错啦：" + e.message + "\n（不用重打！已为你保留刚刚的输入，请直接点发送重试）"); 
+                if (e && e.name === 'AbortError') {
+                    displayDialogue("系统", "⏰ 等了 120 秒还没收到回应，已暂停本次请求。\n（不用重打！已为你保留刚刚的输入，请直接点发送重试）");
+                } else {
+                    displayDialogue("系统", "系统报错啦：" + e.message + "\n（不用重打！已为你保留刚刚的输入，请直接点发送重试）"); 
+                }
                 console.error(e); 
                 // 🌟 核心修复3：彻底解决吞字！如果不是在点“回溯”，就把玩家打的字完璧归赵退回输入框！
                 if (!isRegen) {
@@ -1906,6 +2675,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 }
             } 
             finally {
+                if (requestTimeoutId) clearTimeout(requestTimeoutId);
                 gameState.isGenerating = false;
                 sendBtn.innerText = "发 送"; sendBtn.disabled = false;
                 document.getElementById('game-input').focus();
@@ -1914,6 +2684,52 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         }
 
         
+
+        /* ================= 👑 天宠结算护栏 =================
+           数值按提示词刻度：微波 +1~+2、眷顾 +3~+5、大恩 +10~+15、严惩 -5~-15、雷霆 -20~-50。
+           护栏：超过日常上限的正向变化，要有“有喜/诞育/救驾”等叙事依据；
+                 雷霆级扣分要有“投毒/巫蛊/秽乱…”等重罪依据，否则最多按严惩 -15 处理。
+           既不再把 AI 写出的 +10/+15 等大数额一律压成 ±5，也不会因一句无依据的 -50 直接把剧情写死。 */
+        const FAVOR_GUARD = {
+            maxGain: 15,
+            maxLoss: -50,
+            normalGainCap: { '刚正': 1, '风流': 5, '冷漠': 1, '温柔': 2, '天真': 8, '傲娇': 4, '腹黑': 3 },
+            lossCap: { '刚正': -15, '冷漠': -50, '天真': -5, '腹黑': -30 },
+            bigGainEvidence: /(有喜|喜脉|有孕|怀孕|身孕|身怀|怀上|怀了|怀有|龙胎|龙种|龙裔|龙嗣|皇嗣|皇子|公主|诞下|诞育|临盆|接生|稳婆|救驾|护驾|救皇|挡刀|舍身|救命)/,
+            severeEvidence: /(投毒|下毒|毒害|毒杀|下药|巫蛊|厌胜|扎小人|诅咒|秽乱|私通|通奸|偷情|苟合|偷汉|出墙|滑胎|堕胎|落胎|害死|戕害|残害|谋害|谋反|逼宫|刺杀|行刺|欺君|背叛|算计|设局|陷害|诬陷|假孕|换子|狸猫换太子|混淆血脉|绝嗣|绝育|红花|麝香|鹤顶红|砒霜|毒酒|白绫)/
+        };
+
+        function resolveFavorDelta(rawDelta, narrativeText) {
+            let delta = Math.trunc(Number(rawDelta) || 0);
+            if (delta === 0) return 0;
+            const personality = gameState.empPersonality || '';
+            if (delta > 0) {
+                if (FAVOR_GUARD.bigGainEvidence.test(narrativeText)) return Math.min(delta, FAVOR_GUARD.maxGain); // 大恩 +10~+15
+                const cap = FAVOR_GUARD.normalGainCap[personality];
+                return Math.min(delta, cap === undefined ? 5 : cap);
+            }
+            let limit = FAVOR_GUARD.severeEvidence.test(narrativeText) ? FAVOR_GUARD.maxLoss : -15; // 无重罪依据只到严惩 -15
+            const extraCap = FAVOR_GUARD.lossCap[personality];
+            if (extraCap !== undefined) limit = Math.max(limit, extraCap);
+            return Math.max(delta, limit);
+        }
+
+        // 统一清理 AI 的状态标签；以前这里漏了 [诞下] 和带空格的 [天宠 +2]，会把标签漏到正文里
+        function stripStateTags(text) {
+            return text
+                .replace(/\[天宠\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[位份\s*[：:][^\]]*\]/g, '')
+                .replace(/\[背景\s*[：:][^\]]*\]/g, '')
+                .replace(/\[更新[^\]]*\]/g, '')
+                .replace(/\[怀孕\s*[：:][^\]]*\]/g, '')
+                .replace(/\[流产\s*[：:][^\]]*\]/g, '')
+                .replace(/\[诞下\s*[：:][^\]]*\]/g, '')
+                .replace(/\[疑心\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[(容貌|才智|心机|歌舞|女红|体质|福源|魅力)\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[银两\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[威望\s*[+-]\s*\d+(?:\.\d+)?\]/g, '')
+                .replace(/\[倾向变动\s*[：:][^\]]*\]/g, '');
+        }
 
         function parseAndDisplayAI(text) {
             let cleanText = text;
@@ -1940,10 +2756,14 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     }
                 });
             }
-            const favorMatch = cleanText.match(/\[天宠\s*([+-]\d+)\]/);
+            const favorMatch = cleanText.match(/\[天宠\s*([+-]\s*\d+)\]/);
             if(favorMatch) { 
-                let addFav = parseInt(favorMatch[1]);
-                if (addFav > 5) addFav = 5; if (addFav < -5) addFav = -5;
+                let rawFav = parseInt(favorMatch[1].replace(/\s+/g, ''), 10) || 0;
+                let addFav = resolveFavorDelta(rawFav, cleanText);
+                if (addFav !== rawFav) {
+                    showToast(`🛡️ 天宠护栏：AI 写的 ${rawFav > 0 ? '+' : ''}${rawFav} 缺少对应剧情依据或超出「${gameState.empPersonality || '皇帝'}」的日常刻度，已按 ${addFav > 0 ? '+' : ''}${addFav} 结算`);
+                    console.warn('[天宠护栏] 原始值→结算值', rawFav, addFav);
+                }
                 let proposed = Math.max(0, Math.min(100, gameState.favor + addFav));
                 
                 if (proposed >= 70) {
@@ -1969,7 +2789,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 let statKey = { '容貌':'charm', '才智':'intel', '心机':'cunning', '歌舞':'dance', '女红':'needle', '体质':'health', '福源':'luck', '魅力':'charisma' }[attrName];
                 
                 if (statKey && statsConfig[statKey]) {
-                    statsConfig[statKey].v = Math.max(0, Math.min(10, statsConfig[statKey].v + val));
+                statsConfig[statKey].v = Math.max(0, Math.min(STAT_MAX, statsConfig[statKey].v + val));
                     // 🌟 核心修复：必须同时写进 gameState 这个真正拿来保存和读档的变量里！
                     if (!gameState.playerStats) gameState.playerStats = {};
                     gameState.playerStats[statKey] = { v: statsConfig[statKey].v };
@@ -2010,11 +2830,28 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 if(document.getElementById('game-money')) document.getElementById('game-money').innerText = `银两：${gameState.money}`;
             }
 
+            // ✨ 可选威望标签：只作为剧情奖惩的辅助，单次最多 ±10；晋位仍由每月结算决定
+            const prestigeRegex = /\[威望\s*([+-]\s*\d+(?:\.\d+)?)\]/g;
+            let prestigeMatch;
+            while ((prestigeMatch = prestigeRegex.exec(cleanText)) !== null) {
+                let val = parseFloat(prestigeMatch[1].replace(/\s+/g, ''));
+                if (!isFinite(val)) continue;
+                val = Math.max(-10, Math.min(10, val));
+                let applied = addPrestige(gameState, val);
+                showToast(`🌟 威望 ${applied > 0 ? '+' : ''}${formatPrestige(applied)}（当前 ${formatPrestige(gameState.prestige)}）`);
+            }
+
             const rankMatch = cleanText.match(/\[位份\s*[：:]\s*(.*?)\]/);
             if(rankMatch) { 
-                gameState.rank = rankMatch[1].trim(); 
-                showToast(`🌸 获封：${gameState.rank}`); 
-                if (typeof logToChronicle === 'function') logToChronicle(`【圣旨下达】内务府传旨，玩家晋封为 ${gameState.rank}。`);
+                applyPlayerRankDecree(rankMatch[1].trim(), cleanText);
+            }
+            // 兜底：如果 AI 开头忘了给初始位份，不让玩家卡在“待定”，系统先按答应入宫（可手动改）
+            if (gameState.rank === '待定') {
+                gameState.rank = '答应';
+                gameState.prestige = Math.max(Number(gameState.prestige) || 0, getRankNeed('答应'));
+                showToast('🛡️ AI 没给初始位份，系统先按【答应】入宫；可在「我的档案」手动改。');
+                if (typeof logToChronicle === 'function') logToChronicle(`【圣旨下达】内务府按例初封 ${gameState.playerName} 为答应。`);
+                updatePrestigeDisplay();
             }
             
             const bgMatch = cleanText.match(/\[背景\s*[：:]\s*(.*?)\]/);
@@ -2030,6 +2867,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     gameState.currentLoc = targetBg;
                     document.getElementById('loc-display').innerText = `当前位置：${targetBg}`; 
                 }
+                updateBedroomPanelButton();
             }
 
             const suspMatch = cleanText.match(/\[疑心\s*([+-]\d+)\]/);
@@ -2042,13 +2880,13 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             const pregMatch = cleanText.match(/\[怀孕\s*[：:]\s*(.*?)\]/);
             if(pregMatch) {
                 let pName = pregMatch[1].trim();
-                if(pName === '玩家' || pName.includes(gameState.playerName)) { if(gameState.pregnancy === 0){ gameState.pregnancy = 1; showToast("🌸 太医喜报：娘娘有喜了！"); } }
+                if(pName === '玩家' || pName.includes(gameState.playerName)) { if(gameState.pregnancy === 0){ gameState.pregnancy = 1; addPrestige(gameState, 10); showToast("🌸 太医喜报：娘娘有喜了！（系统结算：威望+10）"); } }
                 else { 
                     let t = gameState.harem.find(h=>h.name.includes(pName)); 
                     if(t && t.pregnancy === 0){ 
                         // 🌟 绝育拦截机制在这！
                         if(t.infertile) { showToast(`❌ 太医误诊：${t.name} 已珠胎难结，无法受孕！`); }
-                        else { t.pregnancy = 1; showToast(`🌸 喜报：${t.name} 有喜了！`); }
+                        else { t.pregnancy = 1; addPrestige(t, 10); showToast(`🌸 喜报：${t.name} 有喜了！（系统结算：威望+10）`); }
                     } 
                 }
             }
@@ -2101,7 +2939,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     gameState.pregnancy = 0; 
                     if(!gameState.children) gameState.children = [];
                     gameState.children.push(childName); 
-                    showToast(`🌸 喜报：诞下【${childName}】！天资:${randTalent}，已入玉牒！`); 
+                    addPrestige(gameState, 15);
+                    showToast(`🌸 喜报：诞下【${childName}】！天资:${randTalent}，已入玉牒！（系统结算：威望+15）`); 
                     if (typeof logToChronicle === 'function') logToChronicle(`【皇家喜报】玩家顺利诞下${childName} (天资:${randTalent}, 性格:${randPersonality})！`);
                 } else { 
                     let t = gameState.harem.find(h=>motherName.includes(h.name)); 
@@ -2109,7 +2948,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         t.pregnancy = 0; 
                         if(!t.children) t.children = [];
                         t.children.push(childName); 
-                        showToast(`🌸 喜报：${t.name} 诞下【${childName}】！`); 
+                        addPrestige(t, 15);
+                        showToast(`🌸 喜报：${t.name} 诞下【${childName}】！（系统结算：威望+15）`); 
                         if (typeof logToChronicle === 'function') logToChronicle(`【瓜熟蒂落】${t.title||""}${t.rank} ${t.name} 顺利诞下${childName}。`);
                     } 
                 }
@@ -2141,15 +2981,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     target.favor = proposed;
                     
                     if(nRank) { 
-                        nRank = nRank.replace(/位份[：:]?/g, '').replace(/降为/g, '').replace(/升为/g, '').trim();
-                        target.rank = nRank; 
-                        if(["官女子", "答应", "庶人", "冷宫", "废妃", "死亡", "赐死", "病逝"].includes(nRank)) target.title = ""; 
-                        if(["死亡", "赐死", "病逝", "殁"].includes(nRank)) { 
-                            target.isDead = true; target.rank = "👻已故"; target.title = ""; 
-                            if (typeof logToChronicle === 'function') logToChronicle(`【香消玉殒】${nName} 现已 ${nRank}。`);
-                        } else {
-                            if (typeof logToChronicle === 'function') logToChronicle(`【后宫旨意】传皇上口谕，${nName} 位阶变动为 ${nRank}。`);
-                        }
+                        changeNpcRankByAI(target, nRank, cleanText);
                     } 
                 } else {
                     let lover = gameState.lovers ? gameState.lovers.find(l=>l.name.includes(nName) || nName.includes(l.name)) : null;
@@ -2159,7 +2991,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         lover.suspicion = Math.max(0, lover.suspicion + fav); 
                     } 
                     else if (nRank && !["死亡", "赐死", "病逝", "殁", "冷宫", "废妃", ""].includes(nRank.replace(/位份[：:]?/g, '').trim())) {
-                        let cStats = {}; ['charm','intel','cunning','dance','needle','health','luck','charisma'].forEach(k => cStats[k] = Math.floor(Math.random()*10)+1);
+                        let cStats = {}; ['charm','intel','cunning','dance','needle','health','luck','charisma'].forEach(k => cStats[k] = (Math.floor(Math.random()*10)+1)*100);
                         let personalities = ["嚣张跋扈", "温婉可人", "心思深沉", "天真烂漫", "胆小懦弱", "娇纵做作", "清高孤傲", "笑面虎"];
                         let nBg = "";
                         if (cleanText.includes("进贡") || cleanText.includes("西域")) nBg = "异国贡女";
@@ -2173,7 +3005,11 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                             const sTypes = ["嫡长女", "嫡次女", "庶长女", "庶次女", "庶女", "独女"];
                             nBg = base + (["平民百姓","孤女","医女世家","农户之女"].includes(base) ? "" : sTypes[Math.floor(Math.random() * sTypes.length)]);
                         }
-                        let cleanRank = nRank.replace(/位份[：:]?/g, '').trim();
+                        let cleanRank = normalizeRankName(nRank.replace(/位份[：:]?/g, '').trim());
+                        let newRankIdx = getRankIndex(cleanRank);
+                        if (newRankIdx < 0) newRankIdx = RANK_TABLE.findIndex(r => r.name === '答应');
+                        while (newRankIdx > 0 && countRankHolders(RANK_TABLE[newRankIdx].name) >= RANK_TABLE[newRankIdx].quota) newRankIdx--;
+                        cleanRank = RANK_TABLE[newRankIdx].name;
                         
                         let allAvailableImages = [];
                         for (let key in portraitPools) { allAvailableImages = allAvailableImages.concat(portraitPools[key]); }
@@ -2182,7 +3018,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         gameState.harem.push({
                             title: "", rank: cleanRank, name: nName, bg: nBg, age: Math.floor(Math.random()*6)+15, favor: Math.max(0, fav), 
                             personality: personalities[Math.floor(Math.random()*personalities.length)], affection: aff, stats: cStats, 
-                            image: randomFace, isTransparent: true, pregnancy: 0, children: []
+                            image: randomFace, isTransparent: true, pregnancy: 0, children: [],
+                            prestige: getRankNeed(cleanRank), shiqin: 0
                         });
                         if (typeof logToChronicle === 'function') {
                             logToChronicle(`【新人入宫】宫中新进了一位 ${cleanRank} ${nName}，已正式录入花名册。`);
@@ -2194,7 +3031,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             if (gameState.lovers) { gameState.lovers.forEach(l => { if(text.includes(l.name) || text.includes(l.title)) l.isKnown = true; }); }
 
             gameState.harem.sort((a,b)=>b.favor-a.favor);
-            cleanText = cleanText.replace(/\[天宠[+-]\d+\]/g, '').replace(/\[位份[：:].*?\]/g, '').replace(/\[背景[：:].*?\]/g, '').replace(/\[更新.*?\]/g, '').replace(/\[怀孕.*?\]/g, '').replace(/\[流产.*?\]/g, '').replace(/\[疑心.*?\]/g, '').replace(/\[(容貌|才智|心机|歌舞|女红|体质|福源|魅力)\s*[+-]\d+\]/g, '').trim().replace(/\[银两\s*[+-]\d+\]/g, '').replace(/\[倾向变动.*?\]/g, '');
+            cleanText = stripStateTags(cleanText).trim();
             
             // 🌟 这是你原本没有任何问题的完美正则，绝对不会切乱！
             const chunkRegex = /(?:\[|【)发言(?:\]|】)\s*([^：:]+)[：:]([\s\S]*?)(?=(?:(?:\[|【)发言(?:\]|】))|$)/g;
@@ -2208,7 +3045,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         function showNextDialogue() {
             if(isTyping) { 
                 if(typeTimer) { clearInterval(typeTimer); isTyping = false; }
-                const b = document.getElementById('dialogue-text'); b.innerText = b.getAttribute('data-fulltext');
+                const b = document.getElementById('dialogue-text'); b.textContent = b.getAttribute('data-fulltext');
                 return;
             }
             if(dialogueQueue.length === 0) { document.getElementById('click-hint').style.display='none'; return; }
@@ -2283,20 +3120,29 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         }
 
         function displayDialogue(s,t,tw=false) {
-            document.getElementById('speaker-name').innerText=s; const b=document.getElementById('dialogue-text'); b.innerHTML=""; b.setAttribute('data-fulltext', t);
+            document.getElementById('speaker-name').innerText=s; const b=document.getElementById('dialogue-text'); b.textContent=""; b.setAttribute('data-fulltext', t);
             if(tw){ 
                 isTyping = true; let i=0; 
                 if(typeTimer) clearInterval(typeTimer);
                 typeTimer = setInterval(()=>{
-                    b.innerHTML+=t.charAt(i);i++;
+                    b.textContent+=t.charAt(i);i++;
                     if(i>=t.length){ clearInterval(typeTimer); isTyping=false; }
                 }, 25); 
-            } else b.innerText=t;
+            } else b.textContent=t;
         }
 
         function showPlayerStats() {
             document.getElementById('player-name-val').innerText = gameState.playerName;
             document.getElementById('player-rank-val').innerText = gameState.rank;
+            const pvEl = document.getElementById('player-prestige-val');
+            if (pvEl) {
+                let pvText = formatPrestige(gameState.prestige);
+                const nextRank = getNextRankInfo(gameState.rank);
+                if (nextRank) pvText += ` ｜ 下一级 ${nextRank.name} 需 ${nextRank.need}`;
+                pvText += ` ｜ 侍寝 ${gameState.shiqin || 0} 次`;
+                if ((gameState.shiqin || 0) <= 0 && nextRank) pvText += '（未侍寝不能晋位）';
+                pvEl.innerText = pvText;
+            }
             document.getElementById('player-bg-display').innerText = document.getElementById('bg-val').innerText;
             document.getElementById('player-preg-val').innerText = gameState.pregnancy > 0 ? `怀孕${gameState.pregnancy}月` : "无";
             document.getElementById('player-child-val').innerText = gameState.children.length > 0 ? gameState.children.join("、") : "无";
@@ -2329,7 +3175,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 container.innerHTML += `
                     <div class="harem-card" style="${h.isDead ? 'filter: grayscale(100%); opacity: 0.7; background: #f0f0f0;' : ''}" onclick="showConcubineDetail(${idx})">
                         <div class="harem-title">${fn} <span style="font-size:12px; color:#666; font-weight:normal;">(${h.age}岁)</span></div>
-                        <div class="harem-info"><span>性格：${h.personality}</span><span>倾向：<strong style="color:#dc143c;">${h.tendency}</strong></span><span>圣宠：<strong style="color:#b8860b;">${h.favor}</strong></span></div>
+                        <div class="harem-info"><span>性格：${h.personality}</span><span>倾向：<strong style="color:#dc143c;">${h.tendency}</strong></span><span>圣宠：<strong style="color:#b8860b;">${h.favor}</strong></span><span>威望：<strong style="color:#7b2fbe;">${formatPrestige(h.prestige || 0)}</strong></span></div>
                     </div>`;
             });
             showModal('harem-modal');
@@ -2342,6 +3188,14 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             document.getElementById('cd-title-name').innerText = `🌸 ${h.title ? h.title : ""}${h.rank}${h.name} 🌸`;
             document.getElementById('cd-bg').innerText = h.bg || '未知';
             document.getElementById('cd-favor').innerText = h.favor;
+            const cdPrestigeEl = document.getElementById('cd-prestige');
+            if (cdPrestigeEl) {
+                let cdP = formatPrestige(h.prestige || 0);
+                const nextRank = getNextRankInfo(h.rank);
+                if (nextRank) cdP += ` ｜ 下一级 ${nextRank.name} 需 ${nextRank.need}`;
+                cdP += ` ｜ 侍寝 ${h.shiqin || 0} 次`;
+                cdPrestigeEl.innerText = cdP;
+            }
             if(h.tendency === undefined) h.tendency = { "嚣张跋扈":50, "心思深沉":45, "笑面虎":45, "娇纵做作":35, "清高孤傲":20, "天真烂漫":20, "温婉可人":15, "胆小懦弱":10 }[h.personality] || 25;
             if(h.rank === "皇后") h.tendency = 0;
             document.getElementById('cd-personality').innerHTML = `${h.personality} <span style="margin-left:10px; color:#dc143c; font-size:12px;">(害人倾向: ${h.tendency})</span>`;
@@ -2411,13 +3265,13 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
             if (!target.isDead) {
                 if (confirm(`【生死大权】${target.name} 目前还活着。是否强制标记为死亡？\n(点击“确定”死亡，点击“取消”跳过)`)) {
-                    target.isDead = true; target.rank = "👻已故"; target.title = ""; target.favor = 0;
+                    target.isDead = true; target.rank = "👻已故"; target.title = ""; target.favor = 0; target.prestige = 0;
                     showToast(`💀 ${target.name} 已被标记为死亡。`);
                     autoSave(); showConcubineDetail(currentEditNpcIndex); showHaremList(); return;
                 }
             } else {
                 if (confirm(`【起死回生】${target.name} 已死亡。是否复活？\n(点击“确定”复活，点击“取消”跳过)`)) {
-                    target.isDead = false; target.rank = "答应";
+                    target.isDead = false; target.rank = "答应"; target.prestige = getRankNeed("答应"); target.shiqin = 0;
                 } else return;
             }
 
@@ -2428,7 +3282,19 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             if (newTitle !== null) target.title = newTitle.trim();
 
             let newRank = prompt(`【当前位份】：${target.rank}\n请输入位份（如：贵妃、嫔、常在、冷宫）：`, target.rank);
-            if (newRank !== null && newRank.trim() !== "") target.rank = newRank.trim();
+            if (newRank !== null && newRank.trim() !== "") {
+                const normalizedRank = normalizeRankName(newRank);
+                if (normalizedRank !== target.rank) {
+                    target.rank = normalizedRank || newRank.trim();
+                    syncPrestigeToRankBaseline(target);
+                }
+            }
+
+            let newPrestige = prompt(`【当前威望】：${formatPrestige(target.prestige || 0)}\n位份门槛（威望）：${RANK_TABLE.map(r => r.name + ' ' + r.need).join(' / ')}\n请输入新的威望（0-9999，可填小数）：`, formatPrestige(target.prestige || 0));
+            if (newPrestige !== null && !isNaN(parseFloat(newPrestige))) target.prestige = Math.max(0, Math.min(9999, roundPrestige(parseFloat(newPrestige))));
+
+            let newShiqin = prompt(`【已侍寝次数】：${target.shiqin || 0}\n晋位必须至少侍寝过 1 次：`, target.shiqin || 0);
+            if (newShiqin !== null && !isNaN(parseInt(newShiqin))) target.shiqin = Math.max(0, parseInt(newShiqin));
 
             let newAge = prompt(`【当前年龄】：${target.age || 18} 岁\n请输入新年龄：`, target.age || 18);
             if (newAge !== null && !isNaN(parseInt(newAge))) target.age = parseInt(newAge);
@@ -2453,18 +3319,18 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             if (tend !== null && !isNaN(parseInt(tend))) target.tendency = Math.max(0, Math.min(100, parseInt(tend)));
 
             let statsStr = `${target.stats.charm},${target.stats.intel},${target.stats.cunning},${target.stats.dance},${target.stats.needle},${target.stats.health},${target.stats.luck},${target.stats.charisma}`;
-            let newStatsStr = prompt(`【修改八维属性】(0-10)\n顺序：容貌,才智,心机,歌舞,女红,体质,福源,魅力\n用逗号隔开：`, statsStr);
+            let newStatsStr = prompt(`【修改八维属性】(0-1000)\n顺序：容貌,才智,心机,歌舞,女红,体质,福源,魅力\n用逗号隔开：`, statsStr);
             if (newStatsStr !== null) {
                 let arr = newStatsStr.split(/[,，]/);
                 if(arr.length === 8) {
-                    target.stats.charm = Math.max(0, Math.min(10, parseInt(arr[0])||0));
-                    target.stats.intel = Math.max(0, Math.min(10, parseInt(arr[1])||0));
-                    target.stats.cunning = Math.max(0, Math.min(10, parseInt(arr[2])||0));
-                    target.stats.dance = Math.max(0, Math.min(10, parseInt(arr[3])||0));
-                    target.stats.needle = Math.max(0, Math.min(10, parseInt(arr[4])||0));
-                    target.stats.health = Math.max(0, Math.min(10, parseInt(arr[5])||0));
-                    target.stats.luck = Math.max(0, Math.min(10, parseInt(arr[6])||0));
-                    target.stats.charisma = Math.max(0, Math.min(10, parseInt(arr[7])||0));
+                    target.stats.charm = Math.max(0, Math.min(STAT_MAX, parseInt(arr[0])||0));
+                    target.stats.intel = Math.max(0, Math.min(STAT_MAX, parseInt(arr[1])||0));
+                    target.stats.cunning = Math.max(0, Math.min(STAT_MAX, parseInt(arr[2])||0));
+                    target.stats.dance = Math.max(0, Math.min(STAT_MAX, parseInt(arr[3])||0));
+                    target.stats.needle = Math.max(0, Math.min(STAT_MAX, parseInt(arr[4])||0));
+                    target.stats.health = Math.max(0, Math.min(STAT_MAX, parseInt(arr[5])||0));
+                    target.stats.luck = Math.max(0, Math.min(STAT_MAX, parseInt(arr[6])||0));
+                    target.stats.charisma = Math.max(0, Math.min(STAT_MAX, parseInt(arr[7])||0));
                 }
             }
 
@@ -2479,13 +3345,14 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             
             let rank = prompt(`请输入【${name}】的初封位份（例如：贵人）：`, "答应");
             if (!rank || rank.trim() === "") rank = "答应";
+            rank = normalizeRankName(rank.trim());
             
             let bg = prompt(`请输入【${name}】的家世背景（例如：太医之女）：`, "平民之女");
             
             // 随机生成属性
             let cStats = {}; 
-            ['charm','intel','cunning','dance','needle','luck','charisma'].forEach(k => cStats[k] = Math.floor(Math.random()*10)+1);
-            cStats.health = Math.floor(Math.random()*4) + 6; // 刚入宫初始健康 6-9
+            ['charm','intel','cunning','dance','needle','luck','charisma'].forEach(k => cStats[k] = (Math.floor(Math.random()*10)+1)*100);
+            cStats.health = (Math.floor(Math.random()*4) + 6) * 100; // 刚入宫初始健康 600-900（旧 6-9 档）
             
             let perList = ["嚣张跋扈", "温婉可人", "心思深沉", "天真烂漫", "胆小懦弱", "娇纵做作", "清高孤傲", "笑面虎"];
             let allImages = []; 
@@ -2494,13 +3361,14 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             
             // 强行塞进花名册
             gameState.harem.push({
-                title: "", rank: rank.trim(), name: name.trim(), bg: bg.trim() || "平民",
+                title: "", rank: rank, name: name.trim(), bg: bg.trim() || "平民",
                 age: Math.floor(Math.random()*4)+15, favor: 5,
                 personality: perList[Math.floor(Math.random()*perList.length)],
-                affection: 0, stats: cStats, image: img, isTransparent: true, pregnancy: 0, children: [], relations: {}
+                affection: 0, stats: cStats, image: img, isTransparent: true, pregnancy: 0, children: [], relations: {},
+                prestige: getRankNeed(rank), shiqin: 0
             });
             
-            showToast(`✨ 皇上圣旨到：特招【${name}】入宫，封为【${rank}】！`);
+            showToast(`✨ 皇上圣旨到：特招【${name}】入宫，封为【${rank}】！（威望起点 ${getRankNeed(rank)}）`);
             if (typeof logToChronicle === 'function') logToChronicle(`【特招入宫】皇上破例下旨，特招 ${bg} ${name} 入宫，初封为 ${rank}。`);
             
             autoSave();
@@ -2660,8 +3528,8 @@ ${historyText}
             gameState.history[idx].content = newText;
             
             if (idx === gameState.history.length - 1) {
-                let cleanText = newText.replace(/\[天宠[+-]\d+\]/g, '').replace(/\[位份[：:].*?\]/g, '').replace(/\[背景[：:].*?\]/g, '').replace(/\[更新.*?\]/g, '').trim();
-                const chunkRegex = /(?:\[\vert{}【)发言(?:\]|】)\s*([^：:]+)[：:]([\s\S]*?)(?=(?:(?:\[\vert{}【)发言(?:\]|】))|\$)/g;
+                let cleanText = stripStateTags(newText).trim();
+                const chunkRegex = /(?:\[|【)发言(?:\]|】)\s*([^：:]+)[：:]([\s\S]*?)(?=(?:(?:\[|【)发言(?:\]|】))|$)/g;
                 let cMatch, lastSpeaker = gameState.history[idx].role === 'assistant' ? '系统' : gameState.playerName, lastText = cleanText;
                 while ((cMatch = chunkRegex.exec(cleanText)) !== null) {
                     lastSpeaker = cMatch[1].trim(); 
@@ -2700,6 +3568,22 @@ ${historyText}
 
 /* ================= 👶 皇嗣玉牒系统 (兼容旧档与自由增删改) ================= */
         const defaultBabyAvatar = "https://i.postimg.cc/zBybjBPX/ying-er.png";
+
+        function isPlayerMotherName(motherName) {
+            return !motherName || motherName === '玩家' || motherName === gameState.playerName;
+        }
+
+        // 取得某位生母名下的“子嗣名字数组”；生母既不是玩家也不是后宫成员时返回 null
+        function getMotherChildRefs(motherName) {
+            if (isPlayerMotherName(motherName)) {
+                if (!Array.isArray(gameState.children)) gameState.children = [];
+                return gameState.children;
+            }
+            const mother = (gameState.harem || []).find(h => h.name === motherName);
+            if (!mother) return null;
+            if (!Array.isArray(mother.children)) mother.children = [];
+            return mother.children;
+        }
 
         // 旧档兼容转换：把以前纯名字的子嗣无缝升级为拥有年龄、天资和小像的对象
         function syncRoyalChildren() {
@@ -2801,6 +3685,8 @@ ${historyText}
         // 修改单个皇嗣的所有数据（包含小像链接）
         function editChild(idx) {
             let ch = gameState.royalChildren[idx];
+            const oldName = ch.name;
+            const oldMother = ch.mother;
             let newName = prompt(`【皇嗣姓名】：${ch.name}\n请输入新姓名：`, ch.name);
             if (newName !== null && newName.trim()) ch.name = newName.trim();
 
@@ -2822,6 +3708,21 @@ ${historyText}
             let newImg = prompt(`【立绘图片链接】：\n若后续找到长大的立绘可直接粘贴新链接：`, ch.image || defaultBabyAvatar);
             if (newImg !== null && newImg.trim()) ch.image = newImg.trim();
 
+            // 🔗 同步生母名下的子嗣名单：改名就换掉旧名，换生母就旧名单删、新名单添。
+            // 不这样做，下次 showChildrenList() 里的 syncRoyalChildren() 会按旧名单把旧名字重新“复活”。
+            const oldRefs = getMotherChildRefs(oldMother);
+            const newRefs = getMotherChildRefs(ch.mother);
+            if (oldRefs === newRefs) {
+                if (newRefs) {
+                    const i = newRefs.indexOf(oldName);
+                    if (i >= 0) newRefs[i] = ch.name;
+                    else if (!newRefs.includes(ch.name)) newRefs.push(ch.name);
+                }
+            } else {
+                if (oldRefs) { const i = oldRefs.indexOf(oldName); if (i >= 0) oldRefs.splice(i, 1); }
+                if (newRefs && !newRefs.includes(ch.name)) newRefs.push(ch.name);
+            }
+
             autoSave();
             showChildrenList();
             showToast(`✨ ${ch.name} 的玉牒档案已修改！`);
@@ -2831,6 +3732,9 @@ ${historyText}
         function deleteChild(idx) {
             let ch = gameState.royalChildren[idx];
             if (confirm(`确定要将【${ch.name}】移出皇家玉牒吗？`)) {
+                // 🧹 先从生母的子嗣名单里移除，否则下一轮 syncRoyalChildren() 又会把它捞回玉牒
+                const refs = getMotherChildRefs(ch.mother);
+                if (refs) { for (let i = refs.length - 1; i >= 0; i--) if (refs[i] === ch.name) refs.splice(i, 1); }
                 gameState.royalChildren.splice(idx, 1);
                 autoSave();
                 showChildrenList();
@@ -2860,6 +3764,10 @@ ${historyText}
                 image: defaultBabyAvatar
             });
 
+            // 同步进生母名下的子嗣名单，让“我的档案”和旧档迁移也能看到这个孩子
+            const refs = getMotherChildRefs(mother.trim());
+            if (refs && !refs.includes(name.trim())) refs.push(name.trim());
+
             autoSave();
             showChildrenList();
             showToast(`✨ 【${name}】已正式载入皇家玉牒！`);
@@ -2869,7 +3777,7 @@ ${historyText}
         let currentLoverIdx = 0;
 
         function showLoversList() {
-            if(!gameState.lovers) gameState.lovers = defaultState.lovers;
+            if(!gameState.lovers) gameState.lovers = JSON.parse(JSON.stringify(defaultState.lovers));
             const container = document.getElementById('lovers-list-container'); container.innerHTML = '';
             gameState.lovers.forEach((l, idx) => {
                 let affStr = l.isKnown ? `<strong style="color:#ff1493;">${l.affection}</strong>` : `<span style="color:#999;">未相识</span>`;
@@ -2992,10 +3900,19 @@ ${recentPlot}
         function loadApiSettings() { const saved = JSON.parse(localStorage.getItem('palace_api_settings') || '{}'); if(saved.url) { providerSelect.value = saved.provider || 'newapi'; urlInput.value = saved.url; keyInput.value = saved.key; if(saved.model) { modelSelect.innerHTML = `<option value="${saved.model}">${saved.model}</option>`; modelSelect.value = saved.model; } } }
         loadApiSettings();
         /* ================= 💾 自动无缝存读档系统 ================= */
+        let lastSaveErrorToastAt = 0;
         function autoSave() {
             if(gameState.playerName) { 
                 gameState.playerStats = JSON.parse(JSON.stringify(statsConfig)); // 铁桶防御：自动存档时强行抓取最新属性写入存档
-                localStorage.setItem('palace_auto_save', JSON.stringify(gameState));
+                try {
+                    localStorage.setItem('palace_auto_save', JSON.stringify(gameState));
+                } catch(err) {
+                    console.error('自动存档失败（多半是图片过大，localStorage 配额已满）', err);
+                    if (Date.now() - lastSaveErrorToastAt > 5000) {
+                        lastSaveErrorToastAt = Date.now();
+                        showToast('⚠️ 自动存档失败：浏览器存储空间不足。请先从菜单导出存档，再重新上传小一点的图片。');
+                    }
+                }
             }
         }
 
@@ -3004,7 +3921,13 @@ ${recentPlot}
             if (saved) {
                 try {
                     let loadedState = JSON.parse(saved);
+                    const legacyRankSystem = loadedState.rankSystem === undefined;
+                    const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
                     gameState = Object.assign({}, defaultState, loadedState);
+                    gameState.isGenerating = false;
+                    migratePrestigeSystem(legacyRankSystem);
+                    ensureBedroomState();
+                    migrateStatScale(legacyStatScale);
                     
                     if(gameState.playerName) { 
                         if(gameState.playerStats) {
@@ -3020,6 +3943,9 @@ ${recentPlot}
                         renderStats();
 
                         updateTimeDisplay();
+                        updatePrestigeDisplay();
+                        const moneyEl = document.getElementById('game-money');
+                        if (moneyEl) moneyEl.innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
                         document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '皇帝正殿'}`;
                         document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap["皇帝正殿"]}')`;
                         
