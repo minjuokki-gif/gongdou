@@ -599,6 +599,32 @@
             return roundPrestige(after - before);
         }
 
+        // 🛏 侍寝记录：后台翻牌自动记 + 剧情里 AI 输出的 [侍寝: 玩家/姓名] 也记；同一旬同一人只记一次，避免翻牌后又重复加。
+        function shiqinPeriodKey() { return `${gameState.year}-${gameState.month}-${gameState.period}`; }
+
+        function registerPlayerShiqin() {
+            if (!gameState.shiqinMarks || typeof gameState.shiqinMarks !== 'object') gameState.shiqinMarks = {};
+            const key = 'player:' + (gameState.playerName || '我');
+            const pk = shiqinPeriodKey();
+            if (gameState.shiqinMarks[key] === pk) return false;
+            gameState.shiqinMarks[key] = pk;
+            gameState.shiqin = (Number(gameState.shiqin) || 0) + 1;
+            addPrestige(gameState, 4);
+            return true;
+        }
+
+        function registerNpcShiqin(h) {
+            if (!h) return false;
+            if (!gameState.shiqinMarks || typeof gameState.shiqinMarks !== 'object') gameState.shiqinMarks = {};
+            const key = 'npc:' + h.name;
+            const pk = shiqinPeriodKey();
+            if (gameState.shiqinMarks[key] === pk) return false;
+            gameState.shiqinMarks[key] = pk;
+            h.shiqin = (Number(h.shiqin) || 0) + 1;
+            addPrestige(h, 4);
+            return true;
+        }
+
         // 剧情/沙盒直接贬位后，把威望压到新位份的起点，免得下个月又自动升回去
         function syncPrestigeToRankBaseline(person) {
             if (!person) return;
@@ -608,34 +634,23 @@
 
         const SPECIAL_RANKS = ['冷宫', '庶人', '废妃', '废后', '罪妾'];
 
-        // 圣意晋位：皇帝（AI）可以按功劳/宠爱直接晋位，但要有依据、守规矩，不能随手乱封
+        // 圣意晋位：皇帝（AI）可凭自己的喜恶、功劳或宠爱下旨晋位。
+        // 代码只守两条客观底线：位份名合法、目标位份还有名额；理由由 AI 在剧情里自己交代，不再用关键词拦。
         const AI_PROMOTION_MERIT_RE = /(诞下|诞育|皇子|公主|皇嗣|龙胎|龙裔|龙嗣|有喜|喜脉|怀孕|有孕|身孕|救驾|护驾|救主|护主|挡刀|舍身|立功|大功|有功|功勋|献策|献计|解围|赈灾|平乱|贤德|孝心|侍疾|才艺|献艺|琴艺|舞艺|诗书|刺绣|喜欢|钟情|恩宠|宠爱|侍寝|承宠|朕心甚悦|深得朕心)/;
-        const AI_PROMOTION_STRONG_RE = /(诞下|诞育|皇子|公主|皇嗣|龙胎|龙裔|救驾|护驾|救主|护主|挡刀|舍身|立功|大功|有功|献策|献计|赈灾|平乱)/;
         const AI_PROMOTION_FAVOR_MIN = 60;
 
         function evaluateAIPromotion(person, rawTarget, narrativeText, isPlayer) {
             const curIdx = getRankIndex(person.rank);
             const newIdx = getRankIndex(rawTarget);
             if (curIdx < 0 || newIdx < 0 || newIdx <= curIdx) return { ok: false, reason: 'not_promotion', message: '不是晋升' };
-            const jump = newIdx - curIdx;
             const text = String(narrativeText || '');
-            const strongMerit = AI_PROMOTION_STRONG_RE.test(text);
             const merit = AI_PROMOTION_MERIT_RE.test(text);
             const favor = Number(person.favor) || 0;
-            const prestige = Number(person.prestige) || 0;
             const targetInfo = RANK_TABLE[newIdx];
-            const maxJump = strongMerit ? 2 : 1;
-            if (jump > maxJump) {
-                return { ok: false, reason: 'jump', message: `圣意晋位默认一次只能升一级，大功（诞育皇嗣/救驾等）最多可越一级；${RANK_TABLE[curIdx].name}→${targetInfo.name} 跨了${jump}级` };
-            }
             if (countRankHolders(targetInfo.name) >= targetInfo.quota) {
                 return { ok: false, reason: 'quota', message: `${targetInfo.name}名额已满（${targetInfo.quota}席），这次晋位无法生效` };
             }
-            const hasReason = merit || favor >= AI_PROMOTION_FAVOR_MIN || prestige >= targetInfo.need;
-            if (!hasReason) {
-                return { ok: false, reason: 'no_reason', message: `正文里没有功劳/恩宠依据（圣宠 ${favor}/100，威望 ${formatPrestige(prestige)}/${targetInfo.need}）` };
-            }
-            const why = merit ? '正文有功/恩宠依据' : (favor >= AI_PROMOTION_FAVOR_MIN ? `圣宠 ${favor}，帝王偏爱` : `威望 ${formatPrestige(prestige)} 已达门槛`);
+            const why = merit ? '圣意嘉奖' : (favor >= AI_PROMOTION_FAVOR_MIN ? '圣宠正浓' : '圣意');
             return { ok: true, message: why };
         }
 
@@ -863,26 +878,23 @@
         ========================================================= */
         const BEDROOM_AP_MAX = 3;
         const ITEM_CATALOG = {
-            'hongzao_geng': { name: '红枣银耳羹', icon: '🍲', image: '', category: '膳食', price: 12, effect: { health: 20 }, desc: '温润滋补 · 体质 +20' },
-            'guihua_gao': { name: '桂花糕', icon: '🥮', image: '', category: '膳食', price: 8, effect: { charm: 20 }, desc: '香甜养颜 · 容貌 +20' },
-            'yanwo_zhou': { name: '燕窝粥', icon: '🥣', image: '', category: '膳食', price: 30, effect: { health: 20, charm: 20 }, desc: '滋阴养颜 · 体质 +20、容貌 +20' },
-            'renshen_tang': { name: '人参鸡汤', icon: '🍗', image: '', category: '膳食', price: 45, effect: { health: 50 }, desc: '大补元气 · 体质 +50' },
-            'anshen_tang': { name: '安神汤', icon: '🌿', image: '', category: '药品', price: 20, effect: { intel: 20 }, desc: '宁心益智 · 才智 +20' },
-            'yangyan_gao': { name: '养颜膏', icon: '🌸', image: '', category: '药品', price: 60, effect: { charm: 20, charisma: 20 }, desc: '润泽肌肤 · 容貌 +20、魅力 +20' },
-            'shenrong_yuan': { name: '参茸养元丸', icon: '💊', image: '', category: '药品', price: 50, effect: { health: 50 }, desc: '补气养血 · 体质 +50' },
-            'gift_ronghua': { name: '绒花簪', icon: '🌺', image: '', category: '礼物', price: 18, usable: false, giftAffection: 4, desc: '赠人小礼 · 好感 +4' },
-            'gift_xiangnang': { name: '苏绣香囊', icon: '🧧', image: '', category: '礼物', price: 30, usable: false, giftAffection: 7, desc: '女儿家的小玩意 · 好感 +7' },
-            'gift_huajuan': { name: '花鸟画轴', icon: '🖼️', image: '', category: '礼物', price: 50, usable: false, giftAffection: 10, desc: '清雅之礼 · 好感 +10' },
-            'gift_zhenzhu': { name: '南海珍珠', icon: '📿', image: '', category: '礼物', price: 100, usable: false, giftAffection: 18, desc: '贵重之礼 · 好感 +18' }
+            'hongzao_geng': { name: '红枣银耳羹', icon: '🍲', image: '', category: '膳食', price: 40, effect: { health: 20 }, desc: '温润滋补 · 体质 +20' },
+            'guihua_gao': { name: '桂花糕', icon: '🥮', image: '', category: '膳食', price: 30, effect: { charm: 20 }, desc: '香甜养颜 · 容貌 +20' },
+            'yanwo_zhou': { name: '燕窝粥', icon: '🥣', image: '', category: '膳食', price: 120, effect: { health: 20, charm: 20 }, desc: '滋阴养颜 · 体质 +20、容貌 +20' },
+            'renshen_tang': { name: '人参鸡汤', icon: '🍗', image: '', category: '膳食', price: 150, effect: { health: 50 }, desc: '大补元气 · 体质 +50' },
+            'anshen_tang': { name: '安神汤', icon: '🌿', image: '', category: '药品', price: 70, effect: { intel: 20 }, desc: '宁心益智 · 才智 +20' },
+            'yangyan_gao': { name: '养颜膏', icon: '🌸', image: '', category: '药品', price: 200, effect: { charm: 20, charisma: 20 }, desc: '润泽肌肤 · 容貌 +20、魅力 +20' },
+            'shenrong_yuan': { name: '参茸养元丸', icon: '💊', image: '', category: '药品', price: 180, effect: { health: 50 }, desc: '补气养血 · 体质 +50' },
+            'gift_ronghua': { name: '绒花簪', icon: '🌺', image: '', category: '礼物', price: 60, usable: false, giftAffection: 4, desc: '赠人小礼 · 好感 +4' },
+            'gift_xiangnang': { name: '苏绣香囊', icon: '🧧', image: '', category: '礼物', price: 100, usable: false, giftAffection: 7, desc: '女儿家的小玩意 · 好感 +7' },
+            'gift_huajuan': { name: '花鸟画轴', icon: '🖼️', image: '', category: '礼物', price: 160, usable: false, giftAffection: 10, desc: '清雅之礼 · 好感 +10' },
+            'gift_zhenzhu': { name: '南海珍珠', icon: '📿', image: '', category: '礼物', price: 350, usable: false, giftAffection: 18, desc: '贵重之礼 · 好感 +18' }
         };
         const BEDROOM_TRAININGS = [
             { key: 'dance', name: '练习歌舞', icon: '💃', desc: '歌舞 +20' },
             { key: 'needle', name: '练习女红', icon: '🧵', desc: '女红 +20' },
             { key: 'intel', name: '研读诗书', icon: '📖', desc: '才智 +20' },
-            { key: 'cunning', name: '揣摩心计', icon: '🪶', desc: '心机 +20' },
-            { key: 'charm', name: '对镜梳妆', icon: '🪞', desc: '容貌 +20' },
-            { key: 'charisma', name: '练习仪态', icon: '🪷', desc: '魅力 +20' },
-            { key: 'health', name: '静养歇息', icon: '🌙', desc: '体质 +20' }
+            { key: 'cunning', name: '揣摩心计', icon: '🪶', desc: '心机 +20' }
         ];
 
         function ensureBedroomState() {
@@ -1819,7 +1831,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empAge = parseInt(document.getElementById('emp-age-val').innerText);
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
-                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.prestige = 0; gameState.shiqin = 0; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
+                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
                 gameState.history = []; gameState.children = [];
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
@@ -2060,9 +2072,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     // ✨ 削弱NPC加分：现在NPC侍寝也只能老老实实加 1~2 点
                     let randFav = Math.floor(Math.random() * 2) + 1; 
                     activeNpc.favor = Math.min(100, activeNpc.favor + randFav);
-                    // 侍寝一次：威望 +4，侍寝次数 +1（与原版深宫曲同款规则）
-                    activeNpc.shiqin = (Number(activeNpc.shiqin) || 0) + 1;
-                    addPrestige(activeNpc, 4);
+                    // 侍寝一次：威望 +4，侍寝次数 +1（同一旬同一人只记一次）
+                    registerNpcShiqin(activeNpc);
                     logToChronicle(`【承宠】敬事房通报，皇上翻了 ${activeNpc.title || ""}${activeNpc.rank} ${activeNpc.name} 的牌子 (宠爱+${randFav})。`);
 
                     // ✨ 核心修复1：圣宠随时间加速流失（色衰而爱弛）
@@ -2343,10 +2354,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 let roll = Math.random() * 100;
                 if (roll < userChance) {
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["浴池"]}')`; document.getElementById('loc-display').innerText = "当前位置：浴池";
-                    // 侍寝一次：威望 +4、侍寝次数 +1（由代码结算，不靠 AI 记账）
-                    gameState.shiqin = (Number(gameState.shiqin) || 0) + 1;
-                    addPrestige(gameState, 4);
-                    nightEventText = `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4）`;
+                    // 侍寝一次：威望 +4、侍寝次数 +1；本旬若已由 AI 剧情记过则去重
+                    const gotPlayerShiqinNow = registerPlayerShiqin();
+                    nightEventText = gotPlayerShiqinNow
+                        ? `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4）`
+                        : `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（本旬已经记过一次侍寝，不再重复加）`;
                 } else if (roll < userChance + 30) {
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
                     nightEventText = `系统提示：皇上今日政务繁忙，独寝。新的一旬过渡。`;
@@ -2360,8 +2372,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     // ✨ 核心修复2：不仅要告诉AI她侍寝了，还要在底层数据里真金白银地给她加恩宠！
                     let nightFav = Math.floor(Math.random() * 3) + 1;
                     luckyNpc.favor = Math.min(100, luckyNpc.favor + nightFav);
-                    luckyNpc.shiqin = (Number(luckyNpc.shiqin) || 0) + 1;
-                    addPrestige(luckyNpc, 4);
+                    registerNpcShiqin(luckyNpc);
 
                     nightEventText = `系统提示：皇上今夜翻了【${luckyNpc.title||""}${luckyNpc.rank} ${luckyNpc.name}】的牌子 (底层数值已同步加分+${nightFav})。玩家独寝过渡。`;
                 }
@@ -2492,21 +2503,22 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 【👑 位份与威望（系统 + 圣意，双轨并行）】
 - 位份顺序与威望门槛：${promptRankTable}。名额：${RANK_TABLE.filter(r => r.quota < 9999).map(r => r.name + r.quota + '席').join('、')}。
 - 常规晋位：系统每月按「威望达到门槛 + 目标位份有空缺 + 已经侍寝过至少1次」自动结算，怀孕期间不降位；这条不需要你写标签。
-- 圣意晋位：你（皇帝）可以按功劳、诞育、恩宠直接下旨晋升玩家或妃嫔，但要有依据、不能随意：正文写明理由（如诞下皇嗣、救驾立功、献艺得力、深得圣心等），或者目标圣宠已达 60 以上，或威望已达目标门槛。通常一次圣旨只升一级；诞育皇嗣/救驾等大功最多可越一级；目标位份名额已满时会失败。
-- 圣意晋位用现有标签：玩家 [位份: 新位份]，妃嫔 [更新: 姓名|0|0|新位份]。通过后系统会把TA的威望抬到新位份的起点；被拦下时你会看到系统提示。
+- 圣意晋位：你（皇帝）可以按自己的喜恶、功劳、诞育或恩宠直接下旨晋升玩家或妃嫔——只要你觉得剧情上合理（皇上大喜、她有功、她侍寝得欢心、你偏爱她，都可以）。正文最好写明你这道旨意的由头；想升几级、是否破格由你定，但请不要毫无铺垫地刷位份，让每一次晋升都有分量。唯一硬限制：目标位份名额已满时不能晋（例如皇后、皇贵妃、贵妃、妃、嫔有定数）。
+- 圣意晋位用现有标签：玩家 [位份: 新位份]，妃嫔 [更新: 姓名|0|0|新位份]。通过后系统会把TA的威望抬到新位份的起点（原本威望更高则保留）。
 - 威望主要来源：侍寝(+4/次)、诊出有孕(+10)、诞下皇嗣(+15)、每月按圣宠自动结算(圣宠>80 +0.6，>50 +0.3，>20 +0.1)。与妃嫔争锋占了上风、揭穿他人、当众失仪、被压一头等，都可用 [威望+1~5] / [威望-1~5] 表达，系统单次最多认 ±10。
 
 【！！！强制系统指令（必须在回复的最末尾单独一行输出）！！！】
 1. 换场景必加：[背景: 场景名]（你必须且只能从地图库中选：${bgList}。若无合适选自编）。
 2. 皇帝对玩家好感变动：[天宠+X] 或 [天宠-X]！
-3. 玩家位份：[位份: 新位份] 可用于：玩家位份还是“待定”时的初封；明确降位/废为庶人/打入冷宫；以及皇帝依据功劳、诞育或宠爱下的圣意晋位（正文写明理由，一次默认只升一级、大功最多越一级，名额满或无理由会被系统拦下）。
-4. 妃嫔日常与大事件：[更新: 姓名|好感变动|圣宠变动|新位份]（日常波动+/-5以内）。“新位份”一栏可用于：明确降位、废为庶人/冷宫、赐死/病逝（填“死亡”）；新角色第一次出场建档（格式：[更新: 新姓名|0|初始圣宠|初封位份]，系统会自动建档并给威望起点）；以及皇帝依据功劳或宠爱的圣意晋位（正文写明理由，一次默认只升一级、大功最多越一级，名额满或无理由会被拦下）。日常只写：[更新: 姓名|+5|+2|]！
+3. 玩家位份：[位份: 新位份] 可用于：玩家位份还是“待定”时的初封；明确降位/废为庶人/打入冷宫；以及皇帝按自己心意下的圣意晋位（皇上大喜、有功劳、得宠爱都行；正文交代由头即可，系统只校验位份合法与名额）。
+4. 妃嫔日常与大事件：[更新: 姓名|好感变动|圣宠变动|新位份]（日常波动+/-5以内）。“新位份”一栏可用于：明确降位、废为庶人/冷宫、赐死/病逝（填“死亡”）；新角色第一次出场建档（格式：[更新: 新姓名|0|初始圣宠|初封位份]，系统会自动建档并给威望起点）；以及皇帝按自己心意下的圣意晋位（皇上大喜、有功、得宠都可以，名额满了才会失败）。日常只写：[更新: 姓名|+5|+2|]！
 5. 情郎私会雷达：只要玩家与情郎互动，必须输出 [更新: 情郎姓名|好感变动|疑心变动|]。皇上不在场或无证据时疑心不变或微增。
 6. 怀孕与流产：太医诊出有喜，必须加 [怀孕: 姓名]；遇害流产，必须加 [流产: 姓名]。【特殊情况】若玩家主动在剧情中声称自己提前生下孩子（如神仙点化、仙丹催生等）或已经小产，请立刻顺从玩家的设定，无视实际怀孕月份，直接在结尾输出对应的 [诞下: 性别·名字|玩家] 或 [流产: 玩家]，孕期自会清零！
 7. 玩家属性变动：若玩家在剧情中调养容颜、练习才艺、刺绣制衣或身患恶疾，必须输出对应标签，例如：[容貌+20]、[体质-50]、[心机+20]、[女红+30]（仅限八维：容貌/才智/心机/歌舞/女红/体质/福源/魅力；属性满分 1000，单次变动一般为 ±10~±50，绝不要超过 ±100）。
 8. 银两增减：若剧情发生金钱交易（打赏、购买、获赏等），请在结尾输出具体的【单次收支数额】标签，如：[银两-50] 或 [银两+100]（日常花销通常在10~100之间）。【红牌警告】X只能是这一次花费的差值！严禁由你来计算总账！绝对不允许输出扣光玩家钱财的离谱大数！
 9. 倾向变动：若某个妃嫔在剧情中受了刺激黑化，或被感化向善，请输出 [倾向变动: 姓名|+X] 或 [倾向变动: 姓名|-X]（X 必须介于 1 到 5 之间，日常微小改变为1~2，重大变故顶多5，严禁过大变动！）。
 10. 威望变动（可选，不要与系统自动结算重复）：侍寝、怀孕、诞下、每月圣宠结算由系统自动加/扣，不要再输出这些重复的 [威望] 标签。与妃嫔争锋、被顶撞、失仪、揭穿算计、受到嘉奖等额外奖惩，可用 [威望+X] 或 [威望-X]（X 为 1~5 的整数，不能凭空给），系统单次最多认 ±10。加威望不等于立刻晋位，晋位仍由圣意或月度结算决定。
+11. 侍寝记录：只要剧情里皇帝确实留宿/召幸了玩家或某位妃嫔（即使没有翻牌子，只是临时带到寝宫、浴池或留宿过夜），必须在回复末尾输出 [侍寝: 玩家] 或 [侍寝: 姓名]。只是探望、闲谈、用膳、同坐不算，不要乱写。系统会记“侍寝次数 +1、威望 +4”；同一旬同一人只记一次，翻牌子已经自动记过的也会去重。
 
 【完美输出示例 1：发生重大惩罚（位分填入）】
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
@@ -2728,6 +2740,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 .replace(/\[(容貌|才智|心机|歌舞|女红|体质|福源|魅力)\s*[+-]\s*\d+\]/g, '')
                 .replace(/\[银两\s*[+-]\s*\d+\]/g, '')
                 .replace(/\[威望\s*[+-]\s*\d+(?:\.\d+)?\]/g, '')
+                .replace(/\[侍寝\s*[：:][^\]]*\]/g, '')
                 .replace(/\[倾向变动\s*[：:][^\]]*\]/g, '');
         }
 
@@ -2952,6 +2965,24 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         showToast(`🌸 喜报：${t.name} 诞下【${childName}】！（系统结算：威望+15）`); 
                         if (typeof logToChronicle === 'function') logToChronicle(`【瓜熟蒂落】${t.title||""}${t.rank} ${t.name} 顺利诞下${childName}。`);
                     } 
+                }
+            }
+
+            // 🛏 剧情侍寝：AI 没走后台翻牌、但正文写了皇帝确实召幸时，用 [侍寝: 玩家 / 姓名] 补记
+            const shiqinTagRegex = /\[侍寝\s*[：:]\s*(.*?)\]/g;
+            let shiqinTagMatch;
+            while ((shiqinTagMatch = shiqinTagRegex.exec(cleanText)) !== null) {
+                const servedName = shiqinTagMatch[1].trim();
+                if (!servedName) continue;
+                if (servedName === '玩家' || servedName === gameState.playerName || servedName.includes('玩家')) {
+                    if (registerPlayerShiqin()) showToast('🛏 已记入档案：侍寝次数 +1，威望 +4');
+                    if (typeof logToChronicle === 'function') logToChronicle(`【敬事房】皇上召玩家伴驾，侍寝一次。`);
+                } else {
+                    const served = gameState.harem.find(h => h.name.includes(servedName) || servedName.includes(h.name));
+                    if (served) {
+                        if (registerNpcShiqin(served)) showToast(`🛏 已记入档案：${served.name} 侍寝次数 +1，威望 +4`);
+                        if (typeof logToChronicle === 'function') logToChronicle(`【敬事房】皇上召 ${served.title||''}${served.name} 伴驾，侍寝一次。`);
+                    }
                 }
             }
 
