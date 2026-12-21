@@ -109,7 +109,7 @@
         .game-input-bar button { background: var(--dark-color); color: white; border: none; border-radius: 20px; padding: 0 20px; font-weight: bold; cursor: pointer; transition: 0.2s;}
 
         /* ✨ 宫门地图面板 ✨ */
-        .map-overlay { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(255,255,255,0.9); border: 3px solid var(--main-color); border-radius: 15px; padding: 20px; display: none; flex-direction: column; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+        .map-overlay { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; max-height: 84vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(255,255,255,0.9); border: 3px solid var(--main-color); border-radius: 15px; padding: 20px; display: none; flex-direction: column; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
         .map-overlay.active { display: flex; }
         .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;}
         .map-btn { background: var(--light-color); color: var(--dark-color); border: 1px solid var(--main-color); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: inherit;}
@@ -231,7 +231,7 @@
 
     <div class="modal-overlay" id="preset-modal" style="z-index: 6500;" onclick="if(event.target==this) this.classList.remove('active')">
         <div class="modal-content">
-            <h3 style="text-align:center; color:var(--dark-color); margin-top:0;">👗 挑选初始立绘</h3>
+            <h3 style="text-align:center; color:var(--dark-color); margin-top:0;">👗 挑选立绘</h3>
             <p style="font-size:12px; color:#666; text-align:center;">选中后，将常驻在游戏左侧陪伴您</p>
             <div class="stats-grid" id="preset-avatar-list" style="grid-template-columns: 1fr 1fr; gap: 10px;"></div>
             <button class="close-btn" onclick="document.getElementById('preset-modal').classList.remove('active')">关闭</button>
@@ -276,7 +276,7 @@
 
     <div id="gameplay-screen" class="screen">
         <button class="back-btn" id="leave-scene-btn" style="position:absolute; top:75px; left:20px; z-index:50;" onclick="showMap()">‹ 离开当前场景</button>
-        <div class="loc-display" id="loc-display">当前位置：皇帝正殿</div>
+        <div class="loc-display" id="loc-display">当前位置：储秀宫</div>
         <button class="bedroom-fab" id="bedroom-panel-btn" onclick="openBedroomPanel()">🛏 寝居行动</button>
         <button class="bedroom-fab" id="scene-action-btn" style="background:linear-gradient(135deg,#fbbf24,#d97706); color:#4a2505;" onclick="openSceneActivities()">✨ 场景活动</button>
         <div class="game-time-display" id="game-time">入宫1年1月 上旬</div>
@@ -301,6 +301,16 @@
                 <button class="map-btn" onclick="enterLocation('掖庭')">掖庭</button>
                 <button class="map-btn" onclick="startVisit()">拜访妃嫔</button>
                 <button class="map-btn" onclick="enterLocation('女主卧室')">回自己寝宫</button>
+                <button class="map-btn" onclick="enterLocation('金銮殿')" style="background:#fff7cc; border-color:#d4a017; color:#8a5a00;">金銮殿 · 早朝</button>
+                <button class="map-btn" onclick="enterLocation('勤政殿')">勤政殿</button>
+                <button class="map-btn" onclick="enterLocation('上书房')">上书房</button>
+                <button class="map-btn" onclick="enterLocation('教坊司')">教坊司</button>
+                <button class="map-btn" onclick="enterLocation('祈福殿')">祈福殿</button>
+                <button class="map-btn" onclick="enterLocation('瑞雪坛')">瑞雪坛</button>
+                <button class="map-btn" onclick="enterLocation('太液池')">太液池</button>
+                <button class="map-btn" onclick="enterLocation('沁芳亭')">沁芳亭</button>
+                <button class="map-btn" onclick="enterLocation('承恩殿')">承恩殿</button>
+                <button class="map-btn" onclick="enterLocation('储秀宫')">储秀宫</button>
                 <button class="map-btn" onclick="showOutMap()" style="background:#ffd700; color:#b8860b; font-weight:bold;">令牌出宫</button>
             </div>
             <button class="next-month-btn" onclick="endDay()">🌙 结束本旬 (推进时间与结算)</button>
@@ -396,6 +406,7 @@
                     <p style="margin:5px 0;"><b>威望：</b><span id="cd-prestige" style="color:#7b2fbe; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>性格：</b><span id="cd-personality"></span></p>
                     <p style="margin:5px 0;"><b>人际：</b><span id="cd-relations"></span></p>
+                    <p style="margin:5px 0;"><b>标签：</b><span id="cd-tags"></span></p>
                     <p style="margin:5px 0;"><b>孕期：</b><span id="cd-preg" style="color:#e91e63;"></span></p>
                     <p style="margin:5px 0;"><b>子嗣：</b><span id="cd-child" style="color:#4682b4;"></span></p>
                     <p style="margin:5px 0;"><b>对你好感：</b><span id="cd-affection"></span></p>
@@ -560,9 +571,17 @@
             <h3 style="text-align:center; color:#0369a1; margin-top:0;" id="event-modal-title">👂 偶遇</h3>
             <div id="event-panel-content"></div>
             <div style="display:flex; gap:10px; margin-top:12px;">
-                <button class="close-btn" style="margin-top:0; flex:1; background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="continueLocationEventWithAI()">💬 接着聊（AI 续写）</button>
-                <button class="close-btn" style="margin-top:0; flex:1; background:#64748b;" onclick="closeLocationEvent()">就此别过</button>
+                <button class="close-btn" id="event-continue-btn" style="margin-top:0; flex:1; background:linear-gradient(135deg,#7c3aed,#6d28d9);" onclick="continueLocationEventWithAI()">💬 接着聊（AI 续写）</button>
+                <button class="close-btn" id="event-close-btn" style="margin-top:0; flex:1; background:#64748b;" onclick="closeLocationEvent()">就此别过</button>
             </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="outer-shop-modal" style="z-index: 6500;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#06b6d4; background:linear-gradient(180deg,#ecfeff,#cffafe); max-width:560px;">
+            <h3 style="text-align:center; color:#0e7490; margin-top:0;" id="outer-shop-title">🛍️ 宫外铺子</h3>
+            <div id="outer-shop-panel-content" style="max-height:65vh; overflow-y:auto; padding-right:4px;"></div>
+            <button class="close-btn" style="margin-top:12px; background:#0e7490;" onclick="document.getElementById('outer-shop-modal').classList.remove('active')">收起钱袋</button>
         </div>
     </div>
 
@@ -584,9 +603,9 @@
         const defaultState = {
             playerAvatar: '', empAvatar: '', playerName: '', empName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
-            ap: 5, apMaxVersion: 2, inventory: {}, statScale: 1000,
+            ap: 5, apMaxVersion: 2, inventory: {}, customItems: [], actionLog: [], statScale: 1000,
             pregnancy: 0, children: [], 
-            worldbook: '', harem: [], history: [], isGenerating: false, currentLoc: '皇帝正殿',
+            worldbook: '', harem: [], history: [], isGenerating: false, currentLoc: '储秀宫',
             isPlayerTransparent: false, isEmpTransparent: false,
             // 👇 新增的孽缘系统数据
             lovers: [
@@ -960,7 +979,35 @@
             'gift_ronghua': { name: '绒花簪', icon: '🌺', image: '', category: '礼物', price: 60, usable: false, giftAffection: 4, desc: '赠人小礼 · 好感 +4' },
             'gift_xiangnang': { name: '苏绣香囊', icon: '🧧', image: '', category: '礼物', price: 100, usable: false, giftAffection: 7, desc: '女儿家的小玩意 · 好感 +7' },
             'gift_huajuan': { name: '花鸟画轴', icon: '🖼️', image: '', category: '礼物', price: 160, usable: false, giftAffection: 10, desc: '清雅之礼 · 好感 +10' },
-            'gift_zhenzhu': { name: '南海珍珠', icon: '📿', image: '', category: '礼物', price: 350, usable: false, giftAffection: 18, desc: '贵重之礼 · 好感 +18' }
+            'gift_zhenzhu': { name: '南海珍珠', icon: '📿', image: '', category: '礼物', price: 350, usable: false, giftAffection: 18, desc: '贵重之礼 · 好感 +18' },
+            'jwl_liujin_chai': { name: '流金钗', icon: '🌠', image: '', category: '礼物', price: 80, usable: false, giftAffection: 5, outerOnly: true, desc: '宫廷常见的首饰，风格华丽 · 好感 +5' },
+            'jwl_taohua_zan': { name: '桃花簪', icon: '🌸', image: '', category: '礼物', price: 100, usable: false, giftAffection: 6, outerOnly: true, desc: '做工精美的桃花簪 · 好感 +6' },
+            'jwl_feicui_zhuo': { name: '翡翠镯', icon: '💚', image: '', category: '礼物', price: 140, usable: false, giftAffection: 8, outerOnly: true, desc: '成色上佳的翡翠镯子 · 好感 +8' },
+            'jwl_maoyan_shi': { name: '猫眼石', icon: '🐱', image: '', category: '礼物', price: 160, usable: false, giftAffection: 9, outerOnly: true, desc: '异国奇石，光彩流转 · 好感 +9' },
+            'jwl_mudan_chai': { name: '牡丹钗', icon: '🌺', image: '', category: '礼物', price: 220, usable: false, giftAffection: 12, outerOnly: true, desc: '和田玉雕牡丹，流苏垂落 · 好感 +12' },
+            'jwl_yangzhi_pei': { name: '羊脂玉佩', icon: '🤍', image: '', category: '礼物', price: 260, usable: false, giftAffection: 14, outerOnly: true, desc: '昆仑白玉，通透无瑕 · 好感 +14' },
+            'jwl_jinfeng_yao': { name: '十二尾金凤步摇', icon: '🦚', image: '', category: '礼物', price: 480, usable: false, giftAffection: 22, outerOnly: true, desc: '华丽至极，造价昂贵 · 好感 +22' },
+            'jwl_shennv_zhu': { name: '蜃女珠', icon: '🔮', image: '', category: '礼物', price: 900, usable: false, giftAffection: 45, outerOnly: true, desc: '传说中鲛人公主的眼泪 · 好感 +45' },
+            'cloth_mudan_jin': { name: '牡丹丝巾', icon: '🌺', image: '', category: '礼物', price: 70, usable: false, giftAffection: 4, outerOnly: true, desc: '彩绣牡丹，色泽鲜艳 · 好感 +4' },
+            'cloth_heweng_jin': { name: '荷纹丝巾', icon: '🪷', image: '', category: '礼物', price: 80, usable: false, giftAffection: 5, outerOnly: true, desc: '圆内绘荷，乱中有序 · 好感 +5' },
+            'cloth_baihua_qun': { name: '百花裙', icon: '👗', image: '', category: '礼物', price: 120, usable: false, giftAffection: 7, outerOnly: true, desc: '百花争艳的宫裙 · 好感 +7' },
+            'cloth_shuanglian_tu': { name: '双莲并蒂图', icon: '🖼️', image: '', category: '礼物', price: 150, usable: false, giftAffection: 8, outerOnly: true, desc: '双莲交错，红蜓低飞 · 好感 +8' },
+            'cloth_jinlv_dai': { name: '金缕蝶纹袋', icon: '🦋', image: '', category: '礼物', price: 260, usable: false, giftAffection: 14, outerOnly: true, desc: '金线绣蝶，宛若闻香 · 好感 +14' },
+            'cloth_yinhu_pi': { name: '银狐披肩', icon: '🧥', image: '', category: '礼物', price: 300, usable: false, giftAffection: 16, outerOnly: true, desc: '白狐皮所制，金扣坠玛瑙 · 好感 +16' },
+            'cloth_ruanyan_luo': { name: '软烟罗裙', icon: '👘', image: '', category: '礼物', price: 480, usable: false, giftAffection: 23, outerOnly: true, desc: '轻薄似烟，华贵无双 · 好感 +23' },
+            'cloth_nichang': { name: '霓裳羽衣', icon: '🪶', image: '', category: '礼物', price: 800, usable: false, giftAffection: 38, outerOnly: true, desc: '传闻美人一舞倾城的舞衣 · 好感 +38' },
+            'incense_cangxiang_zhui': { name: '藏香坠', icon: '📿', image: '', category: '礼物', price: 180, usable: false, giftAffection: 10, outerOnly: true, desc: '白玉藏香坠，安神净晦 · 好感 +10' },
+            'incense_chenxiang_lu': { name: '沉香炉', icon: '🪔', image: '', category: '礼物', price: 260, usable: false, giftAffection: 14, outerOnly: true, desc: '熏沉香可令香气更佳 · 好感 +14' },
+            'incense_jianan_mu': { name: '伽楠木', icon: '🪵', image: '', category: '礼物', price: 380, usable: false, giftAffection: 20, outerOnly: true, desc: '西域奇木，异香难述 · 好感 +20' },
+            'incense_xunxiang_yi': { name: '寻香衣', icon: '🧥', image: '', category: '礼物', price: 300, usable: false, giftAffection: 16, outerOnly: true, desc: '衣有淡香，能引蝶来 · 好感 +16' },
+            'incense_yunwen_nang': { name: '双面云纹囊', icon: '🧧', image: '', category: '礼物', price: 140, usable: false, giftAffection: 8, outerOnly: true, desc: '云纹香囊，淡雅清丽 · 好感 +8' },
+            'incense_lanyou_deng': { name: '蓝釉灯', icon: '🏮', image: '', category: '礼物', price: 220, usable: false, giftAffection: 12, outerOnly: true, desc: '蓝釉清雅，胎质精细 · 好感 +12' },
+            'incense_qingyou_ping': { name: '青釉瓷瓶', icon: '🏺', image: '', category: '礼物', price: 150, usable: false, giftAffection: 8, outerOnly: true, desc: '釉色精美，线形优美 · 好感 +8' },
+            'food_xuecai_huangyu': { name: '雪菜黄鱼', icon: '🐟', image: '', category: '礼物', price: 80, usable: false, giftAffection: 4, outerOnly: true, desc: '鲜香下饭的酒楼招牌菜 · 好感 +4' },
+            'food_xiefen_su': { name: '蟹粉酥', icon: '🥮', image: '', category: '礼物', price: 90, usable: false, giftAffection: 5, outerOnly: true, desc: '层层起酥，蟹香满口 · 好感 +5' },
+            'food_guihua_niang': { name: '桂花酿', icon: '🍶', image: '', category: '礼物', price: 120, usable: false, giftAffection: 7, outerOnly: true, desc: '清甜桂花酒，带一坛回宫正好 · 好感 +7' },
+            'food_taohua_zui': { name: '桃花醉', icon: '🍑', image: '', category: '礼物', price: 180, usable: false, giftAffection: 10, outerOnly: true, desc: '桃花入酒，微醺正好 · 好感 +10' },
+            'food_babao_ya': { name: '八宝鸭', icon: '🍗', image: '', category: '礼物', price: 220, usable: false, giftAffection: 12, outerOnly: true, desc: '整鸭八宝，宴客名菜 · 好感 +12' }
         };
         const BEDROOM_TRAININGS = [
             { key: 'dance', name: '练习歌舞', icon: '💃', desc: '歌舞 +20' },
@@ -979,6 +1026,11 @@
                 if (!ITEM_CATALOG[id] || n <= 0) delete gameState.inventory[id];
                 else gameState.inventory[id] = Math.floor(n);
             });
+            if (!Array.isArray(gameState.customItems)) gameState.customItems = [];
+            gameState.customItems = gameState.customItems.filter(it => it && it.name && Number(it.count) > 0).map(it => ({
+                name: String(it.name).trim(), count: Math.max(1, Math.min(99, Math.floor(Number(it.count) || 1))), desc: String(it.desc || '').slice(0, 160)
+            }));
+            if (!Array.isArray(gameState.actionLog)) gameState.actionLog = [];
         }
 
         function getItemCount(id) { return Math.max(0, Number((gameState.inventory || {})[id]) || 0); }
@@ -988,6 +1040,35 @@
             gameState.inventory[id] = Math.max(0, (Number(gameState.inventory[id]) || 0) + (Number(n) || 0));
             if (gameState.inventory[id] <= 0) delete gameState.inventory[id];
             return true;
+        }
+
+        // 🎁 AI 赏赐的任意物品：如果名字正好是已有礼物/膳食，就进普通库存；否则存进“御赐珍藏”自定义物品
+        function addCustomItem(name, count, desc) {
+            ensureBedroomState();
+            name = String(name || '').trim().slice(0, 36);
+            if (!name) return null;
+            count = Math.max(1, Math.min(99, parseInt(count) || 1));
+            desc = String(desc || '').trim().slice(0, 160);
+            const knownId = Object.keys(ITEM_CATALOG).find(id => ITEM_CATALOG[id].name === name);
+            if (knownId) {
+                addItem(knownId, count);
+                return { name: ITEM_CATALOG[knownId].name, count: count, known: true };
+            }
+            const existing = gameState.customItems.find(it => it.name === name);
+            if (existing) {
+                existing.count = Math.min(99, (Number(existing.count) || 0) + count);
+                if (desc) existing.desc = desc;
+            } else {
+                gameState.customItems.push({ name: name, count: count, desc: desc || '皇上/他人赏赐的稀罕物件，收在库房里珍藏着。' });
+            }
+            return { name: name, count: count, known: false };
+        }
+
+        function recordPlayerAction(text) {
+            if (!Array.isArray(gameState.actionLog)) gameState.actionLog = [];
+            const time = `入宫${gameState.year}年${gameState.month}月${(typeof periods !== 'undefined' && periods[gameState.period]) ? periods[gameState.period] : ''}`;
+            gameState.actionLog.push({ time: time, text: String(text || '') });
+            if (gameState.actionLog.length > 24) gameState.actionLog = gameState.actionLog.slice(-24);
         }
 
         function adjustPlayerStat(key, delta) {
@@ -1078,6 +1159,7 @@
                 const actual = adjustPlayerStat(k, effects[k]);
                 if (actual !== 0) changes.push(`${statsConfig[k].name} ${actual > 0 ? '+' : ''}${actual}`);
             });
+            recordPlayerAction(`用了【${def.name}】：${changes.join('、') || '无变化'}（不耗行动点）`);
             showToast(`🍽️ 用了【${def.name}】：${changes.join('、')}（用膳服药不耗行动点）`);
             renderBedroomPanel();
             autoSave();
@@ -1090,6 +1172,7 @@
             if (!statsConfig[key] || statsConfig[key].v >= STAT_MAX) { showToast(`✨ ${tr.name}已臻化境，无需再练。`); return; }
             if (!spendBedroomAp(1)) return;
             const actual = adjustPlayerStat(key, 20); // 日常练习每次 +20（建卡潜能点才是 +100）
+            recordPlayerAction(`练了【${tr.name}】：${statsConfig[key].name} +${actual}（消耗 1 行动点）`);
             showToast(`🛏 ${tr.name}：${statsConfig[key].name} +${actual}（${statsConfig[key].v}/${STAT_MAX}，行动点 -1）`);
             renderBedroomPanel();
             autoSave();
@@ -1130,6 +1213,14 @@
             if (ownedGiftIds.length > 0) {
                 html += `<div style="font-size:12px; color:#8b7aa8; padding:2px 0 4px;">🎁 礼物库存：${ownedGiftIds.map(id => `${ITEM_CATALOG[id].icon}${ITEM_CATALOG[id].name}×${inv[id]}`).join('、')}（去「拜访妃嫔」选中她，在当面相处里送）</div>`;
             }
+            const customItems = Array.isArray(gameState.customItems) ? gameState.customItems : [];
+            if (customItems.length > 0) {
+                html += `<div class="bed-section-title">🎁 御赐珍藏 <span style="font-weight:normal;color:#8b7aa8;">（AI/皇上赏赐的自定义物品，收藏在库房）</span></div><div class="bed-grid">`;
+                customItems.forEach(it => {
+                    html += `<div class="bed-card" style="border-color:#fbbf24;background:#fffbeb;"><div class="bed-name">🎁 ${escapeHTML(it.name)} <span style="color:#b45309;">×${it.count}</span></div><div class="bed-desc">${escapeHTML(it.desc || '御赐之物，收在库房里珍藏着。')}</div></div>`;
+                });
+                html += '</div>';
+            }
             html += `<div class="bed-section-title">🛏 寝居日常 <span style="font-weight:normal;color:#8b7aa8;">（各消耗 1 行动点）</span></div><div class="bed-grid">`;
             BEDROOM_TRAININGS.forEach(t => {
                 const cur = statsConfig[t.key] ? statsConfig[t.key].v : 0;
@@ -1137,7 +1228,7 @@
             });
             html += '</div>';
             html += `<div class="bed-section-title">🏪 内务府采买 <span style="font-weight:normal;color:#8b7aa8;">（花银两，不耗行动点）</span></div><div class="bed-grid">`;
-            Object.keys(ITEM_CATALOG).forEach(id => {
+            Object.keys(ITEM_CATALOG).filter(id => !ITEM_CATALOG[id].outerOnly).forEach(id => {
                 const d = ITEM_CATALOG[id];
                 const icon = d.image ? `<img src="${d.image}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;" alt="">` : `<span style="font-size:24px;">${d.icon}</span>`;
                 html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name}</div><div class="bed-desc">${d.desc}</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><span style="color:#b45309;font-weight:bold;">${d.price} 两</span><button class="bed-btn" onclick="buyBedroomItem('${id}')">购买</button></div></div>`;
@@ -1164,6 +1255,7 @@
                 const h = x.h;
                 html += `<div class="harem-card" style="border-color:#c084fc;cursor:pointer;" onclick="visitConcubineFromList(${x.idx})">
                     <div class="harem-title" style="color:#6d28d9;">${escapeHTML((h.title || '') + h.rank + ' ' + h.name)}</div>
+                    <div style="font-size:12px;color:#7c6a99;margin:2px 0 4px;">🏯 ${escapeHTML(getConcubineResidenceLabel(h))}</div>
                     <div class="harem-info"><span>${escapeHTML(h.personality || '')}</span><span>好感：${Number(h.affection) || 0}</span><span>圣宠：${Number(h.favor) || 0}</span></div>
                 </div>`;
             });
@@ -1171,13 +1263,59 @@
             showModal('visit-list-modal');
         }
 
+        // 六宫各有主位与侧居：住处给每个妃嫔固定分配（不再是所有贵妃挤同一宫），一宫住不下的低阶嫔妃住在同宫侧殿。
+        const CONCUBINE_PALACES = ['紫宸宫', '紫烟宫', '桃夭宫', '静兰宫', '云岫宫', '清芷轩'];
+        function ensureHaremPalaces() {
+            if (!Array.isArray(gameState.harem)) return;
+            const alive = gameState.harem.filter(h => h && !h.isDead);
+            alive.forEach(h => {
+                if (h.rank === '皇后') h.palace = '坤宁宫';
+                else if (!CONCUBINE_PALACES.includes(h.palace)) h.palace = '';
+            });
+            const counts = {}; CONCUBINE_PALACES.forEach(p => counts[p] = 0);
+            alive.forEach(h => { if (h.rank !== '皇后' && counts[h.palace] !== undefined) counts[h.palace]++; });
+            const unassigned = alive.filter(h => h.rank !== '皇后' && !h.palace).sort((a, b) => {
+                const rd = getRankIndex(b.rank) - getRankIndex(a.rank);
+                return rd !== 0 ? rd : (Number(b.favor) || 0) - (Number(a.favor) || 0);
+            });
+            unassigned.forEach(h => {
+                const pick = [...CONCUBINE_PALACES].sort((a, b) => counts[a] - counts[b] || CONCUBINE_PALACES.indexOf(a) - CONCUBINE_PALACES.indexOf(b))[0];
+                h.palace = pick;
+                counts[pick]++;
+            });
+        }
+        function getConcubinePalaceName(h) {
+            ensureHaremPalaces();
+            return (h && h.palace) || '清芷轩';
+        }
+        function getPalaceMain(palace) {
+            ensureHaremPalaces();
+            const residents = (gameState.harem || []).filter(h => h && !h.isDead && h.palace === palace);
+            if (!residents.length) return null;
+            residents.sort((a, b) => {
+                const rd = getRankIndex(b.rank) - getRankIndex(a.rank);
+                return rd !== 0 ? rd : (Number(b.favor) || 0) - (Number(a.favor) || 0);
+            });
+            return residents[0];
+        }
+        function isPalaceMain(h) {
+            if (!h) return false;
+            return getPalaceMain(getConcubinePalaceName(h)) === h;
+        }
+        function getConcubineResidenceLabel(h) {
+            const palace = getConcubinePalaceName(h);
+            return `${palace} · ${isPalaceMain(h) ? '主位' : '侧居'}`;
+        }
+
         function visitConcubineFromList(idx) {
             const h = (gameState.harem || [])[idx];
             if (!h) return;
             if (h.isDead) { showToast('斯人已逝，无法拜访……'); return; }
             const list = document.getElementById('visit-list-modal'); if (list) list.classList.remove('active');
-            document.getElementById('loc-display').innerText = `当前位置：${h.name}的住处`;
-            gameState.currentLoc = '后宫闲聊处';
+            const palace = getConcubinePalaceName(h);
+            document.getElementById('loc-display').innerText = `当前位置：${palace} · ${h.name}（${isPalaceMain(h) ? '主位' : '侧居'}）`;
+            document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[palace]}')`;
+            gameState.currentLoc = palace;
             updateBedroomPanelButton();
             openVisitPanel(idx);
         }
@@ -1185,6 +1323,7 @@
         function backToVisitList() {
             document.getElementById('visit-modal').classList.remove('active');
             document.getElementById('loc-display').innerText = '当前位置：后宫闲聊处';
+            document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["后宫闲聊处"]}')`;
             gameState.currentLoc = '后宫闲聊处';
             updateBedroomPanelButton();
             showVisitList();
@@ -1404,6 +1543,46 @@
         }
 
         /* ================= 🏞️ 地点活动面板：先到地方，再参加活动 ================= */
+        function createXiruiConcubine() {
+            return {
+                name: '息蕊', title: '', rank: '官女子', favor: 0, affection: 0, prestige: getRankNeed('官女子'), shiqin: 0,
+                age: 16, bg: '掖庭宫女', personality: '天真烂漫', tendency: 35,
+                stats: { charm: 630, intel: 200, cunning: 120, dance: 650, needle: 50, health: 500, luck: 100, charisma: 875 },
+                image: 'https://i.postimg.cc/6QVbnfb3/shen-gong-qu-xy-insvaas9-2480.png', isTransparent: true,
+                pregnancy: 0, children: [], isDead: false, relations: {}, isStory: true,
+                tags: [{ name: '至真至浊', icon: '🖤', desc: '杂血脉，蒙昧心魂，痴贪难断，善恶无间。' }]
+            };
+        }
+        function createJiangHaijingConcubine() {
+            return {
+                name: '江海镜', title: '', rank: '常在', favor: 0, affection: 0, prestige: getRankNeed('常在'), shiqin: 0,
+                age: 18, bg: '二品文官义女', personality: '清高孤傲', tendency: 30,
+                stats: { charm: 780, intel: 850, cunning: 730, dance: 50, needle: 0, health: 705, luck: 0, charisma: 635 },
+                image: 'https://i.postimg.cc/LskQL3Q5/shen-gong-qu-xy-insvaas9-2447.png', isTransparent: true,
+                pregnancy: 0, children: [], isDead: false, relations: {}, isStory: true,
+                tags: [{ name: '慧极必伤', icon: '🥀', desc: '才情内蕴，终为禁锢。倾向不高于50，不会主动发起宫斗，但每旬会损耗些许寿元。' }]
+            };
+        }
+        // 剧情妃不是菜单选项：只在“四处走走”的随机事件里概率出现；玩家选择上前搭话/解围后才入宫
+        function unlockStoryConcubine(name) {
+            ensureBedroomState();
+            if ((gameState.harem || []).some(h => h && h.name === name)) return false;
+            let h = null;
+            if (name === '息蕊') h = createXiruiConcubine();
+            else if (name === '江海镜') h = createJiangHaijingConcubine();
+            if (!h) return false;
+            gameState.harem.push(h);
+            if (name === '息蕊') {
+                logToChronicle('【掖庭旧事】你在掖庭廊下替被管事嬷嬷罚跪的小宫女息蕊解了围，她入宫成为官女子。');
+                showToast('🪶 你救下了息蕊。她入宫成了官女子，带着「至真至浊」的标签。');
+            } else {
+                logToChronicle('【月下逢才女】你在宫中偶遇独酌的江海镜，与她谈诗论画，她以常在位份入宫。');
+                showToast('🍶 你结识了江海镜。她入宫成了常在，带着「慧极必伤」的标签。');
+            }
+            autoSave();
+            return true;
+        }
+
         let lastSceneResult = '';
         const SCENE_ACTIVITY_GROUPS = [
             { match: '御花园', name: '御花园', icon: '🌸', activities: [
@@ -1431,7 +1610,12 @@
             ] },
             { match: '宅院', name: '私密宅院', icon: '🏮', activities: [
                 { icon: '🕯️', name: '密会情郎', desc: '1 行动点：与一位已相识的情郎匆匆一见，升温也会添一分风险。', action: 'doSecretTryst()' }
-            ] }
+            ] },
+            { match: '掖庭', name: '掖庭', icon: '🧹', activities: [] },
+            { match: '珠宝店', name: '珠宝店', icon: '💎', activities: [] },
+            { match: '布坊', name: '布坊', icon: '🧵', activities: [] },
+            { match: '香料铺', name: '香料铺', icon: '🪔', activities: [] },
+            { match: '京城酒楼', name: '京城酒楼', icon: '🍶', activities: [] }
         ];
         function getSceneActivityGroup() {
             const el = document.getElementById('loc-display');
@@ -1460,6 +1644,8 @@
             group.activities.forEach(a => {
                 html += `<div class="bed-card"><div class="bed-name">${a.icon} ${a.name}</div><div class="bed-desc">${a.desc}</div><button class="bed-btn" style="margin-top:6px;" onclick="${a.action}" ${gameState.ap <= 0 ? 'disabled' : ''}>参加（1 行动点）</button></div>`;
             });
+            const outerShop = OUTER_SHOPS[group.name];
+            if (outerShop) html += `<div class="bed-card" style="grid-column:1/-1; background:linear-gradient(135deg,#ecfeff,#cffafe); border-color:#67e8f9;"><div class="bed-name">🛍️ ${outerShop.icon} ${group.name} · 今日铺面</div><div class="bed-desc">${outerShop.desc}</div><button class="bed-btn" style="margin-top:6px; background:linear-gradient(135deg,#0891b2,#0e7490);" onclick="openOuterShop('${group.name}')">进店选购（${outerShop.goods.length} 件）</button></div>`;
             html += `<div class="bed-card" style="grid-column:1/-1; background:linear-gradient(135deg,#fff7ed,#ffedd5); border-color:#fdba74;"><div class="bed-name">👂 四处走走 · 随机事件</div><div class="bed-desc">1 行动点：在${group.name}里随意走走，可能撞见宫人私语、飞笺旧物，或别人的旧怨爆发。遇到后可点「接着聊」，让 AI 把故事续下去。</div><button class="bed-btn" style="margin-top:6px; background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="triggerLocationEvent()" ${gameState.ap <= 0 ? 'disabled' : ''}>四处走走（1 行动点）</button></div>`;
             html += '</div>';
             box.innerHTML = html;
@@ -1538,6 +1724,66 @@
             finishSceneActivity(`🕯️ 你在私密宅院与${l.name}匆匆见了一面：私情热度 +${aff}，皇帝疑心 +${susp}%。`);
         }
 
+        /* ================= 🛍️ 宫外铺子：珠宝店 / 布坊 / 香料铺 / 京城酒楼 ================= */
+        const OUTER_SHOPS = {
+            '珠宝店': {
+                icon: '💎', desc: '珠光宝气的一条街。首饰、玉佩、步摇，挑一件合眼的带回去，姑娘家没有不喜欢的。',
+                goods: ['jwl_liujin_chai', 'jwl_taohua_zan', 'jwl_feicui_zhuo', 'jwl_maoyan_shi', 'jwl_mudan_chai', 'jwl_yangzhi_pei', 'jwl_jinfeng_yao', 'jwl_shennv_zhu']
+            },
+            '布坊': {
+                icon: '🧵', desc: '绫罗绸缎、绣品衣裳，都是原版《深宫曲》里的名字。买一件送人，或是给自己添个念想。',
+                goods: ['cloth_mudan_jin', 'cloth_heweng_jin', 'cloth_baihua_qun', 'cloth_shuanglian_tu', 'cloth_jinlv_dai', 'cloth_yinhu_pi', 'cloth_ruanyan_luo', 'cloth_nichang']
+            },
+            '香料铺': {
+                icon: '🪔', desc: '沉香、藏香、伽楠木，还有熏香用的炉、灯、香囊，一进门就是一身雅香。',
+                goods: ['incense_cangxiang_zhui', 'incense_chenxiang_lu', 'incense_jianan_mu', 'incense_xunxiang_yi', 'incense_yunwen_nang', 'incense_lanyou_deng', 'incense_qingyou_ping']
+            },
+            '京城酒楼': {
+                icon: '🍶', desc: '酒楼飘出的香气隔着半条街都闻得到。带几样招牌酒菜回宫，请她尝尝宫外的味道。',
+                goods: ['food_xuecai_huangyu', 'food_xiefen_su', 'food_guihua_niang', 'food_taohua_zui', 'food_babao_ya']
+            }
+        };
+        let currentOuterShop = '';
+        function openOuterShop(shopName) {
+            if (!OUTER_SHOPS[shopName]) return;
+            currentOuterShop = shopName;
+            const sceneModal = document.getElementById('scene-modal'); if (sceneModal) sceneModal.classList.remove('active');
+            renderOuterShop();
+            showModal('outer-shop-modal');
+        }
+        function renderOuterShop() {
+            const box = document.getElementById('outer-shop-panel-content');
+            if (!box) return;
+            const shop = OUTER_SHOPS[currentOuterShop];
+            if (!shop) { box.innerHTML = ''; return; }
+            const titleEl = document.getElementById('outer-shop-title');
+            if (titleEl) titleEl.innerText = `${shop.icon} ${currentOuterShop}`;
+            let html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#cffafe;border-radius:10px;margin-bottom:10px;font-weight:bold;color:#155e75;"><span>💰 现有银两：${Number(gameState.money) || 0} 两</span><span>🎁 买回宫后，去「拜访妃嫔 → 当面相处」送给她</span></div>
+              <div style="font-size:13px;color:#155e75;line-height:1.7;margin-bottom:8px;">${shop.desc}</div>`;
+            html += '<div class="bed-grid">';
+            shop.goods.forEach(id => {
+                const d = ITEM_CATALOG[id];
+                if (!d) return;
+                const owned = getItemCount(id);
+                html += `<div class="bed-card" style="border-color:#67e8f9;"><div class="bed-name">${d.icon} ${escapeHTML(d.name)} ${owned > 0 ? `<span style="color:#0e7490;font-weight:normal;font-size:12px;">已有 ×${owned}</span>` : ''}</div><div class="bed-desc">${escapeHTML(d.desc)}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;"><span style="color:#b45309;font-weight:bold;">${d.price} 两</span><button class="bed-btn" onclick="buyOuterShopItem('${id}')">买一件</button></div></div>`;
+            });
+            html += '</div>';
+            box.innerHTML = html;
+        }
+        function buyOuterShopItem(id) {
+            const shop = OUTER_SHOPS[currentOuterShop];
+            if (!shop || !shop.goods.includes(id)) return;
+            const d = ITEM_CATALOG[id];
+            if (!d) return;
+            if ((Number(gameState.money) || 0) < d.price) { showToast(`💰 银两不足：${d.name} 需要 ${d.price} 两`); return; }
+            gameState.money = (Number(gameState.money) || 0) - d.price;
+            addItem(id, 1);
+            if (document.getElementById('game-money')) document.getElementById('game-money').innerText = `银两：${gameState.money}`;
+            showToast(`🛍️ 在${currentOuterShop}买下【${d.name}】，花去 ${d.price} 两。可带回宫送人。`);
+            renderOuterShop();
+            autoSave();
+        }
+
         /* ================= 👂 地点随机事件：有因果的见闻，可让 AI 接着写 ================= */
         let pendingLocationEvent = null;
 
@@ -1563,6 +1809,24 @@
             const locName = group ? group.name : (gameState.currentLoc || '宫里');
             const hostile = getHaremHostilePairs(-20);
             const roll = Math.random();
+
+            // 剧情妃是“闲逛时概率撞见”，不是菜单选项。
+            if (locName === '掖庭' && !(gameState.harem || []).some(h => h && h.name === '息蕊') && roll < 0.30) {
+                return {
+                    icon: '🪶', title: '掖庭罚跪', tag: '随机见闻 · 概率偶遇',
+                    text: '你路过掖庭长廊，听见压低的啜泣声。一个瘦小的宫女跪在阶下，膝前摆着一只打翻的药碗；管事嬷嬷骂她笨手笨脚，她却只是低头不语。等到抬眼看你时，那双眼睛亮得惊人。',
+                    aiHint: '这个瘦小宫女名叫息蕊，16岁，掖庭宫女，表面上天真烂漫，内里却藏着“至真至浊”的偏执。是否上前替她解围由玩家决定；若玩家选择搭话/救她，她会记住玩家，并在之后作为官女子入宫。请自然续写，不要替玩家做决定。',
+                    storyUnlock: 'xirui'
+                };
+            }
+            if (!(gameState.harem || []).some(h => h && h.name === '江海镜') && ['观星台', '沁芳亭', '太液池', '灯会'].includes(locName) && roll < 0.16) {
+                return {
+                    icon: '🍶', title: '月下独酌', tag: '随机见闻 · 概率偶遇',
+                    text: '你循着一阵清冽的酒香走到僻静处。月光下，一个素衣女子独坐石桌旁，手边一壶清酒、半卷画纸。听到脚步声，她抬起眼，目光清冷，像藏着一整个未说出口的江湖。',
+                    aiHint: '这位女子是江海镜，二品文官义女，18岁，性格清冷孤傲，才情极高，尤善丹青，喜独酌，心中郁结。是否上前搭话由玩家决定；若玩家选择与她交谈，可续写你们对饮论画，之后她以常在位份入宫。不要替玩家做决定，不要一开始就报出她的全部底细。',
+                    storyUnlock: 'jianghaijing'
+                };
+            }
 
             // 御花园·太液池：只有真正有旧怨的妃嫔对才可能触发“落水”事件
             if (locName === '御花园' && hostile.length > 0 && roll < 0.55) {
@@ -1654,11 +1918,23 @@
             if (!evt) { box.innerHTML = ''; return; }
             const titleEl = document.getElementById('event-modal-title');
             if (titleEl) titleEl.innerText = `${evt.icon} ${evt.title}`;
+            const hintText = evt.storyUnlock === 'xirui'
+                ? '上前替她解围，她会记住你，之后作为官女子入宫；低头走开，这只是一次擦肩。接着聊不再扣行动点。'
+                : evt.storyUnlock === 'jianghaijing'
+                    ? '上前与她搭话，也许能结识这位月下独酌的才女；不打扰，她便只是月下的一个背影。接着聊不再扣行动点。'
+                    : '可以点下面的「接着聊」，把这件事交给 AI 续写；也可以就此离开。接着聊不再扣行动点。';
             box.innerHTML = `<div style="background:rgba(255,255,255,0.72);border:1px solid #bae6fd;border-radius:12px;padding:12px 14px;">
                 <div style="display:inline-block;font-size:11px;color:#0369a1;background:#e0f2fe;border-radius:10px;padding:2px 8px;margin-bottom:8px;">${escapeHTML(evt.tag || '随机见闻')}</div>
                 <div style="font-size:14px;color:#0c4a6e;line-height:1.85;">${escapeHTML(evt.text)}</div>
             </div>
-            <div style="font-size:12px;color:#64748b;line-height:1.6;margin-top:8px;">可以点下面的「接着聊」，把这件事交给 AI 续写；也可以就此离开。接着聊不再扣行动点。</div>`;
+            <div style="font-size:12px;color:#64748b;line-height:1.6;margin-top:8px;">${hintText}</div>`;
+            const continueBtn = document.getElementById('event-continue-btn');
+            const closeBtnEl = document.getElementById('event-close-btn');
+            if (continueBtn && closeBtnEl) {
+                if (evt.storyUnlock === 'xirui') { continueBtn.innerText = '🪶 上前解围（接着聊）'; closeBtnEl.innerText = '低头走开'; }
+                else if (evt.storyUnlock === 'jianghaijing') { continueBtn.innerText = '🍶 上前搭话（接着聊）'; closeBtnEl.innerText = '不打扰她'; }
+                else { continueBtn.innerText = '💬 接着聊（AI 续写）'; closeBtnEl.innerText = '就此别过'; }
+            }
         }
         async function continueLocationEventWithAI() {
             if (!pendingLocationEvent) return;
@@ -1669,11 +1945,17 @@
             const modal = document.getElementById('event-modal'); if (modal) modal.classList.remove('active');
             const locEl = document.getElementById('loc-display');
             const locName = locEl ? locEl.innerText.replace(/^当前位置[：:]\s*/, '') : '宫里';
+            let storyNote = '';
+            if (evt.storyUnlock === 'xirui' && unlockStoryConcubine('息蕊')) {
+                storyNote = '\n（系统结算：玩家上前替她解围。息蕊入宫成为官女子，带「至真至浊」标签。）';
+            } else if (evt.storyUnlock === 'jianghaijing' && unlockStoryConcubine('江海镜')) {
+                storyNote = '\n（系统结算：玩家与她搭话、对饮交谈。江海镜入宫成为常在，带「慧极必伤」标签。）';
+            }
             gameState.history.push({
                 role: 'user',
-                content: `系统提示：玩家在【${locName}】遇到了随机事件「${evt.title}」：${evt.text}\n${evt.aiHint || ''}\n请顺着这件事自然往下续写，让在场的人与玩家互动；玩家还没有开口时，你可以先给出对方的反应或新的动静。不要直接复述这段系统提示，不要替玩家做决定，不要凭空编造与提示矛盾的幕后真相。`
+                content: `系统提示：玩家在【${locName}】遇到了随机事件「${evt.title}」：${evt.text}\n${evt.aiHint || ''}\n请顺着这件事自然往下续写，让在场的人与玩家互动；玩家还没有开口时，你可以先给出对方的反应或新的动静。不要直接复述这段系统提示，不要替玩家做决定，不要凭空编造与提示矛盾的幕后真相。${storyNote}`
             });
-            showToast('👂 你停下脚步，事情好像还没完……');
+            if (!storyNote) showToast('👂 你停下脚步，事情好像还没完……');
             await requestAI(false);
         }
         function closeLocationEvent() {
@@ -1751,6 +2033,7 @@
                     const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
+                    if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
@@ -1771,7 +2054,7 @@
                     updateTimeDisplay(); 
                     updatePrestigeDisplay();
                     document.getElementById('game-money').innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
-                    document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '皇帝正殿'}`; 
+                    document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '勤政殿'}`; 
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap['女主卧室']}')`; 
                     
                     if(gameState.playerAvatar) {
@@ -1882,8 +2165,6 @@
             level5_6: [ "https://i.postimg.cc/MKh9LFhD/shen-gong-qu-xy-insvaas9-1445.png", "https://i.postimg.cc/8PqZY0qj/shen-gong-qu-xy-insvaas9-50.png", "https://i.postimg.cc/Hsf6Nhf4/shen-gong-qu-xy-insvaas9-893.png" ],
             level7_8: [ 
                 "https://i.postimg.cc/VN9ZnWZ5/shen-gong-qu-xy-insvaas9-1133.png", 
-                "https://i.postimg.cc/LskQL3Q5/shen-gong-qu-xy-insvaas9-2447.png", 
-                "https://i.postimg.cc/6QVbnfb3/shen-gong-qu-xy-insvaas9-2480.png", 
                 "https://i.postimg.cc/nLKSBGSG/shen-gong-qu-xy-insvaas9-2548.png", 
                 "https://i.postimg.cc/W4mYgwY4/shen-gong-qu-xy-insvaas9-414.png",
                 "https://i.postimg.cc/2SBTn2tH/6631d304b3470e36ce024966dja-SEOa-D05.png",
@@ -1930,14 +2211,14 @@
         ];
 
         const bgMap = {
-            "皇帝正殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
+            "勤政殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
             "皇帝寝宫": "https://i.postimg.cc/yNb10rXt/huang-di-qin-gong-bai-tian-ban-ben.jpg", "后宫闲聊处": "https://i.postimg.cc/6p4Y98bZ/后宫闲聊处.jpg",
-            "太医院": "https://i.postimg.cc/dtx5P26L/太医院.jpg", "嫔妃豪华内殿1": "https://i.postimg.cc/qM51Vswk/嫔妃豪华内殿1.jpg",
+            "太医院": "https://i.postimg.cc/c4GqXWkw/tai-yi-yuan.png", "嫔妃豪华内殿1": "https://i.postimg.cc/qM51Vswk/嫔妃豪华内殿1.jpg",
             "御花园夜晚": "https://i.postimg.cc/3Jct5X13/室内庭园.jpg", "宫女房间": "https://i.postimg.cc/0yKc8zXC/宫女房间.jpg",
             "宫门": "https://i.postimg.cc/g2LNYxts/宫门.jpg", "御花园白天1": "https://i.postimg.cc/YCLbpvDN/小院子.jpg",
             "御花园白天2": "https://i.postimg.cc/JzHP1sYc/庭院.jpg", "御书房": "https://i.postimg.cc/XYBQVr1X/御书房.jpg",
             "御膳房": "https://i.postimg.cc/Z5vVTWs9/御膳房.jpg", "浴池": "https://i.postimg.cc/zGH0Jy2y/浴池.jpg", "皇后内殿3": "https://i.postimg.cc/NfMdzJ1Z/皇后内殿3.jpg",
-            "宫宴": "https://i.postimg.cc/MG12dyNq/gong-yan.jpg",
+            "宫宴": "https://i.postimg.cc/m2YvnnK0/yan-hui-ge-wu-sheng-ping-de-de-fang.png",
             "观星台": "https://i.postimg.cc/Xv3qhLjW/观星阁.jpg",
             "京城街道": "https://i.postimg.cc/2yT7by2c/侧面街道商铺.jpg",
             "京城酒楼": "https://i.postimg.cc/sxK4QxTy/gu-dai-jiu-lou.jpg",
@@ -1951,12 +2232,28 @@
             "灯会": "https://i.postimg.cc/C1qH1RDB/deng-hui.png",
             "荒山野岭": "https://i.postimg.cc/1tqct86w/huang-shan-ye-ling.png",
             "太后寝宫": "https://i.postimg.cc/bNxYDwVg/tai-hou-qin-gong.png",
-            "掖庭": "https://i.postimg.cc/wTXxyjbK/ye-ting.png"
+            "掖庭": "https://i.postimg.cc/wTXxyjbK/ye-ting.png",
+            "教坊司": "https://i.postimg.cc/NfvhptC6/xiang-xue-wu-dao-de-de-fang-ke-yi-bao-ming-yan-hui-jie-mu.png",
+            "上书房": "https://i.postimg.cc/X76MQW1V/tai-zi-xue-xi-de-de-fang.png",
+            "祈福殿": "https://i.postimg.cc/RVxrXmpL/ping-shi-qi-fu-xu-yuan-de-de-fang.png",
+            "瑞雪坛": "https://i.postimg.cc/65xsYKbB/nian-mo-qi-fu-de-de-fang-you-xue.png",
+            "太液池": "https://i.postimg.cc/hPRFpnZg/ying-gai-shi-yu-hua-yuan-de-hu.png",
+            "承恩殿": "https://i.postimg.cc/2jZRQyG5/ying-gai-shi-zhao-qin-tian-jian-de-de-fang.png",
+            "沁芳亭": "https://i.postimg.cc/bNx7554H/yu-hua-yuan-de-ting-zi.png",
+            "金銮殿": "https://i.postimg.cc/65rkPPFn/zao-chao-jie-shu-neng-yu-dao-huang-shang-he-guan-yuan-de-de-fang.png",
+            "清芷轩": "https://i.postimg.cc/FFL5yzpF/pin-fei-zhu-chu-hen-pu-shi.png",
+            "桃夭宫": "https://i.postimg.cc/dVJbcBKf/fen-se-de-zhu-chu.png",
+            "紫宸宫": "https://i.postimg.cc/CLG322Wp/zi-zong-chen-wen-de-pin-fei-zhu-chu.png",
+            "紫烟宫": "https://i.postimg.cc/28Qsttgc/zi-se-de-pin-fei-zhu-chu.png",
+            "坤宁宫": "https://i.postimg.cc/YqBcb7D0/hong-hong-de-zhu-chu-ke-yi-gei-huang-hou.png",
+            "静兰宫": "https://i.postimg.cc/HkTq12CP/lan-zong-de-pin-fei-zhu-chu.png",
+            "云岫宫": "https://i.postimg.cc/fTcGPP1P/lan-se-xian-qi-de-pin-fei-zhu-chu.png",
+            "储秀宫": "https://i.postimg.cc/YqBcb7Dr/xuan-xiu-de-de-fang.png"
         };
 
         function openPresetModal() {
             const presetTitle = document.querySelector('#preset-modal h3');
-            if (presetTitle) presetTitle.innerText = "👗 挑选初始立绘";
+            if (presetTitle) presetTitle.innerText = "👗 挑选立绘";
             const list = document.getElementById('preset-avatar-list'); list.innerHTML = '';
             playerPresets.forEach(p => {
                 list.innerHTML += `
@@ -2387,7 +2684,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
                 gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
-                gameState.history = []; gameState.children = [];
+                gameState.history = []; gameState.children = []; gameState.customItems = []; gameState.actionLog = [];
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
                 updatePrestigeDisplay();
@@ -2408,7 +2705,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 
 
                 updateTimeDisplay();
-                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["皇帝正殿"]}')`;
+                document.getElementById('loc-display').innerText = '当前位置：储秀宫';
+                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
                 switchScreen('gameplay-screen');
                 
                 gameState.history.push({role: "user", content: `系统提示：殿选开始。皇帝向秀女“${gameState.playerName}”发问并赐予初始位份。`});
@@ -2578,6 +2876,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         function advanceTimeAndRunSandbox() {
             let monthRolled = false;
             gameState.period++; 
+            if (typeof tickNpcTags === 'function') tickNpcTags(); // 标签按时限衰减/过期
             gameState.ap = BEDROOM_AP_MAX; // 新的时段，寝居行动点回满
             if (typeof updateApDisplay === 'function') updateApDisplay();
             if(gameState.period > 2) { 
@@ -2629,30 +2928,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 livingHarem = gameState.harem.filter(h => !h.isDead && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
 
                 if (livingHarem.length > 0) {
-                    let activeNpc = livingHarem[Math.floor(Math.random() * livingHarem.length)];
-                    // ✨ 削弱NPC加分：现在NPC侍寝也只能老老实实加 1~2 点
-                    let randFav = Math.floor(Math.random() * 2) + 1; 
-                    activeNpc.favor = Math.min(100, activeNpc.favor + randFav);
-                    // 侍寝一次：威望 +4，侍寝次数 +1（同一旬同一人只记一次）
-                    registerNpcShiqin(activeNpc);
-                    logToChronicle(`【承宠】敬事房通报，皇上翻了 ${activeNpc.title || ""}${activeNpc.rank} ${activeNpc.name} 的牌子 (宠爱+${randFav})。`);
-
-                    // ✨ 核心修复1：圣宠随时间加速流失（色衰而爱弛）
-                    livingHarem.forEach(h => {
-                        // 80%的概率触发掉宠，每次掉 1~3 点！几天不见直接失宠！
-                        if (h !== activeNpc && h.favor > 0 && Math.random() < 0.8) {
-                            let drop = Math.floor(Math.random() * 3) + 1;
-                            h.favor = Math.max(0, h.favor - drop);
-                        }
-                    });
-                    
-                    // 玩家的流失力度也稍微加大（60%概率掉 1~2 点），保持危机感
-                    if (gameState.favor > 0 && Math.random() < 0.6) {
-                        let drop = Math.floor(Math.random() * 2) + 1;
-                        gameState.favor = Math.max(0, gameState.favor - drop);
-                        const favorEl = document.getElementById('favor-val');
-                        if (favorEl) favorEl.innerText = gameState.favor;
-                    }
+                    // 承宠/失宠不再在时间推进时额外随机一次（那会和 endDay 的翻牌重复，并把所有宠爱吸走）。
+                    // 现在每旬只在 endDay 的“翻牌子”里统一结算：按宠爱权重选人 + 侍寝后其他人按宠爱档自然衰减。
 
                     if (Math.random() < 0.05 && livingHarem.length > 0) {
                         let sponsor = livingHarem[Math.floor(Math.random() * livingHarem.length)];
@@ -2805,6 +3082,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                     } else if (r1 < r2) { 
                                         let pType = Math.random();
                                         if (pType < 0.4) {
+                                            addNpcTag(n2, '禁足', 2, '禁足半月抄写佛经，期间不得侍寝');
                                             logToChronicle(`【禁足】${n1.name} 以“不懂规矩”为由，罚 ${n2.name} 禁足半月抄写佛经。`);
                                         } else if (pType < 0.7) {
                                             n2.stats.health -= 50;
@@ -2892,6 +3170,151 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         }
 
         // ✨ 按钮触发的结束本旬 ✨
+        /* ================= 🏷️ 妃嫔标签 & 按原版《深宫曲》思路的圣宠结算 ================= */
+        const NPC_TAG_META = {
+            '禁足': { icon: '⛔', desc: '禁足期间不得侍寝', blockShiqin: true },
+            '疑罪未名': { icon: '❓', desc: '罪名未明，不得侍寝', blockShiqin: true },
+            '失心成疯': { icon: '🌀', desc: '神志失常，不得侍寝', blockShiqin: true },
+            '身受杖责': { icon: '🩹', desc: '杖责在身，暂未痊愈' },
+            '身怀皇嗣': { icon: '🤰', desc: '怀有龙嗣' },
+            '珠胎难结': { icon: '🥀', desc: '终身难孕' }
+        };
+        function syncNpcStatusTags(h) {
+            if (!h) return [];
+            if (!Array.isArray(h.tags)) h.tags = [];
+            h.tags = h.tags.filter(Boolean).map(t => typeof t === 'string'
+                ? { name: t, icon: (NPC_TAG_META[t] || {}).icon || '🏷️', desc: (NPC_TAG_META[t] || {}).desc || '' }
+                : t);
+            if ((Number(h.pregnancy) || 0) > 0 && !h.tags.some(t => t.name === '身怀皇嗣')) {
+                h.tags.push({ name: '身怀皇嗣', icon: '🤰', desc: NPC_TAG_META['身怀皇嗣'].desc });
+            }
+            if (!((Number(h.pregnancy) || 0) > 0)) h.tags = h.tags.filter(t => t.name !== '身怀皇嗣');
+            if (h.infertile && !h.tags.some(t => t.name === '珠胎难结')) {
+                h.tags.push({ name: '珠胎难结', icon: '🥀', desc: NPC_TAG_META['珠胎难结'].desc });
+            }
+            return h.tags;
+        }
+        function addNpcTag(h, name, remaining, desc) {
+            if (!h || !name) return null;
+            syncNpcStatusTags(h);
+            let tag = h.tags.find(t => t.name === name);
+            const meta = NPC_TAG_META[name] || {};
+            if (!tag) {
+                tag = { name: name, icon: meta.icon || '🏷️', desc: desc || meta.desc || '' };
+                h.tags.push(tag);
+            }
+            if (remaining !== undefined && remaining !== null) tag.remaining = Number(remaining) || 0;
+            if (desc) tag.desc = desc;
+            return tag;
+        }
+        function removeNpcTag(h, name) {
+            if (!h) return;
+            syncNpcStatusTags(h);
+            h.tags = h.tags.filter(t => t.name !== name);
+        }
+        function hasNpcTag(h, name) {
+            syncNpcStatusTags(h);
+            return (h.tags || []).some(t => t.name === name);
+        }
+        function tickNpcTags() {
+            (gameState.harem || []).forEach(h => {
+                syncNpcStatusTags(h);
+                h.tags.forEach(t => { if (typeof t.remaining === 'number') t.remaining -= 1; });
+                h.tags = h.tags.filter(t => !(typeof t.remaining === 'number' && t.remaining <= 0));
+                syncNpcStatusTags(h);
+            });
+        }
+        function npcStatusTagsHtml(h) {
+            syncNpcStatusTags(h);
+            if (!h.tags || !h.tags.length) return '<span style="color:#8b7aa8;">无</span>';
+            return h.tags.map(t => {
+                const meta = NPC_TAG_META[t.name] || {};
+                const rem = typeof t.remaining === 'number' ? `·余${t.remaining}旬` : '';
+                return `<span title="${escapeHTML(t.desc || meta.desc || '')}" style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:10px;background:#fce7f3;border:1px solid #f9a8d4;color:#9d174d;font-size:12px;font-weight:bold;">${meta.icon || t.icon || '🏷️'} ${escapeHTML(t.name)}${rem}</span>`;
+            }).join('');
+        }
+        function canNpcBeSummoned(h) {
+            if (!h || h.isDead) return false;
+            const r = String(h.rank || '');
+            if (['冷宫', '庶人', '废妃', '废后', '罪妾'].includes(r) || r.includes('冷宫') || r === '皇后') return false;
+            syncNpcStatusTags(h);
+            return !(h.tags || []).some(t => (NPC_TAG_META[t.name] || {}).blockShiqin);
+        }
+        function getNpcFamilyLevel(h) {
+            const bg = String((h && h.bg) || '');
+            if (/正一品|从一品|太后本家/.test(bg)) return 10;
+            if (/正二品|从二品/.test(bg)) return 8;
+            if (/正三品|从三品|四品/.test(bg)) return 5;
+            return 2;
+        }
+
+        // 每旬侍寝一次统一结算：按原版思路，候选按宠爱排序后用不同的随机规则抽（顶位/低位/未侍寝/随机），不再额外给玩家保底。
+        function chooseNightPartner() {
+            const candidates = [{
+                kind: 'player', favor: Number(gameState.favor) || 0, shiqin: Number(gameState.shiqin) || 0,
+                rank: gameState.rank, family: 5
+            }];
+            (gameState.harem || []).forEach(h => {
+                if (!canNpcBeSummoned(h)) return;
+                candidates.push({
+                    kind: 'npc', npc: h, favor: Number(h.favor) || 0, shiqin: Number(h.shiqin) || 0,
+                    rank: h.rank, family: getNpcFamilyLevel(h)
+                });
+            });
+            if (candidates.length === 0) return null;
+            candidates.sort((a, b) => b.favor - a.favor);
+            const emp = gameState.empPersonality || '';
+            const maxLucky = emp === '刚正' ? 12 : (emp === '风流' ? 18 : 15);
+            const lucky = Math.floor(Math.random() * (maxLucky + 1));
+            if (lucky < 5) return candidates[Math.min(lucky, candidates.length - 1)];
+            if (lucky === 5) return candidates[0];
+            if (lucky === 6) {
+                const byRank = [...candidates].sort((a, b) => getRankIndex(b.rank) - getRankIndex(a.rank));
+                return byRank[0];
+            }
+            if (lucky === 7) return null; // 皇上政务繁忙，独寝
+            if (lucky < 10) {
+                const never = candidates.filter(c => c.shiqin <= 0);
+                if (never.length > 0) { never.sort((a, b) => a.family - b.family); return never[0]; }
+                return candidates[Math.floor(Math.random() * candidates.length)];
+            }
+            return candidates[Math.floor(Math.random() * candidates.length)];
+        }
+
+        // 侍寝后的自然衰减（原版：风流皇帝额外掉宠、高宠爱掉得更多、禁足再掉；家族高的也有小损耗）
+        function decayFavorAfterNight(chosenKind, chosenNpc) {
+            const wind = gameState.empPersonality === '风流';
+            (gameState.harem || []).forEach(h => {
+                if (!h || h.isDead || h === chosenNpc) return;
+                const before = Number(h.favor) || 0;
+                if (before <= 0) return;
+                let drop = 0;
+                if (before > 80) drop += 3;
+                else if (before > 50) drop += 2;
+                else if (before > 20) drop += 1;
+                if (wind) drop += 1;
+                if (getNpcFamilyLevel(h) >= 8) drop += 1;
+                if (hasNpcTag(h, '禁足')) drop += 1;
+                if (drop > 0) h.favor = Math.max(0, before - drop);
+            });
+            if (chosenKind !== 'player') {
+                const before = Number(gameState.favor) || 0;
+                if (before > 0) {
+                    let drop = 0;
+                    if (before > 80) drop += 3;
+                    else if (before > 50) drop += 2;
+                    else if (before > 20) drop += 1;
+                    if (wind) drop += 1;
+                    if (drop > 0) {
+                        gameState.favor = Math.max(0, before - drop);
+                        const favorEl = document.getElementById('favor-val');
+                        if (favorEl) favorEl.innerText = gameState.favor;
+                    }
+                }
+            }
+        }
+
+
         async function endDay() {
             advanceTimeAndRunSandbox(); 
             document.getElementById('map-overlay').classList.remove('active');
@@ -2901,41 +3324,39 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % 3 === 0 && gameState.month === 1 && gameState.period === 0);
             
             if (isDraftTime) {
-                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["皇帝正殿"]}')`;
-                document.getElementById('loc-display').innerText = "当前位置：选秀大殿";
-                nightEventText = `系统提示：三年一度的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 皇帝正殿]`;
+                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
+                document.getElementById('loc-display').innerText = "当前位置：储秀宫";
+                gameState.currentLoc = '储秀宫';
+                nightEventText = `系统提示：三年一度的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
             } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
                 document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["宫宴"]}')`;
                 document.getElementById('loc-display').innerText = "当前位置：宫宴";
                 nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
             } else {
-                // ✨ 雨露均沾算法：保底10%概率（不会见不到皇帝），上限锁定35%（防独占）
-                let userChance = 10 + Math.floor((gameState.favor || 0) / 4); 
-                if (userChance > 35) userChance = 45; 
-                let roll = Math.random() * 100;
-                if (roll < userChance) {
+                // 🆕 按原版《深宫曲》思路：玩家和妃嫔都在同一候选池里，按宠爱排序后按不同随机规则抽人；
+                // 禁足/疑罪未名/失心成疯的妃嫔不在候选池里；被抽中的人只加 1~2 点，其余人按宠爱档自然衰减。
+                const chosen = chooseNightPartner();
+                if (!chosen) {
+                    document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
+                    nightEventText = `系统提示：皇上今夜政务繁忙，独寝。`;
+                } else if (chosen.kind === 'player') {
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["浴池"]}')`; document.getElementById('loc-display').innerText = "当前位置：浴池";
-                    // 侍寝一次：威望 +4、侍寝次数 +1；本旬若已由 AI 剧情记过则去重
                     const gotPlayerShiqinNow = registerPlayerShiqin();
+                    const nightGain = 1 + (gameState.empPersonality === '风流' ? 1 : 0);
+                    gameState.favor = Math.min(100, (Number(gameState.favor) || 0) + nightGain);
+                    if (document.getElementById('favor-val')) document.getElementById('favor-val').innerText = gameState.favor;
+                    decayFavorAfterNight('player', null);
                     nightEventText = gotPlayerShiqinNow
-                        ? `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4）`
-                        : `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（本旬已经记过一次侍寝，不再重复加）`;
-                } else if (roll < userChance + 30) {
-                    document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
-                    nightEventText = `系统提示：皇上今日政务繁忙，独寝。新的一旬过渡。`;
+                        ? `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4，圣宠+${nightGain}；其余妃嫔的宠爱按原版规则自然衰减）`
+                        : `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（本旬已经记过一次侍寝，不再重复加；圣宠+${nightGain}）`;
                 } else {
+                    const luckyNpc = chosen.npc;
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
-                    
-                    // 过滤掉死人和冷宫，找一个活人侍寝
-                    let livingHarem = gameState.harem.filter(h => !h.isDead && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
-                    let luckyNpc = livingHarem.length > 0 ? livingHarem[Math.floor(Math.random() * livingHarem.length)] : gameState.harem[0];
-                    
-                    // ✨ 核心修复2：不仅要告诉AI她侍寝了，还要在底层数据里真金白银地给她加恩宠！
-                    let nightFav = Math.floor(Math.random() * 3) + 1;
-                    luckyNpc.favor = Math.min(100, luckyNpc.favor + nightFav);
+                    const nightGain = 1 + (gameState.empPersonality === '风流' ? 1 : 0);
+                    luckyNpc.favor = Math.min(100, (Number(luckyNpc.favor) || 0) + nightGain);
                     registerNpcShiqin(luckyNpc);
-
-                    nightEventText = `系统提示：皇上今夜翻了【${luckyNpc.title||""}${luckyNpc.rank} ${luckyNpc.name}】的牌子 (底层数值已同步加分+${nightFav})。玩家独寝过渡。`;
+                    decayFavorAfterNight('npc', luckyNpc);
+                    nightEventText = `系统提示：皇上今夜翻了【${luckyNpc.title||""}${luckyNpc.rank} ${luckyNpc.name}】的牌子（系统结算：侍寝次数+1，威望+4，圣宠+${nightGain}）。玩家独寝过渡。`;
                 }
             }
 
@@ -3007,7 +3428,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 let tStr = h.title ? h.title : "";
                 let tVal = (typeof h.tendency === 'number' && !isNaN(h.tendency)) ? h.tendency : ({ "嚣张跋扈":50, "心思深沉":45, "笑面虎":45, "娇纵做作":35, "清高孤傲":20, "天真烂漫":20, "温婉可人":15, "胆小懦弱":10 }[h.personality] || 25);
                 if (h.rank === "皇后") tVal = 0;
-            haremText += `- ${tStr}${h.rank} ${h.name} (家世:${h.bg}, ${h.age}岁, 性格:${h.personality}, 心机:${h.stats.cunning}, 倾向:${tVal}, 宠:${h.favor}, 威望:${formatPrestige(h.prestige || 0)}${pregInfo}${childInfo}${relInfo})\n`; 
+                syncNpcStatusTags(h);
+                let tagInfo = (h.tags && h.tags.length) ? `, 标签:[${h.tags.map(t => t.name + (typeof t.remaining === 'number' ? `·余${t.remaining}旬` : '')).join('、')}]` : '';
+            haremText += `- ${tStr}${h.rank} ${h.name} (家世:${h.bg}, ${h.age}岁, 性格:${h.personality}, 心机:${h.stats.cunning}, 倾向:${tVal}, 宠:${h.favor}, 威望:${formatPrestige(h.prestige || 0)}${pregInfo}${childInfo}${relInfo}${tagInfo})\n`; 
             });
             
             let loversText = "【红尘暗缘(秘密情郎)】\n";
@@ -3033,11 +3456,16 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if(statsConfig['cunning'].v <= 400) extraRules += "【隐藏】玩家心机极低，极易被别人暗算和利用。\n";
             else if(statsConfig['cunning'].v >= 800) extraRules += "【隐藏】玩家城府极深，手段狠辣。任何人试图算计玩家，都会被立刻反杀！\n";
 
+            let recentActionsText = '';
+            if (Array.isArray(gameState.actionLog) && gameState.actionLog.length > 0) {
+                recentActionsText = '\n【玩家近况（后台记录，供你参考；是否有人知道要看场合，不要无缘无故让不在场的人全都知道）】\n' + gameState.actionLog.slice(-12).map(a => `- [${a.time}] ${a.text}`).join('\n') + '\n';
+            }
+
             return `你是《水云间》文字游戏引擎，必须严格遵守响应规则！
 玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${gameState.rank}，威望：${formatPrestige(gameState.prestige)}，已侍寝：${gameState.shiqin || 0}次，孕期：${pregText}。
 属性：${statsText}。
 皇帝：${gameState.empName}，年龄：${gameState.empAge}岁，性格：【${empP}】（⚠️极其重要：皇帝所有台词、动作必须100%贴合该性格！刚正绝不偏私，风流极易撩拨，冷漠字字如冰，天真喜怒无常，温柔如沐春风，傲娇口是心非，腹黑笑里藏刀。严禁全部写成千篇一律的温和霸道总裁！）。
-${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}
+${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}${recentActionsText}
 
 【剧情与排版铁律】
 1. 所有剧情描述、场景过渡、动作描写，必须统统使用 [发言] 标签！把“旁白”或“系统”当成一个人名。
@@ -3086,12 +3514,14 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 9. 倾向变动：若某个妃嫔在剧情中受了刺激黑化，或被感化向善，请输出 [倾向变动: 姓名|+X] 或 [倾向变动: 姓名|-X]（X 必须介于 1 到 5 之间，日常微小改变为1~2，重大变故顶多5，严禁过大变动！）。
 10. 威望变动（可选，不要与系统自动结算重复）：侍寝、怀孕、诞下、每月圣宠结算由系统自动加/扣，不要再输出这些重复的 [威望] 标签。与妃嫔争锋、被顶撞、失仪、揭穿算计、受到嘉奖等额外奖惩，可用 [威望+X] 或 [威望-X]（X 为 1~5 的整数，不能凭空给），系统单次最多认 ±10。加威望不等于立刻晋位，晋位仍由圣意或月度结算决定。
 11. 侍寝记录：只要剧情里皇帝确实留宿/召幸了玩家或某位妃嫔（即使没有翻牌子，只是临时带到寝宫、浴池或留宿过夜），必须在回复末尾输出 [侍寝: 玩家] 或 [侍寝: 姓名]。只是探望、闲谈、用膳、同坐不算，不要乱写。系统会记“侍寝次数 +1、威望 +4”；同一旬同一人只记一次，翻牌子已经自动记过的也会去重。
+12. 妃嫔标签：[标签: 姓名|标签名|参数]。当剧情中你对某位妃嫔下旨/施罚时，必须用标签写明状态：禁足（参数写 1、3 或 6，代表月数，例：[标签: 华妃|禁足|3]）；疑罪未名、失心成疯、身受杖责、珠胎难结（不用参数）。解除标签：[标签: 姓名|解除|标签名]（例：[标签: 华妃|解除|禁足]）。禁足/疑罪未名/失心成疯的妃嫔不会被翻牌子侍寝；标签会显示在档案和花名册。正文写了“禁足”就必须加标签，不要漏。
+13. 赏赐入库：当皇帝、太后、妃嫔等赏给玩家一件具体物品（不论贵重或稀奇古怪）时，在回复末尾输出 [赏赐: 物品名|数量|说明]。例如 [赏赐: 西域琉璃小马|1|高昌进贡的稀罕玩意儿]、[赏赐: 桂花糕|2|御膳房新做的]。已有名字的物品会进普通库存；其他名字会作为自定义御赐物存进库房。不要用赏赐标签代替属性/银两标签。
 
 【完美输出示例 1：发生重大惩罚（位分填入）】
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
 [发言] 皇帝：（大怒）她竟敢如此放肆！传旨，降林旻恩为官女子，褫夺封号，禁足一月！
 [发言] 苏培盛：（躬身）奴才遵旨。
-[天宠+2] [背景: 皇帝正殿] [更新: 林旻恩|0|-50|官女子]
+[天宠+2] [背景: 勤政殿] [更新: 林旻恩|0|-50|官女子]
 
 【完美输出示例 2：日常闲聊（位分必须留空）】
 [发言] 晏洵：（摇晃着粉色狐尾，眼巴巴望着你）姐姐今天带了什么好吃的？
@@ -3308,6 +3738,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 .replace(/\[银两\s*[+-]\s*\d+\]/g, '')
                 .replace(/\[威望\s*[+-]\s*\d+(?:\.\d+)?\]/g, '')
                 .replace(/\[侍寝\s*[：:][^\]]*\]/g, '')
+                .replace(/\[标签[^\]]*\]/g, '')
+                .replace(/\[赏赐[^\]]*\]/g, '')
                 .replace(/\[倾向变动\s*[：:][^\]]*\]/g, '');
         }
 
@@ -3345,17 +3777,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     console.warn('[天宠护栏] 原始值→结算值', rawFav, addFav);
                 }
                 let proposed = Math.max(0, Math.min(100, gameState.favor + addFav));
-                
-                if (proposed >= 70) {
-                    gameState.harem.forEach(c => { if(c.favor >= 70) c.favor = 69; }); 
-                }
-                if (proposed >= 40) {
-                    let count40 = gameState.harem.filter(c => c.favor >= 40).length;
-                    if (count40 >= 4) { 
-                        let sorted = gameState.harem.filter(c => c.favor >= 40).sort((a,b)=>a.favor-b.favor);
-                        if(sorted.length > 0) sorted[0].favor = 39;
-                    }
-                }
+                // 不再在 AI 加玩家圣宠时强行把其他妃嫔的宠爱压到 69/39；宠爱由翻牌抽取与自然衰减自行平衡。
                 gameState.favor = proposed; 
                 document.getElementById('favor-val').innerText = gameState.favor; 
             }
@@ -3408,6 +3830,17 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 gameState.money = Math.max(0, gameState.money + val);
                 showToast(`💰 钱财变动：银两 ${val > 0 ? '+' : ''}${val} (当前剩余：${gameState.money}两)`);
                 if(document.getElementById('game-money')) document.getElementById('game-money').innerText = `银两：${gameState.money}`;
+            }
+
+            // 🎁 赏赐入库：AI 说皇帝赏了什么都行，已知物品走普通库存，自定义物品进“御赐珍藏”
+            const awardRegex = /\[赏赐\s*[：:]\s*([^|\]]+)(?:\|([^|\]]*))?(?:\|([^\]]*))?\]/g;
+            let awardMatch;
+            while ((awardMatch = awardRegex.exec(cleanText)) !== null) {
+                const awardName = awardMatch[1].trim();
+                const awardCount = Math.max(1, Math.min(99, parseInt(awardMatch[2]) || 1));
+                const awardDesc = (awardMatch[3] || '').trim();
+                const added = addCustomItem(awardName, awardCount, awardDesc);
+                if (added) showToast(`🎁 库房新增：${added.name} ×${added.count}（${added.known ? '已放入库存' : '已放入御赐珍藏'}）`);
             }
 
             // ✨ 可选威望标签：只作为剧情奖惩的辅助，单次最多 ±10；晋位仍由每月结算决定
@@ -3552,6 +3985,39 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     }
                 }
             }
+
+            // 🏷️ [标签: 姓名|标签名|参数]：AI 下旨禁足/杖责/解除时写入妃嫔档案
+            const npcTagRegex = /\[标签\s*[：:]\s*([^|\]]+)\|([^|\]]+)(?:\|([^\]]*))?\]/g;
+            let npcTagMatch;
+            const allowedTagNames = ['禁足', '疑罪未名', '失心成疯', '身受杖责', '珠胎难结'];
+            while ((npcTagMatch = npcTagRegex.exec(cleanText)) !== null) {
+                const tagWho = npcTagMatch[1].trim();
+                const tagAct = npcTagMatch[2].trim();
+                const tagArg = npcTagMatch[3] ? npcTagMatch[3].trim() : '';
+                const tagTarget = gameState.harem.find(h => h.name.includes(tagWho) || tagWho.includes(h.name));
+                if (!tagTarget) continue;
+                if (tagAct === '解除') {
+                    removeNpcTag(tagTarget, tagArg);
+                    showToast(`🏷️ ${tagTarget.name} 的「${tagArg}」标签已解除。`);
+                } else if (allowedTagNames.includes(tagAct)) {
+                    let remaining;
+                    if (tagAct === '禁足') remaining = Math.max(1, parseInt(tagArg) || 1) * 3;
+                    addNpcTag(tagTarget, tagAct, remaining);
+                    showToast(`🏷️ ${tagTarget.name} 被记上「${tagAct}」标签${remaining ? `（${remaining}旬）` : ''}。`);
+                }
+            }
+            // 兜底：AI 正文明确写了某妃嫔被禁足、却漏了[标签]时，也给她补上禁足标签
+            (gameState.harem || []).forEach(h => {
+                if (!h || h.isDead || !h.name || !cleanText.includes(h.name)) return;
+                if (hasNpcTag(h, '禁足')) return;
+                const at = cleanText.indexOf(h.name);
+                const around = cleanText.slice(Math.max(0, at - 28), at + h.name.length + 35);
+                if (/禁足/.test(around) && /(罚|禁足|责令|令其|传旨|下旨)/.test(around) && !/(解除|解禁|免去|撤销|取消|期满|已经结束)/.test(around)) {
+                    const months = /半年/.test(around) ? 6 : (/(三月|三个月)/.test(around) ? 3 : (/(一月|一个月)/.test(around) ? 1 : 1));
+                    addNpcTag(h, '禁足', months * 3, `剧情禁足${months}月`);
+                    showToast(`🏷️ ${h.name} 被记上「禁足」标签（${months}月）。`);
+                }
+            });
 
             const upRegex = /\[更新[：:](.*?)\|(.*?)\|(.*?)\|(.*?)\]/g; let upMatch;
             while ((upMatch = upRegex.exec(cleanText)) !== null) {
@@ -3774,11 +4240,13 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 // 自动修复旧坏档中的 NaN 问题
                 if(typeof h.tendency !== 'number' || isNaN(h.tendency)) h.tendency = { "嚣张跋扈":50, "心思深沉":45, "笑面虎":45, "娇纵做作":35, "清高孤傲":20, "天真烂漫":20, "温婉可人":15, "胆小懦弱":10 }[h.personality] || 25;
                 if(h.rank === "皇后") h.tendency = 0;
+                syncNpcStatusTags(h);
 
                 let fn = (h.title ? h.title : "") + h.rank + " " + h.name; 
                 container.innerHTML += `
                     <div class="harem-card" style="${h.isDead ? 'filter: grayscale(100%); opacity: 0.7; background: #f0f0f0;' : ''}" onclick="showConcubineDetail(${idx})">
                         <div class="harem-title">${fn} <span style="font-size:12px; color:#666; font-weight:normal;">(${h.age}岁)</span></div>
+                        ${h.tags && h.tags.length ? `<div style="margin:4px 0;">${npcStatusTagsHtml(h)}</div>` : ''}
                         <div class="harem-info"><span>性格：${h.personality}</span><span>倾向：<strong style="color:#dc143c;">${h.tendency}</strong></span><span>圣宠：<strong style="color:#b8860b;">${h.favor}</strong></span><span>威望：<strong style="color:#7b2fbe;">${formatPrestige(h.prestige || 0)}</strong></span></div>
                     </div>`;
             });
@@ -3823,6 +4291,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 if(relBad.length > 0) relStr += `<span style="color:#dc143c;">【交恶】${relBad.join("、")}</span>`;
             }
             document.getElementById('cd-relations').innerHTML = relStr;
+            const cdTagsEl = document.getElementById('cd-tags');
+            if (cdTagsEl) cdTagsEl.innerHTML = npcStatusTagsHtml(h);
 
             const grid = document.getElementById('cd-stats-grid'); grid.innerHTML = '';
             for(let k in h.stats) { grid.innerHTML += `<div>${getAncientAttr(k, h.stats[k])}</div>`; }
@@ -4549,6 +5019,7 @@ ${recentPlot}
                     const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
+                    if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
@@ -4571,8 +5042,8 @@ ${recentPlot}
                         updatePrestigeDisplay();
                         const moneyEl = document.getElementById('game-money');
                         if (moneyEl) moneyEl.innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
-                        document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '皇帝正殿'}`;
-                        document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap["皇帝正殿"]}')`;
+                        document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '勤政殿'}`;
+                        document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap["勤政殿"]}')`;
                         
                         if(gameState.playerAvatar) {
                             const pid = gameState.isPlayerTransparent ? 'player-trans-ingame' : 'player-framed-ingame';
