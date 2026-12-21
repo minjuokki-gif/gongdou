@@ -281,7 +281,7 @@
         <button class="bedroom-fab" id="scene-action-btn" style="background:linear-gradient(135deg,#fbbf24,#d97706); color:#4a2505;" onclick="openSceneActivities()">✨ 场景活动</button>
         <div class="game-time-display" id="game-time">入宫1年1月 上旬</div>
         <div class="game-money-display" id="game-money">银两：0</div>
-        <div class="game-prestige-display" id="game-ap" style="border-color:#f59e0b; color:#fde68a; box-shadow:0 0 10px rgba(245,158,11,0.45);">行动点：0/3</div>
+        <div class="game-prestige-display" id="game-ap" style="border-color:#f59e0b; color:#fde68a; box-shadow:0 0 10px rgba(245,158,11,0.45);">行动点：0/5</div>
         
         <img id="player-trans-ingame" class="portrait-trans player-pos-trans" src="">
         <img id="player-framed-ingame" class="portrait-framed player-pos-framed" src="">
@@ -409,7 +409,6 @@
                     </div>
                 </div>
             </div>
-            <button class="close-btn" style="background:#7c3aed; margin-top: 10px; margin-bottom: 5px;" onclick="openVisitCurrentNpc()">💬 相处 · 送礼</button>
             <button class="close-btn" style="background:#ff8c00; margin-top: 2px; margin-bottom: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.2);" onclick="editCurrentConcubine()">✏️ 神仙造化 (修改此妃档案)</button>
             <button class="close-btn" style="background:#d02090;" onclick="backToHaremList()">返回花名册</button>
         </div>
@@ -509,11 +508,20 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="visit-list-modal" style="z-index: 6300;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#a855f7; background:linear-gradient(180deg,#faf5ff,#f3e8ff); max-width:520px;">
+            <h3 style="text-align:center; color:#6d28d9; margin-top:0;">💐 拜访妃嫔</h3>
+            <p style="font-size:12px; color:#7c6a99; text-align:center; margin-top:0;">选一位小主前去拜访，进了她的门再说话、送礼。</p>
+            <div id="visit-list-container" style="max-height:55vh; overflow-y:auto; padding-right:4px;"></div>
+            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="document.getElementById('visit-list-modal').classList.remove('active')">先不去了</button>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="visit-modal" style="z-index: 6500;" onclick="if(event.target==this) this.classList.remove('active')">
         <div class="modal-content" style="border-color:#a855f7; background:#faf5ff; max-width:520px;">
             <h3 style="text-align:center; color:#6d28d9; margin-top:0;">💬 当面相处</h3>
             <div id="visit-panel-content" style="max-height:60vh; overflow-y:auto; padding-right:4px;"></div>
-            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="returnToNpcDetail()">返回妃嫔档案</button>
+            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="backToVisitList()">返回拜访名册</button>
         </div>
     </div>
 
@@ -576,7 +584,7 @@
         const defaultState = {
             playerAvatar: '', empAvatar: '', playerName: '', empName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
-            ap: 3, inventory: {}, statScale: 1000,
+            ap: 5, apMaxVersion: 2, inventory: {}, statScale: 1000,
             pregnancy: 0, children: [], 
             worldbook: '', harem: [], history: [], isGenerating: false, currentLoc: '皇帝正殿',
             isPlayerTransparent: false, isEmpTransparent: false,
@@ -940,7 +948,7 @@
            🛏 寝居行动 / 物品背包 / 内务府采买 —— 纯代码养成，不耗 AI 额度
            image 留空时用 icon(emoji) 顶上；以后把图片路径填进 image 即可。
         ========================================================= */
-        const BEDROOM_AP_MAX = 3;
+        const BEDROOM_AP_MAX = 5;
         const ITEM_CATALOG = {
             'hongzao_geng': { name: '红枣银耳羹', icon: '🍲', image: '', category: '膳食', price: 40, effect: { health: 20 }, desc: '温润滋补 · 体质 +20' },
             'guihua_gao': { name: '桂花糕', icon: '🥮', image: '', category: '膳食', price: 30, effect: { charm: 20 }, desc: '香甜养颜 · 容貌 +20' },
@@ -1058,20 +1066,19 @@
         function useBedroomItem(id) {
             const def = ITEM_CATALOG[id];
             if (!def) return;
-            if (def.usable === false) { showToast(`🎁 ${def.name} 是礼物，请到「花名册 → 妃嫔档案 → 相处·送礼」里送给妃嫔。`); return; }
+            if (def.usable === false) { showToast(`🎁 ${def.name} 是礼物，请去「拜访妃嫔」选中她，在当面相处里送出。`); return; }
             ensureBedroomState();
             if (getItemCount(id) <= 0) { showToast('背包里没有这个了。'); return; }
             const effects = def.effect || {};
             const willHelp = Object.keys(effects).some(k => effects[k] > 0 ? statsConfig[k] && statsConfig[k].v < STAT_MAX : statsConfig[k] && statsConfig[k].v > 0);
             if (!willHelp) { showToast(`✨ ${def.name} 的功效已到上限，不必再用了。`); return; }
-            if (!spendBedroomAp(1)) return;
             addItem(id, -1);
             const changes = [];
             Object.keys(effects).forEach(k => {
                 const actual = adjustPlayerStat(k, effects[k]);
                 if (actual !== 0) changes.push(`${statsConfig[k].name} ${actual > 0 ? '+' : ''}${actual}`);
             });
-            showToast(`🍽️ 用了【${def.name}】：${changes.join('、')}（行动点 -1）`);
+            showToast(`🍽️ 用了【${def.name}】：${changes.join('、')}（用膳服药不耗行动点）`);
             renderBedroomPanel();
             autoSave();
         }
@@ -1108,7 +1115,7 @@
                 <span>本旬行动点：<span style="letter-spacing:2px; color:#7c3aed;">${apDots}</span> ${gameState.ap}/${BEDROOM_AP_MAX}</span>
                 <span>银两：${Number(gameState.money) || 0}</span>
             </div>
-            <div class="bed-section-title">🍽️ 用膳 · 服药 <span style="font-weight:normal;color:#8b7aa8;">（消耗 1 行动点 + 库存 1 件）</span></div>`;
+            <div class="bed-section-title">🍽️ 用膳 · 服药 <span style="font-weight:normal;color:#8b7aa8;">（不耗行动点，只耗库存 1 件）</span></div>`;
             if (ownedIds.length === 0) {
                 html += `<div style="color:#8b7aa8; font-size:13px; padding:6px 2px 10px;">背包空空的。去下面「内务府采买」买些膳食、药材吧。</div>`;
             } else {
@@ -1121,7 +1128,7 @@
                 html += '</div>';
             }
             if (ownedGiftIds.length > 0) {
-                html += `<div style="font-size:12px; color:#8b7aa8; padding:2px 0 4px;">🎁 礼物库存：${ownedGiftIds.map(id => `${ITEM_CATALOG[id].icon}${ITEM_CATALOG[id].name}×${inv[id]}`).join('、')}（到花名册 → 妃嫔档案 → 相处·送礼）</div>`;
+                html += `<div style="font-size:12px; color:#8b7aa8; padding:2px 0 4px;">🎁 礼物库存：${ownedGiftIds.map(id => `${ITEM_CATALOG[id].icon}${ITEM_CATALOG[id].name}×${inv[id]}`).join('、')}（去「拜访妃嫔」选中她，在当面相处里送）</div>`;
             }
             html += `<div class="bed-section-title">🛏 寝居日常 <span style="font-weight:normal;color:#8b7aa8;">（各消耗 1 行动点）</span></div><div class="bed-grid">`;
             BEDROOM_TRAININGS.forEach(t => {
@@ -1135,7 +1142,7 @@
                 const icon = d.image ? `<img src="${d.image}" style="width:34px;height:34px;object-fit:cover;border-radius:6px;" alt="">` : `<span style="font-size:24px;">${d.icon}</span>`;
                 html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name}</div><div class="bed-desc">${d.desc}</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><span style="color:#b45309;font-weight:bold;">${d.price} 两</span><button class="bed-btn" onclick="buyBedroomItem('${id}')">购买</button></div></div>`;
             });
-            html += `</div><div style="margin-top:10px;font-size:12px;color:#8b7aa8;">行动点每旬自动恢复 ${BEDROOM_AP_MAX} 点；用不完不会留到下个时段。这里的一切都由代码结算，不消耗 AI 额度。</div>`;
+            html += `</div><div style="margin-top:10px;font-size:12px;color:#8b7aa8;">行动点每旬自动恢复 ${BEDROOM_AP_MAX} 点；用不完不会留到下个时段。用膳服药不耗行动点；寝居练习和外出活动各耗 1 点。</div>`;
             box.innerHTML = html;
         }
 
@@ -1144,6 +1151,43 @@
 
         function openVisitCurrentNpc() {
             openVisitPanel(currentEditNpcIndex);
+        }
+
+        // 点地图上的“拜访妃嫔”直接列出可拜访的人，不再先问 AI“你想去见谁”
+        function showVisitList() {
+            const box = document.getElementById('visit-list-container');
+            if (!box) return;
+            const entries = (gameState.harem || []).map((h, idx) => ({ h: h, idx: idx })).filter(x => x.h && !x.h.isDead);
+            let html = '';
+            if (entries.length === 0) html = `<div style="text-align:center;color:#8b7aa8;padding:20px;">后宫暂时没有可拜访的妃嫔。</div>`;
+            entries.forEach(x => {
+                const h = x.h;
+                html += `<div class="harem-card" style="border-color:#c084fc;cursor:pointer;" onclick="visitConcubineFromList(${x.idx})">
+                    <div class="harem-title" style="color:#6d28d9;">${escapeHTML((h.title || '') + h.rank + ' ' + h.name)}</div>
+                    <div class="harem-info"><span>${escapeHTML(h.personality || '')}</span><span>好感：${Number(h.affection) || 0}</span><span>圣宠：${Number(h.favor) || 0}</span></div>
+                </div>`;
+            });
+            box.innerHTML = html;
+            showModal('visit-list-modal');
+        }
+
+        function visitConcubineFromList(idx) {
+            const h = (gameState.harem || [])[idx];
+            if (!h) return;
+            if (h.isDead) { showToast('斯人已逝，无法拜访……'); return; }
+            const list = document.getElementById('visit-list-modal'); if (list) list.classList.remove('active');
+            document.getElementById('loc-display').innerText = `当前位置：${h.name}的住处`;
+            gameState.currentLoc = '后宫闲聊处';
+            updateBedroomPanelButton();
+            openVisitPanel(idx);
+        }
+
+        function backToVisitList() {
+            document.getElementById('visit-modal').classList.remove('active');
+            document.getElementById('loc-display').innerText = '当前位置：后宫闲聊处';
+            gameState.currentLoc = '后宫闲聊处';
+            updateBedroomPanelButton();
+            showVisitList();
         }
 
         function openVisitPanel(idx) {
@@ -1704,10 +1748,12 @@
                     let loadedState = JSON.parse(e.target.result); 
                     const legacyRankSystem = loadedState.rankSystem === undefined;
                     const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
+                    const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
+                    if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
                     migrateStatScale(legacyStatScale);
                     
                     if(gameState.playerStats) {
@@ -2412,20 +2458,25 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             updateBedroomPanelButton();
             clearNpcAvatar(); 
 
+            // 回自己的寝宫只是换个地方，不自动叫 AI 写剧情；想有剧情可以自己在下方输入框打字
+            if (locName === '女主卧室') {
+                autoSave();
+                return;
+            }
+
             gameState.history.push({role: "user", content: `系统提示：玩家来到了 ${locName}。安排偶遇事件。若在宫外，请描写热闹的市井或神秘的奇遇。`});
             await requestAI();
         }
 
-        async function startVisit() {
+        function startVisit() {
             document.getElementById('map-overlay').classList.remove('active');
+            document.getElementById('out-map-overlay').classList.remove('active');
             document.getElementById('loc-display').innerText = `当前位置：后宫闲聊处`;
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["后宫闲聊处"]}')`;
             gameState.currentLoc = "后宫闲聊处";
             updateBedroomPanelButton();
             clearNpcAvatar();
-
-            gameState.history.push({role: "user", content: `系统提示：玩家打算去拜访妃嫔。请系统简短发问：“你想去见哪位小主？”`});
-            await requestAI();
+            showVisitList();
         }
 
         // ✨ 记事簿系统 ✨
@@ -4495,10 +4546,12 @@ ${recentPlot}
                     let loadedState = JSON.parse(saved);
                     const legacyRankSystem = loadedState.rankSystem === undefined;
                     const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
+                    const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
+                    if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
                     migrateStatScale(legacyStatScale);
                     
                     if(gameState.playerName) { 
