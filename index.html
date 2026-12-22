@@ -2443,7 +2443,7 @@
         /* ✨ 绝美立绘素材库 ✨ */
         // 👗 新衣柜：每个套系一个名字；多套的套系点进去再选哪一套。旧女主立绘全部移除。
         const WARDROBE_HASHES = {"1":"7ZSrtyKN","2":"t4FGvHBd","3":"Mp1J3899","4":"yYMzTNyX","5":"rw52ZLfH","6":"W10cYP59","7":"wjDY4dwS","8":"5t3d1SdN","9":"zfjZ5FZg","10":"q70V9ZYH","11":"s2cdy4dY","12":"fbKnZfnK","13":"k5c39v3T","14":"LsTKR3Kz","15":"QMbGsJGS","16":"VNRQ1WQD","17":"XJYMvB4Q","18":"vBZRmxb2","19":"9MQ3fwCn","20":"SQ50yK5T","21":"HnFF3S5Z","22":"4yYr6CK6","23":"D0StrVW5","24":"7hjjXB0h","25":"7PcvxLc7","26":"DfDV2zDr","27":"FFqt9KqG","28":"VsTyYNT7","29":"66Ss9QSb","30":"fLLFs4v4","31":"QttPDLqG","32":"fbMpHStM","33":"02JTrs1y","34":"DwktXM7q","35":"Pqd96vpk","36":"3w96zrmG","37":"0NZ3h5DD","38":"W4SKxpgQ","39":"Y99V7czJ","40":"rmPHFhhT","41":"Jn2F4TTh","42":"PxR7r66Z","43":"hj5YPCCr","44":"WzqHDMK0","45":"1XVjgpTc","46":"QCKyBpP0","47":"7hJWCgcW","48":"BtWw2j9w","49":"Cdy6bRTW","50":"Lhd0jJFM","51":"mhx67PWT","52":"90zjLRkq","53":"vTDd0gKv","54":"hvhq2zY9","55":"sx1RTQLY","56":"90zjLRkb","57":"Rhqzg6Ys","58":"L5hMxYWy","59":"hvwR64Fb","60":"2yJNMjpw","61":"7hcrdPvX","62":"WzKcCpR9","63":"2yJNMjpK","64":"PrpjZDZ0","65":"gkXWRhRQ","66":"m2zsM9Mm","67":"15nQ6F6C"};
-        const PLAYER_WARDROBE_GROUPS = [["椒房春晓",[1,2]],["凤仪万千",[3,11,12,20,30,59,60,61,62,63,65,66]],["明艳华章",[4,6,7,55]],["静水流深",[5,28,54]],["月下清辉",[8,34,35,36]],["芙蓉如面",[14,15]],["烟雨江南",[16,17]],["金玉满堂",[18,19]],["秋水长天",[21,32]],["花间旧梦",[22,23,24,25,26,27]],["素手拈花",[33,64]],["云鬓花颜",[37,67]],["红墙朱颜",[38,39]],["春山如笑",[40,41,42,43]],["锦绣风华",[44,45,46,47]],["玉阶生凉",[48,49,50]],["兰室幽香",[51,52,53]],["画堂春深",[56,57,58]],["冷月葬花",[9]],["小怜初嫁",[10]],["珠翠流光",[13]],["清歌入梦",[29]]];
+        const PLAYER_WARDROBE_GROUPS = [["椒房春晓",[1,2]],["凤仪万千",[3,11,12,20,30,59,60,61,62,63,65,66]],["明艳华章",[4,6,7,55]],["静水流深",[5,28,54]],["月下清辉",[8,34,35,36]],["芙蓉如面",[14,15]],["烟雨江南",[16,17]],["金玉满堂",[18,19]],["秋水长天",[21,32]],["花间旧梦",[22,23,24,25,26,27]],["素手拈花",[33,64]],["云鬓花颜",[37,67]],["红墙朱颜",[38,39]],["瑶台月影",[40,41,42,43]],["锦绣风华",[44,45,46,47]],["玉阶生凉",[48,49,50]],["兰室幽香",[51,52,53]],["画堂春深",[56,57,58]],["冷月葬花",[9]],["小怜初嫁",[10]],["珠翠流光",[13]],["清歌入梦",[29]]];
         const playerWardrobe = PLAYER_WARDROBE_GROUPS.map((g, gi) => ({
             id: 'set' + (gi + 1), name: g[0],
             items: g[1].map(n => ({ num: n, name: `第${n}套`, url: `https://i.postimg.cc/${WARDROBE_HASHES[n]}/nu-zhu-(${n}).png` }))
@@ -2456,17 +2456,11 @@
                 { num: 71, name: '第71套', url: 'https://i.postimg.cc/kMWFTJ8C/nu-zhu1-(12).png' },
                 { num: 72, name: '第72套', url: 'https://i.postimg.cc/dQGm5sdw/nu-zhu1-(13).png' }
             ] },
-            { id: 'new2', name: '瑶台月影', items: [
-                { num: 73, name: '第73套', url: 'https://i.postimg.cc/sf59TjS4/nu-zhu1-(8).png' },
-                { num: 74, name: '第74套', url: 'https://i.postimg.cc/L6Rk7cBP/nu-zhu1-(9).png' },
-                { num: 75, name: '第75套', url: 'https://i.postimg.cc/28mdJsF4/nu-zhu1-(10).png' },
-                { num: 76, name: '第76套', url: 'https://i.postimg.cc/tCydfKtd/nu-zhu1-(11).png' }
-            ] },
             { id: 'new3', name: '琼花映水', items: [
-                { num: 77, name: '第77套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
-                { num: 78, name: '第78套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
-                { num: 79, name: '第79套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
-                { num: 80, name: '第80套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
+                { num: 73, name: '第73套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
+                { num: 74, name: '第74套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
+                { num: 75, name: '第75套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
+                { num: 76, name: '第76套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
             ] }
         );
 
