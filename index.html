@@ -621,7 +621,7 @@
         const STAT_POINT = 100;
         
         const defaultState = {
-            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaid: 'xiaochun', enemyName: '', enemyReason: '', empName: '', empAge: 20, empPersonality: '风流',
+            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaid: 'xiaochun', enemyName: '', enemyReason: '', friendName: '', queenOutfitKey: '', queenOutfitIndex: -1, empName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
             ap: 5, apMaxVersion: 2, inventory: {}, customItems: [], actionLog: [], statScale: 1000,
             pregnancy: 0, children: [], 
@@ -2564,12 +2564,31 @@
             "https://i.postimg.cc/LsXmbB4M/li-hui-3496.png"
         ];
         const START_MAIDS = {
-            xiaochun: { name: '小春', image: 'https://i.postimg.cc/XNPZ4Vxw/xiao-chun.png', canRise: false, desc: '性格单纯，赤子之心；善于交际、忠心不二。没有妃子形态，不会上位。' },
-            axia: { name: '阿夏', image: 'https://i.postimg.cc/3rqyYK9C/gong-nu-a-xia.png', consortImage: 'https://i.postimg.cc/1Xb4HHfR/pin-fei-a-xia.png', canRise: true, desc: '机灵、八面玲珑，擅长打探消息；每月帮你添些容貌与银两。有妃子形态，日后可能上位。' },
-            qiuzi: { name: '秋子', image: 'https://i.postimg.cc/Pf7LTtK7/gong-nu-qiu-zi.png', consortImage: 'https://i.postimg.cc/ZYQ94Tj6/pin-fei-qiu-zi.png', canRise: true, desc: '聪颖、锋芒未露，见机行事；会探听皇上与太后垂青之人，每月添些气质。有妃子形态，日后可能上位。' },
-            donger: { name: '冬儿', image: 'https://i.postimg.cc/qBFt4kQm/gong-nu-dong-er.png', consortImage: 'https://i.postimg.cc/h4YJcSML/pin-fei-dong-er.png', canRise: true, desc: '稳重、恪守本分，心思细腻；会探听新秀中位份最高之人，每月随机添些银两与才艺。有妃子形态，日后可能上位。' }
+            xiaochun: { name: '小春', image: 'https://i.postimg.cc/XNPZ4Vxw/xiao-chun.png', canRise: false, desc: '性格单纯，赤子之心；善于交际、忠心不二。选她入宫会自带一位交好妃子。' },
+            axia: { name: '阿夏', image: 'https://i.postimg.cc/3rqyYK9C/gong-nu-a-xia.png', consortImage: 'https://i.postimg.cc/1Xb4HHfR/pin-fei-a-xia.png', canRise: true, desc: '机灵、八面玲珑，擅长打探消息；每月容貌 +10、银两 +20。' },
+            qiuzi: { name: '秋子', image: 'https://i.postimg.cc/Pf7LTtK7/gong-nu-qiu-zi.png', consortImage: 'https://i.postimg.cc/ZYQ94Tj6/pin-fei-qiu-zi.png', canRise: true, desc: '聪颖、锋芒未露，见机行事；每月魅力 +10。' },
+            donger: { name: '冬儿', image: 'https://i.postimg.cc/qBFt4kQm/gong-nu-dong-er.png', consortImage: 'https://i.postimg.cc/h4YJcSML/pin-fei-dong-er.png', canRise: true, desc: '稳重、恪守本分，心思细腻；每月银两 +20，随机才艺 +10。' }
         };
         const NING_GONGGONG_PORTRAIT = 'https://i.postimg.cc/ryHdM8gP/ning-gong-gong.png';
+        const QUEEN_OUTFITS = [
+            { name: '紫衣', url: 'https://i.postimg.cc/xdKH4J64/huang-hou-min-zhu-zi-yi.png' },
+            { name: '红衣', url: 'https://i.postimg.cc/XJbKjcZn/huang-hou-min-zhu-hong-yi.png' },
+            { name: '黑白华服', url: 'https://i.postimg.cc/D0fqsvPV/huang-hou-min-zhu-hei-bai.png' },
+            { name: '黑金锦袍', url: 'https://i.postimg.cc/YSgfByCG/huang-hou-min-zhu-hei-jin.png' }
+        ];
+        function ensureQueenOutfitForPeriod() {
+            const queen = (gameState.harem || []).find(h => h && h.name === '朴敏珠');
+            if (!queen) return null;
+            const key = `${gameState.year}-${gameState.month}-${gameState.period}`;
+            if (gameState.queenOutfitKey !== key || !QUEEN_OUTFITS[gameState.queenOutfitIndex]) {
+                let idx = Math.floor(Math.random() * QUEEN_OUTFITS.length);
+                if (QUEEN_OUTFITS.length > 1 && idx === gameState.queenOutfitIndex) idx = (idx + 1) % QUEEN_OUTFITS.length;
+                gameState.queenOutfitKey = key;
+                gameState.queenOutfitIndex = idx;
+            }
+            queen.image = QUEEN_OUTFITS[gameState.queenOutfitIndex].url;
+            return QUEEN_OUTFITS[gameState.queenOutfitIndex];
+        }
 
         const bgMap = {
             "勤政殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
@@ -2642,8 +2661,7 @@
             document.getElementById('preset-modal').classList.remove('active');
             
             if(gameState.rank === '待定') {
-                document.getElementById('sys-feedback').innerHTML = "【系统】已换上绝美透明大立绘！(容貌+20)";
-                statsConfig['charm'].v = Math.min(STAT_MAX, statsConfig['charm'].v + 20); renderStats();
+                document.getElementById('sys-feedback').innerHTML = "【系统】已换上立绘。";
             } else {
                 showToast("👗 立绘更换成功！"); autoSave();
             }
@@ -3078,6 +3096,18 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }).join('');
             updateStartChoiceUI();
         }
+        function grantStartMaidBond() {
+            gameState.friendName = '';
+            if (gameState.selectedMaid !== 'xiaochun') return null;
+            const friendPool = (gameState.harem || []).filter(h => h && !h.isDead && h.rank !== '皇后' && h.name !== gameState.enemyName);
+            if (!friendPool.length) return null;
+            const bf = friendPool[Math.floor(Math.random() * friendPool.length)];
+            bf.affection = Math.max(Number(bf.affection) || 0, 70);
+            bf.isFriend = true;
+            addNpcTag(bf, '交好', undefined, '入宫起便与你要好，愿意护着你。');
+            gameState.friendName = bf.name;
+            return bf;
+        }
 
         // --- 防崩溃开局引擎 ---
         function startGameplay() {
@@ -3089,6 +3119,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
                 gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.title = ''; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
                 gameState.history = []; gameState.children = []; gameState.customItems = []; gameState.actionLog = [];
+                gameState.queenOutfitKey = ''; gameState.queenOutfitIndex = -1;
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
                 const chosenMaid = START_MAIDS[gameState.selectedMaid] || START_MAIDS.xiaochun;
@@ -3096,7 +3127,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     { name: chosenMaid.name, image: chosenMaid.image, canRise: !!chosenMaid.canRise, consortImage: chosenMaid.consortImage || '' },
                     { name: '画扇', image: allMaidPortraits[Math.floor(Math.random() * allMaidPortraits.length)] }
                 ];
-                gameState.enemyName = ''; gameState.enemyReason = '';
+                gameState.enemyName = ''; gameState.enemyReason = ''; gameState.friendName = '';
                 if (gameState.startMode === 'nilang') {
                     gameState.rank = '答应'; gameState.prestige = getRankNeed('答应'); gameState.shiqin = 1;
                     const enemy = [...gameState.harem].filter(h => h.rank !== '皇后').sort((a, b) => getRankIndex(b.rank) - getRankIndex(a.rank) || (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
@@ -3108,6 +3139,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                         gameState.enemyReason = '当年她设局陷害你，让你被打入冷宫。';
                     }
                 }
+                grantStartMaidBond();
                 updatePrestigeDisplay();
 
                 if(gameState.playerAvatar) {
@@ -3640,7 +3672,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             '身受杖责': { icon: '🩹', desc: '杖责在身，暂未痊愈' },
             '身怀皇嗣': { icon: '🤰', desc: '怀有龙嗣' },
             '珠胎难结': { icon: '🥀', desc: '终身难孕' },
-            '宿敌': { icon: '⚔️', desc: '当年设局陷害你入冷宫的仇人' }
+            '宿敌': { icon: '⚔️', desc: '当年设局陷害你入冷宫的仇人' },
+            '交好': { icon: '🪢', desc: '入宫起便与你要好，愿意护着你' }
         };
         function syncNpcStatusTags(h) {
             if (!h) return [];
@@ -3922,15 +3955,17 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if((gameState.month === 6 || gameState.month === 12) && ["御花园白天1","御花园白天2","御书房","太医院","宫门"].includes(gameState.currentLoc)) encounterHints += "【命运触发】现在是回京述职的月份，玩家在宫内极大概率偶遇阳光修狗将军【萧铎】。\n";encounterHints += "【寻常偶遇】若未触发上述命运事件且在宫内走动，请务必从【后宫名单】中挑一位或多位妃嫔与玩家偶遇、宫斗或闲聊，绝对不要每次都遇到皇帝！\n";
 
             let extraRules = "";
+            const queenOutfit = ensureQueenOutfitForPeriod();
             extraRules += `【核心设定】玩家有两名忠心耿耿的贴身大宫女，名叫【${gameState.playerMaids[0].name}】和【${gameState.playerMaids[1].name}】，涉及宫女剧情时必须使用她们的名字互动。\n`;
             if (gameState.selectedMaid && START_MAIDS[gameState.selectedMaid]) {
                 const sm = START_MAIDS[gameState.selectedMaid];
-                extraRules += `【剧情贴身宫女】${sm.name}：${sm.desc}${sm.canRise ? '她以后有被皇上看中、成为妃嫔的可能。' : '她没有妃子形态，不会上位。'}\n`;
+                extraRules += `【剧情贴身宫女】${sm.name}：${sm.desc}\n`;
             }
             extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。涉及皇帝身边的事务时，可以让宁公公出场，但不要抢皇帝的戏。\n';
             if (gameState.enemyName) extraRules += `【宿敌】当年设局陷害玩家入冷宫的人是【${gameState.enemyName}】（${gameState.enemyReason || '你的仇人'}）。玩家记得这份仇，她如今仍在后宫。请自然写出你们之间的敌意与提防。\n`;
+            if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
             extraRules += "【红牌警告】国师【司星沉】双腿残疾，永远只能坐轮椅！严禁对他使用站立、走动、迈步等腿部动作描写！\n";
-            extraRules += `【核心设定】皇后朴敏珠是太后族亲，潜邸时便是福晋，但与皇帝毫无感情、相敬如宾。她性子温软、不参与宫斗、极度渴望宫墙外的自由。最重要的是，她是女同，唯独对玩家充满极致的温柔与爱意。重点：她有四套绝美常服：【紫衣】、【红衣】、【黑白华服】、【黑金锦袍】。只要本次剧情她有出场，请你（AI）自行随机挑选一套，并在剧情描写中自然点明她身上穿的颜色！\n`;
+            extraRules += `【核心设定】皇后朴敏珠是太后族亲，潜邸时便是福晋，但与皇帝毫无感情、相敬如宾。她性子温软、不参与宫斗、极度渴望宫墙外的自由。最重要的是，她是女同，唯独对玩家充满极致的温柔与爱意。她有四套常服：紫衣、红衣、黑白华服、黑金锦袍。本旬她的服饰固定为【${queenOutfit ? queenOutfit.name : '紫衣'}】，一旬之内不得更换（仅供你保持立绘/画面连贯，除非玩家主动问起，不要主动描写她今日穿什么颜色，更不要用括号单独标注颜色）。\n`;
             extraRules += "【红牌警告：严禁霸王硬上弓】无论NPC对玩家好感多高，严禁主动描写任何直接的性行为或强迫侍寝！必须发乎情止乎礼。只有在玩家主动勾引或同意后才可顺水推舟。\n";
             extraRules += "【红牌警告：情绪稳定与合理宫斗】皇上和高位妃嫔必须保持上位者的体面与情绪稳定！严禁动辄暴怒让人“滚”或滥用极刑(如拔舌、杖毙)。惩罚必须与错误匹配，保留妃嫔人权！\n";
             
@@ -4229,17 +4264,6 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         function parseAndDisplayAI(text) {
             let cleanText = text;
             
-            // ✨ 动态捕捉皇后穿搭：AI 写了啥颜色，UI 就立刻换啥图！
-            if (cleanText.includes("朴敏珠") || cleanText.includes("皇后")) {
-                let minju = gameState.harem.find(h => h.name === "朴敏珠");
-                if (minju) {
-                    if (cleanText.includes("紫衣") || cleanText.includes("紫")) minju.image = "https://i.postimg.cc/xdKH4J64/huang-hou-min-zhu-zi-yi.png";
-                    else if (cleanText.includes("红衣") || cleanText.includes("红")) minju.image = "https://i.postimg.cc/XJbKjcZn/huang-hou-min-zhu-hong-yi.png";
-                    else if (cleanText.includes("黑白")) minju.image = "https://i.postimg.cc/D0fqsvPV/huang-hou-min-zhu-hei-bai.png";
-                    else if (cleanText.includes("黑金") || cleanText.includes("金")) minju.image = "https://i.postimg.cc/YSgfByCG/huang-hou-min-zhu-hei-jin.png";
-                }
-            }
-
             // ✨ 修复 1：强制褫夺封号判定
             if(gameState.harem) {
                 gameState.harem.forEach(h => {
