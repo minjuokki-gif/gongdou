@@ -630,7 +630,7 @@
             isPlayerTransparent: false, isEmpTransparent: false,
             // 👇 新增的孽缘系统数据
             lovers: [
-                { id: 'guoshi', name: '司星沉', title: '轮椅国师', type: '阴湿病娇', intro: '常年以轮椅代步，苍白羸弱。常驻观星台。他手握大夏星轨，看你的眼神像淬了毒的暗藤，妄图用天命将你生生世世囚禁。', affection: 0, suspicion: 0, isKnown: false, children: [], image: 'https://i.postimg.cc/mDS4pt4w/lun-yi-guo-shi.png' },
+                { id: 'guoshi', name: '司星沉', title: '观星国师', type: '谨慎圆滑', intro: '世代观星的司家子弟，年二十三。他自己并不信天象神佛，却被家里推进宫当了国师。见人说人话，见鬼说鬼话，处处谨慎只为活下去；可他到底年轻，也有七情六欲。', affection: 0, suspicion: 0, isKnown: false, children: [], image: 'https://i.postimg.cc/fRvMC9Wq/bai-yi-guo-shi.png' },
                 { id: 'jiangjun', name: '萧铎', title: '少年将军', type: '阳光修狗', intro: '每年六月和腊月回京述职。意气风发，笑容比烈日耀眼。在战场上是杀神，在你榻前却是只疯狂摇尾巴的直球大狗勾。', affection: 0, suspicion: 0, isKnown: false, children: [], image: 'https://i.postimg.cc/Y97kxQ5P/zhong-quan-jiang-jun.png' },
                 { id: 'huli', name: '晏洵', title: '粉尾狐妖', type: '天真纯欲', intro: '普陀山迷路的粉色九尾狐。生得一双湿漉漉的桃花眼，最喜欢黏着你叫姐姐，情事上却极具野兽的掠夺性。', affection: 0, suspicion: 0, isKnown: false, children: [], image: 'https://i.postimg.cc/SN1Sp29h/fen-jiu-wei-hu.png' }
             ]
@@ -1933,7 +1933,7 @@
                 { icon: '🩺', name: '请平安脉', desc: '1 行动点：太医为你请脉，调养体质；有孕时还会告诉你胎象。', action: 'doImperialPulse()' }
             ] },
             { match: '观星台', name: '观星台', icon: '✨', activities: [
-                { icon: '🔭', name: '观星问命', desc: '1 行动点：夜观星象，福源 +10、威望 +1；也许会遇到那位轮椅国师。', action: 'doStarGazing()' }
+                { icon: '🔭', name: '观星问命', desc: '1 行动点：夜观星象，福源 +10、威望 +1；也许会遇到那位年轻的国师。', action: 'doStarGazing()' }
             ] },
             { match: '普陀山', name: '普陀山', icon: '⛰️', activities: [
                 { icon: '🦊', name: '山间寻幽', desc: '1 行动点：山岚深处似乎藏着一抹粉色的影子……', action: 'doPutuoEncounter()' }
@@ -2046,7 +2046,7 @@
             addPrestige(gameState, 1);
             let msg = '🔭 夜观星象，你似有所悟：福源 +10，威望 +1。';
             const gs = (gameState.lovers || []).find(l => l.id === 'guoshi');
-            if (gs && !gs.isKnown) { gs.isKnown = true; msg += ' 轮椅上的国师司星沉淡淡看了你一眼……'; }
+            if (gs && !gs.isKnown) { gs.isKnown = true; msg += ' 观星台上的国师司星沉客客气气地向你行了一礼……'; }
             finishSceneActivity(msg);
         }
         function doPutuoEncounter() {
@@ -2228,7 +2228,7 @@
                 ],
                 '观星台': [
                     { icon: '🌌', title: '风起的星图', text: '观星台夜风很大，一页星图被吹到你脚边。纸角画着一颗不该出现在今晚星象里的红星，旁边批着两个字：“变数”。' },
-                    { icon: '🪑', title: '空了的轮椅', text: '观星台栏杆边停着那张熟悉的轮椅，毯子还带着余温，却不见国师的人影。栏杆上放着一盏凉透的茶。' }
+                    { icon: '📖', title: '夹着闲书的星册', text: '观星台上摊着一本星象册子，里头却夹着一册市井话本。栏杆上放着一盏凉透的茶，国师不知去了哪里。' }
                 ],
                 '普陀山': [
                     { icon: '🦊', title: '林间低语', text: '山间小径旁传来细细的呜咽，灌木一动，像有什么毛茸茸的东西躲了进去，只留下一小撮粉色的绒毛。' },
@@ -2443,11 +2443,32 @@
         /* ✨ 绝美立绘素材库 ✨ */
         // 👗 新衣柜：每个套系一个名字；多套的套系点进去再选哪一套。旧女主立绘全部移除。
         const WARDROBE_HASHES = {"1":"7ZSrtyKN","2":"t4FGvHBd","3":"Mp1J3899","4":"yYMzTNyX","5":"rw52ZLfH","6":"W10cYP59","7":"wjDY4dwS","8":"5t3d1SdN","9":"zfjZ5FZg","10":"q70V9ZYH","11":"s2cdy4dY","12":"fbKnZfnK","13":"k5c39v3T","14":"LsTKR3Kz","15":"QMbGsJGS","16":"VNRQ1WQD","17":"XJYMvB4Q","18":"vBZRmxb2","19":"9MQ3fwCn","20":"SQ50yK5T","21":"HnFF3S5Z","22":"4yYr6CK6","23":"D0StrVW5","24":"7hjjXB0h","25":"7PcvxLc7","26":"DfDV2zDr","27":"FFqt9KqG","28":"VsTyYNT7","29":"66Ss9QSb","30":"fLLFs4v4","31":"QttPDLqG","32":"fbMpHStM","33":"02JTrs1y","34":"DwktXM7q","35":"Pqd96vpk","36":"3w96zrmG","37":"0NZ3h5DD","38":"W4SKxpgQ","39":"Y99V7czJ","40":"rmPHFhhT","41":"Jn2F4TTh","42":"PxR7r66Z","43":"hj5YPCCr","44":"WzqHDMK0","45":"1XVjgpTc","46":"QCKyBpP0","47":"7hJWCgcW","48":"BtWw2j9w","49":"Cdy6bRTW","50":"Lhd0jJFM","51":"mhx67PWT","52":"90zjLRkq","53":"vTDd0gKv","54":"hvhq2zY9","55":"sx1RTQLY","56":"90zjLRkb","57":"Rhqzg6Ys","58":"L5hMxYWy","59":"hvwR64Fb","60":"2yJNMjpw","61":"7hcrdPvX","62":"WzKcCpR9","63":"2yJNMjpK","64":"PrpjZDZ0","65":"gkXWRhRQ","66":"m2zsM9Mm","67":"15nQ6F6C"};
-        const PLAYER_WARDROBE_GROUPS = [["椒房春晓",[1,2]],["凤仪万千",[3,11,12,20,30,59,60,61,62,63,65,66]],["明艳华章",[4,6,7,55]],["静水流深",[5,28,54]],["月下清辉",[8,34,35,36]],["芙蓉如面",[14,15]],["烟雨江南",[16,17]],["金玉满堂",[18,19]],["秋水长天",[21,32]],["花间旧梦",[22,23,24,25,26,27]],["素手拈花",[33,64]],["云鬓花颜",[37,67]],["红墙朱颜",[38,39]],["春山如笑",[40,41,42,43]],["锦绣风华",[44,45,46,47]],["玉阶生凉",[48,49,50]],["兰室幽香",[51,52,53]],["画堂春深",[56,57,58]],["冷月葬花",[9]],["小怜初嫁",[10]],["珠翠流光",[13]],["清歌入梦",[29]],["月上柳梢",[31]]];
+        const PLAYER_WARDROBE_GROUPS = [["椒房春晓",[1,2]],["凤仪万千",[3,11,12,20,30,59,60,61,62,63,65,66]],["明艳华章",[4,6,7,55]],["静水流深",[5,28,54]],["月下清辉",[8,34,35,36]],["芙蓉如面",[14,15]],["烟雨江南",[16,17]],["金玉满堂",[18,19]],["秋水长天",[21,32]],["花间旧梦",[22,23,24,25,26,27]],["素手拈花",[33,64]],["云鬓花颜",[37,67]],["红墙朱颜",[38,39]],["春山如笑",[40,41,42,43]],["锦绣风华",[44,45,46,47]],["玉阶生凉",[48,49,50]],["兰室幽香",[51,52,53]],["画堂春深",[56,57,58]],["冷月葬花",[9]],["小怜初嫁",[10]],["珠翠流光",[13]],["清歌入梦",[29]]];
         const playerWardrobe = PLAYER_WARDROBE_GROUPS.map((g, gi) => ({
             id: 'set' + (gi + 1), name: g[0],
             items: g[1].map(n => ({ num: n, name: `第${n}套`, url: `https://i.postimg.cc/${WARDROBE_HASHES[n]}/nu-zhu-(${n}).png` }))
         }));
+        playerWardrobe.push(
+            { id: 'new1', name: '霓裳初试', items: [
+                { num: 68, name: '第68套', url: 'https://i.postimg.cc/wxDcwqJv/nu-zhu1-(1).png' },
+                { num: 69, name: '第69套', url: 'https://i.postimg.cc/J7jcprJz/nu-zhu1-(2).png' },
+                { num: 70, name: '第70套', url: 'https://i.postimg.cc/L4jBx9fs/nu-zhu1-(3).png' },
+                { num: 71, name: '第71套', url: 'https://i.postimg.cc/kMWFTJ8C/nu-zhu1-(12).png' },
+                { num: 72, name: '第72套', url: 'https://i.postimg.cc/dQGm5sdw/nu-zhu1-(13).png' }
+            ] },
+            { id: 'new2', name: '瑶台月影', items: [
+                { num: 73, name: '第73套', url: 'https://i.postimg.cc/sf59TjS4/nu-zhu1-(8).png' },
+                { num: 74, name: '第74套', url: 'https://i.postimg.cc/L6Rk7cBP/nu-zhu1-(9).png' },
+                { num: 75, name: '第75套', url: 'https://i.postimg.cc/28mdJsF4/nu-zhu1-(10).png' },
+                { num: 76, name: '第76套', url: 'https://i.postimg.cc/tCydfKtd/nu-zhu1-(11).png' }
+            ] },
+            { id: 'new3', name: '琼花映水', items: [
+                { num: 77, name: '第77套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
+                { num: 78, name: '第78套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
+                { num: 79, name: '第79套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
+                { num: 80, name: '第80套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
+            ] }
+        );
 
         const empPresets = [
             { name: "白发妖孽", url: "https://i.postimg.cc/7L2Y9Hff/bai-fa-hu-nan.png" },
@@ -2458,10 +2479,15 @@
             { name: "黑衣玄魅", url: "https://i.postimg.cc/x8t08qFz/hei-yi-hei-fa.png" },
             { name: "金翎尊主", url: "https://i.postimg.cc/G2GPvr1t/li-hui-11071.png" },
             { name: "清冷孤帝", url: "https://i.postimg.cc/vTyrzjQ8/li-hui-11276.png" },
-            { name: "金銮新帝", url: "https://i.postimg.cc/RhJZNHGL/li-hui-5787.png" },
-            { name: "玄夜君王", url: "https://i.postimg.cc/w3KTJjGK/li-hui-6818.png" },
+                        { name: "玄夜君王", url: "https://i.postimg.cc/w3KTJjGK/li-hui-6818.png" },
             { name: "白衣清帝", url: "https://i.postimg.cc/4nCNtxFD/li-hui-7097.png" },
-            { name: "紫宸帝君", url: "https://i.postimg.cc/MXkKRpr4/li-hui-7098.png" }
+            { name: "紫宸帝君", url: "https://i.postimg.cc/MXkKRpr4/li-hui-7098.png" },
+            { name: "凤眸天子", url: "https://i.postimg.cc/j5tdK4gL/li-hui-7895.png" },
+            { name: "玉冠君王", url: "https://i.postimg.cc/B64QsBY6/li-hui-7898.png" },
+            { name: "墨发帝王", url: "https://i.postimg.cc/cH04ZB96/li-hui-8203.png" },
+            { name: "御宇之主", url: "https://i.postimg.cc/sXsDy46M/li-hui-8549.png" },
+            { name: "长明帝君", url: "https://i.postimg.cc/SsdQKY3m/li-hui-8572.png" },
+            { name: "承天新主", url: "https://i.postimg.cc/0Qn5NKFy/li-hui-8843.png" }
         ];
 
         const portraitPools = {
@@ -2471,15 +2497,15 @@
                         "https://i.postimg.cc/qvrHjTRG/image-9292.png",
                         "https://i.postimg.cc/rwT2QkmN/image-9715.png"
              ],
-            level3_4: [ 
+            level3_4: [ "https://i.postimg.cc/mk1344pm/image-8460.png", "https://i.postimg.cc/V6V92vgD/image-8896.png", 
                 "https://i.postimg.cc/MHnYP75D/shen-gong-qu-xy-insvaas9-1439.png",
                 "https://i.postimg.cc/vTN477pq/li-hui-10674.png",
                 "https://i.postimg.cc/Hnhr00fP/li-hui-10684.png",
                 "https://i.postimg.cc/Y0svNNJ8/li-hui-9912.png",
                 "https://i.postimg.cc/nVR9tZC8/li-hui-9915.png"
             ],
-            level5_6: [ "https://i.postimg.cc/MKh9LFhD/shen-gong-qu-xy-insvaas9-1445.png", "https://i.postimg.cc/8PqZY0qj/shen-gong-qu-xy-insvaas9-50.png", "https://i.postimg.cc/Hsf6Nhf4/shen-gong-qu-xy-insvaas9-893.png" ],
-            level7_8: [ 
+            level5_6: [ "https://i.postimg.cc/pr5QvvcQ/image-8903.png", "https://i.postimg.cc/BbP5337c/image-9091.png", "https://i.postimg.cc/MHf0ww3Y/li-hui-9019.png", "https://i.postimg.cc/MKh9LFhD/shen-gong-qu-xy-insvaas9-1445.png", "https://i.postimg.cc/8PqZY0qj/shen-gong-qu-xy-insvaas9-50.png", "https://i.postimg.cc/Hsf6Nhf4/shen-gong-qu-xy-insvaas9-893.png" ],
+            level7_8: [ "https://i.postimg.cc/90wP22gb/li-hui-9044.png", "https://i.postimg.cc/W3djsYGW/li-hui-8481.png", 
                 "https://i.postimg.cc/VN9ZnWZ5/shen-gong-qu-xy-insvaas9-1133.png", 
                 "https://i.postimg.cc/nLKSBGSG/shen-gong-qu-xy-insvaas9-2548.png", 
                 "https://i.postimg.cc/W4mYgwY4/shen-gong-qu-xy-insvaas9-414.png",
@@ -2562,6 +2588,22 @@
             { name: '黑白华服', url: 'https://i.postimg.cc/D0fqsvPV/huang-hou-min-zhu-hei-bai.png' },
             { name: '黑金锦袍', url: 'https://i.postimg.cc/YSgfByCG/huang-hou-min-zhu-hei-jin.png' }
         ];
+        const GUOSHI_OUTFITS = { white: 'https://i.postimg.cc/fRvMC9Wq/bai-yi-guo-shi.png', black: 'https://i.postimg.cc/VkFzgCsG/hei-yi-guo-shi.png' };
+        // 国师：同步新人设（旧存档也生效）；每旬默认白衣，有大事/心情不好时换黑衣，换后本旬不再换
+        function ensureGuoshi(wantBlack) {
+            const g = (gameState.lovers || []).find(l => l.id === 'guoshi');
+            if (!g) return null;
+            const d = defaultState.lovers.find(l => l.id === 'guoshi');
+            g.title = d.title; g.type = d.type; g.intro = d.intro;
+            const key = `${gameState.year}-${gameState.month}-${gameState.period}`;
+            if (gameState.guoshiOutfitKey !== key) {
+                gameState.guoshiOutfitKey = key;
+                gameState.guoshiBlack = (Number(g.suspicion) || 0) >= 60;
+            }
+            if (wantBlack) gameState.guoshiBlack = true;
+            g.image = gameState.guoshiBlack ? GUOSHI_OUTFITS.black : GUOSHI_OUTFITS.white;
+            return g;
+        }
         function ensureQueenOutfitForPeriod() {
             const queen = (gameState.harem || []).find(h => h && h.name === '朴敏珠');
             if (!queen) return null;
@@ -3977,7 +4019,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if(gameState.pregnancy >= 10) encounterHints += "【🚨临盆警告】玩家已怀胎十月，即将临盆！请务必在本次剧情中描写生产过程、让皇帝或父母亲自为孩子赐名，并在回复最末尾输出标签 [诞下: 性别·名字|玩家]！\n";
             gameState.harem.forEach(h => { if(h.pregnancy >= 10) encounterHints += `【🚨临盆警告】${h.name}已怀胎十月，即将临盆！请描写生产与赐名剧情，并输出标签 [诞下: 性别·名字|${h.name}]！\n`; });
             
-            if(gameState.currentLoc === "观星台") encounterHints += "【命运触发】玩家来到了观星台，请务必安排阴湿病娇国师【司星沉】出场并与玩家互动。\n";
+            if(gameState.currentLoc === "观星台") encounterHints += "【命运触发】玩家来到了观星台，请务必安排国师【司星沉】出场并与玩家互动。\n";
             if(gameState.currentLoc === "普陀山" && !huli.isKnown) encounterHints += "【命运触发】玩家来到了普陀山，请务必安排天真纯欲的粉尾狐妖【晏洵】迷路初遇玩家。\n";
             else if(huli.isKnown && ["京城街道","京城酒楼","布坊","珠宝店","香料铺","京城学堂"].includes(gameState.currentLoc)) encounterHints += "【命运触发】玩家在宫外，极大概率偶遇黏人的粉尾狐妖【晏洵】。\n";
             if((gameState.month === 6 || gameState.month === 12) && ["御花园白天1","御花园白天2","御书房","太医院","宫门"].includes(gameState.currentLoc)) encounterHints += "【命运触发】现在是回京述职的月份，玩家在宫内极大概率偶遇阳光修狗将军【萧铎】。\n";encounterHints += "【寻常偶遇】若未触发上述命运事件且在宫内走动，请务必从【后宫名单】中挑一位或多位妃嫔与玩家偶遇、宫斗或闲聊，绝对不要每次都遇到皇帝！\n";
@@ -3999,7 +4041,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。凡是传圣旨、宣旨、传口谕的差事，优先让宁公公来办；说话时用 [发言] 宁公公：…… 的格式。不要抢皇帝的戏。\n';
             if (gameState.enemyName) extraRules += `【宿敌】当年设局陷害玩家入冷宫的人是【${gameState.enemyName}】（${gameState.enemyReason || '你的仇人'}）。玩家记得这份仇，她如今仍在后宫。请自然写出你们之间的敌意与提防。\n`;
             if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
-            extraRules += "【红牌警告】国师【司星沉】双腿残疾，永远只能坐轮椅！严禁对他使用站立、走动、迈步等腿部动作描写！\n";
+            ensureGuoshi();
+            extraRules += `【国师司星沉】年二十三，双腿健全，行走如常（此前剧情里的轮椅、残疾、阴湿病娇设定一律作废）。他出身观星世家，自己并不信天象神佛，是被迫进宫做国师的。见人说人话、见鬼说鬼话，为了活命处处谨慎；私下也有七情六欲，会动心、会犹豫。他不偏执、不掌控、不囚禁任何人。\n`;
+            extraRules += `【国师衣着】他本旬穿${gameState.guoshiBlack ? '黑衣，垂眸低首' : '白衣'}。平时穿白衣；只有他心情很差或出了大事时，才单独输出一行 [国师黑衣] 换装，换后本旬不再换回。\n`;
             extraRules += `【核心设定】皇后朴敏珠是太后族亲，潜邸时便是福晋，但与皇帝毫无感情、相敬如宾。她性子温软、不参与宫斗、极度渴望宫墙外的自由。最重要的是，她是女同，唯独对玩家充满极致的温柔与爱意。她有四套常服：紫衣、红衣、黑白华服、黑金锦袍。本旬她的服饰固定为【${queenOutfit ? queenOutfit.name : '紫衣'}】，一旬之内不得更换（仅供你保持立绘/画面连贯，除非玩家主动问起，不要主动描写她今日穿什么颜色，更不要用括号单独标注颜色）。\n`;
             extraRules += "【红牌警告：严禁霸王硬上弓】无论NPC对玩家好感多高，严禁主动描写任何直接的性行为或强迫侍寝！必须发乎情止乎礼。只有在玩家主动勾引或同意后才可顺水推舟。\n";
             extraRules += "【红牌警告：情绪稳定与合理宫斗】皇上和高位妃嫔必须保持上位者的体面与情绪稳定！严禁动辄暴怒让人“滚”或滥用极刑(如拔舌、杖毙)。惩罚必须与错误匹配，保留妃嫔人权！\n";
@@ -4024,7 +4068,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
 【⚠️ 帝王性格与天宠（圣宠）判定法则】
 你输出 [天宠+X] 或 [天宠-X] 时必须严格遵守以下对应性格，绝不可凭空给分：
-1. 若为【刚正】：喜好规矩体统，极难涨分（+1）；厌恶轻浮算计，抓到越礼作恶必重罚（-15）。
+1. 若为【刚正】：喜好规矩体统，涨分偏慢（+1~+3）；厌恶轻浮算计，抓到越礼作恶必重罚（-15）。
 2. 若为【风流】：极度看脸与才艺，易被取悦（+3~+5）；但喜新厌旧。
 3. 若为【冷漠】：极度戒备寡言，日常几乎不涨分（+0或+1）；发现算计立刻打入冷宫（-50）。
 4. 若为【温柔】：雨露均沾，易得小恩小惠（+1~+2），不忍重罚，极难给专宠。
@@ -4254,7 +4298,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         const FAVOR_GUARD = {
             maxGain: 15,
             maxLoss: -50,
-            normalGainCap: { '刚正': 1, '风流': 5, '冷漠': 1, '温柔': 2, '天真': 8, '傲娇': 4, '腹黑': 3 },
+            normalGainCap: { '刚正': 3, '风流': 5, '冷漠': 3, '温柔': 4, '天真': 8, '傲娇': 4, '腹黑': 4 },
             lossCap: { '刚正': -15, '冷漠': -50, '天真': -5, '腹黑': -30 },
             bigGainEvidence: /(有喜|喜脉|有孕|怀孕|身孕|身怀|怀上|怀了|怀有|龙胎|龙种|龙裔|龙嗣|皇嗣|皇子|公主|诞下|诞育|临盆|接生|稳婆|救驾|护驾|救皇|挡刀|舍身|救命)/,
             severeEvidence: /(投毒|下毒|毒害|毒杀|下药|巫蛊|厌胜|扎小人|诅咒|秽乱|私通|通奸|偷情|苟合|偷汉|出墙|滑胎|堕胎|落胎|害死|戕害|残害|谋害|谋反|逼宫|刺杀|行刺|欺君|背叛|算计|设局|陷害|诬陷|假孕|换子|狸猫换太子|混淆血脉|绝嗣|绝育|红花|麝香|鹤顶红|砒霜|毒酒|白绫)/
@@ -4291,6 +4335,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 .replace(/\[威望\s*[+-]\s*\d+(?:\.\d+)?\]/g, '')
                 .replace(/\[侍寝\s*[：:][^\]]*\]/g, '')
                 .replace(/\[宫女晋封[^\]]*\]/g, '')
+                .replace(/\[国师黑衣\]/g, '')
 .replace(/\[标签[^\]]*\]/g, '')
                 .replace(/\[赏赐[^\]]*\]/g, '')
                 .replace(/\[封号\s*[：:][^\]]*\]/g, '')
@@ -4299,6 +4344,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
         function parseAndDisplayAI(text) {
             let cleanText = text;
+            if (cleanText.includes('[国师黑衣]')) ensureGuoshi(true); else ensureGuoshi();
             for (const m of cleanText.matchAll(/\[宫女晋封\s*[：:]\s*([^\]]+)\]/g)) promoteMaid(m[1].trim());
             
             // ✨ 修复 1：强制褫夺封号判定
@@ -5456,6 +5502,7 @@ ${historyText}
         let currentLoverIdx = 0;
 
         function showLoversList() {
+        ensureGuoshi();
             if(!gameState.lovers) gameState.lovers = JSON.parse(JSON.stringify(defaultState.lovers));
             const container = document.getElementById('lovers-list-container'); container.innerHTML = '';
             gameState.lovers.forEach((l, idx) => {
