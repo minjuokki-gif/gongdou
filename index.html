@@ -345,6 +345,8 @@
             <button class="next-month-btn" style="background:#4682b4;" onclick="backToPalaceMap()">‹ 验看腰牌，返回宫门</button>
         </div>
 
+        <button id="visit-gift-btn" class="bedroom-fab" onclick="openVisitGift()" style="display:none;">🎁 送礼</button>
+
         <div class="game-dialogue-box" id="dialogue-container" onclick="showNextDialogue()">
             <div class="speaker-name" id="speaker-name">系统</div>
             <div class="dialogue-content" id="dialogue-text">殿选正式开始。</div>
@@ -535,7 +537,7 @@
     <div class="modal-overlay" id="visit-list-modal" style="z-index: 6300;" onclick="if(event.target==this) this.classList.remove('active')">
         <div class="modal-content" style="border-color:#a855f7; background:linear-gradient(180deg,#faf5ff,#f3e8ff); max-width:520px;">
             <h3 id="visit-list-title" style="text-align:center; color:#6d28d9; margin-top:0;">💐 拜访妃嫔</h3>
-            <p id="visit-list-sub" style="font-size:12px; color:#7c6a99; text-align:center; margin-top:0;">选一位小主前去拜访，进了她的门再说话、送礼。</p>
+            <p id="visit-list-sub" style="font-size:12px; color:#7c6a99; text-align:center; margin-top:0;">选一位小主前去拜访，直接打字就能和她说话。</p>
             <div id="visit-list-container" style="max-height:55vh; overflow-y:auto; padding-right:4px;"></div>
             <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="document.getElementById('visit-list-modal').classList.remove('active')">先不去了</button>
         </div>
@@ -545,7 +547,7 @@
         <div class="modal-content" style="border-color:#a855f7; background:#faf5ff; max-width:520px;">
             <h3 style="text-align:center; color:#6d28d9; margin-top:0;">💬 当面相处</h3>
             <div id="visit-panel-content" style="max-height:60vh; overflow-y:auto; padding-right:4px;"></div>
-            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="backToVisitList()">返回拜访名册</button>
+            <button class="close-btn" style="margin-top:12px; background:#7c3aed;" onclick="document.getElementById('visit-modal').classList.remove('active')">关闭</button>
         </div>
     </div>
 
@@ -1138,6 +1140,8 @@
 
         function updateBedroomPanelButton() {
             const btn = document.getElementById('bedroom-panel-btn');
+            const gbtn = document.getElementById('visit-gift-btn');
+            if (gbtn) gbtn.style.display = getVisitTarget() ? 'block' : 'none';
             // 按钮在 gameplay-screen 内部，屏幕本身 display:none 时自然不会露出，不必再判 active
             const show = isInOwnBedroom();
             if (btn) {
@@ -1293,17 +1297,22 @@
         let visitListColdMode = false;
 
         function openVisitCurrentNpc() {
-            openVisitPanel(currentEditNpcIndex);
+            const h = (gameState.harem || [])[currentEditNpcIndex];
+            if (!h) return;
+            visitListColdMode = isNpcInColdPalace(h);
+            visitConcubineFromList(currentEditNpcIndex);
         }
 
         // 点地图上的“拜访妃嫔”直接列出可拜访的人，不再先问 AI“你想去见谁”
         function showVisitList() {
+        gameState.visiting = null;
+        updateBedroomPanelButton();
             const box = document.getElementById('visit-list-container');
             if (!box) return;
             const titleEl = document.getElementById('visit-list-title');
             if (titleEl) titleEl.innerText = visitListColdMode ? '🕯️ 冷宫探视' : '💐 拜访妃嫔';
             const subEl = document.getElementById('visit-list-sub');
-            if (subEl) subEl.innerText = visitListColdMode ? '冷宫门口，守门的嬷嬷不耐烦地开了门。你要进去找谁？' : '选一位小主前去拜访，进了她的门再说话、送礼。';
+            if (subEl) subEl.innerText = visitListColdMode ? '冷宫门口，守门的嬷嬷不耐烦地开了门。你要进去找谁？' : '选一位小主前去拜访，直接打字就能和她说话。';
             const entries = (gameState.harem || []).map((h, idx) => ({ h: h, idx: idx })).filter(x => x.h && !x.h.isDead && (visitListColdMode ? isNpcInColdPalace(x.h) : !isNpcInColdPalace(x.h)));
             let html = '';
             if (entries.length === 0) html = `<div style="text-align:center;color:#8b7aa8;padding:20px;">${visitListColdMode ? '冷宫现在空着，没有可探视的人。' : '后宫暂时没有可拜访的妃嫔。'}</div>`;
@@ -1376,6 +1385,37 @@
             return `${palace} · ${isPalaceMain(h) ? '主位' : '侧居'}`;
         }
 
+        function getVisitTarget() {
+            const v = gameState.visiting;
+            if (!v || v.loc !== gameState.currentLoc) return null;
+            return (gameState.harem || []).find(h => h.name === v.name && !h.isDead) || null;
+        }
+        function showVisitPortrait(h) {
+            if (!h.image) return;
+            const show = h.isTransparent ? 'npc-trans-ingame' : 'npc-framed-ingame';
+            const hide = h.isTransparent ? 'npc-framed-ingame' : 'npc-trans-ingame';
+            const img = document.getElementById(show);
+            img.src = h.image;
+            img.style.display = 'block';
+            document.getElementById(hide).style.display = 'none';
+        }
+        function openVisitGift() {
+            const h = getVisitTarget();
+            if (h) openVisitPanel(gameState.harem.indexOf(h));
+        }
+        function giveStoredItemToNpc(i) {
+            const h = (gameState.harem || [])[currentVisitNpcIndex];
+            const it = (gameState.customItems || [])[i];
+            if (!h || !it || it.count <= 0) return;
+            if ((Number(h.affection) || 0) >= 100) { showToast(`${h.name}对你的好感已满。`); return; }
+            if (!spendBedroomAp(1)) return;
+            it.count -= 1;
+            if (it.count <= 0) gameState.customItems.splice(i, 1);
+            h.affection = Math.min(100, (Number(h.affection) || 0) + 3);
+            showToast(`🎁 把【${it.name}】送给${h.name}：好感 +3（当前 ${h.affection}）`);
+            renderVisitPanel();
+            autoSave();
+        }
         function visitConcubineFromList(idx) {
             const h = (gameState.harem || [])[idx];
             if (!h) return;
@@ -1386,7 +1426,16 @@
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[palace]}')`;
             gameState.currentLoc = palace;
             updateBedroomPanelButton();
-            openVisitPanel(idx);
+            gameState.visiting = { name: h.name, loc: palace };
+            document.getElementById('harem-modal').classList.remove('active');
+            currentVisitNpcIndex = idx;
+            clearNpcAvatar();
+            document.getElementById('concubine-detail-modal').classList.remove('active');
+            document.getElementById('map-overlay').classList.remove('active');
+            displayDialogue('旁白', `你来到${palace}，${h.name}就在眼前。直接在下方打字，和她说话吧。`);
+            showVisitPortrait(h);
+            updateBedroomPanelButton();
+            autoSave();
         }
 
         function backToVisitList() {
@@ -1428,15 +1477,9 @@
                 <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>好感：<b>${Number(h.affection) || 0}</b></span><span>圣宠：<b>${h.favor}</b></span><span>性格：<b>${h.personality || '未知'}</b></span></div>
                 <div style="margin-top:4px;">本旬行动点：<b>${gameState.ap}/${BEDROOM_AP_MAX}</b>　银两：<b>${Number(gameState.money) || 0}</b></div>
             </div>
-            <div class="bed-section-title">💬 当面寒暄</div>
-            <div style="font-size:12px;color:#7e6a94;margin-bottom:6px;">写点和她说的话，交给 AI 按她的性格、当前好感和上下文来判好感是加还是减；不看你自己的属性门槛。</div>
-            <textarea id="visit-chat-input" class="wb-textarea" style="height:64px;border-color:#c4b5fd;margin-bottom:6px;" placeholder="对${h.name}说点什么… 例：夸她今日气色好／冷嘲热讽她几句"></textarea>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                <button class="bed-btn" onclick="sendVisitChat()" ${gameState.ap <= 0 ? 'disabled' : ''}>💬 开口寒暄（消耗 1 行动点，AI 判定）</button>
-                <span style="font-size:12px;color:#7e6a94;align-self:center;">好感由剧情对话决定，可能与任何数值无关。</span>
-            </div>
             <div class="bed-section-title">🎁 送礼 <span style="font-weight:normal;color:#8b7aa8;">（消耗 1 行动点 + 1 件礼物）</span></div>`;
-            if (ownedGifts.length === 0) {
+            const stored = gameState.customItems || [];
+            if (ownedGifts.length === 0 && stored.length === 0) {
                 html += `<div style="font-size:13px;color:#8b7aa8;padding:4px 0;">背包里没有礼物。回寝居面板的「内务府采买」可以买绒花簪、香囊、画轴、珍珠。</div>`;
             } else {
                 html += '<div class="bed-grid">';
@@ -1447,24 +1490,14 @@
                 });
                 html += '</div>';
             }
-            html += `<div style="margin-top:12px;font-size:12px;color:#8b7aa8;">挑拨、收买、造谣、下毒这些不放在面对面的面板里，以后单独做暗线。</div>`;
+            if (stored.length) {
+                html += '<div class="bed-section-title">📦 库房珍藏</div><div class="bed-grid">';
+                stored.forEach((it, i) => {
+                    html += `<div class="bed-card"><div class="bed-name">🎁 ${escapeHTML(it.name)} ×${it.count}</div><div class="bed-desc">${escapeHTML(it.desc || '')}</div><button class="bed-btn" onclick="giveStoredItemToNpc(${i})">赠送</button></div>`;
+                });
+                html += '</div>';
+            }
             box.innerHTML = html;
-        }
-
-        async function sendVisitChat() {
-            const h = (gameState.harem || [])[currentVisitNpcIndex];
-            if (!h) return;
-            if (h.isDead) { showToast('斯人已逝，无法相处……'); return; }
-            const inputEl = document.getElementById('visit-chat-input');
-            const words = (inputEl && inputEl.value ? inputEl.value : '').trim();
-            if (!words) { showToast('先写点和她说的话吧。'); return; }
-            const apiData = JSON.parse(localStorage.getItem('palace_api_settings') || '{}');
-            if (!apiData.url || !apiData.key) { showToast('请先在左上角菜单配置 API，才能让 AI 判定这次寒暄。'); return; }
-            if (!spendBedroomAp(1)) return;
-            document.getElementById('visit-modal').classList.remove('active');
-            gameState.history.push({ role: "user", content: `系统提示：玩家当面与【${(h.title || '') + h.rank + ' ' + h.name}】寒暄，玩家对她说：“${words}”。请结合她的性格与当前好感自然回应；并根据她听完这句话的真实反应，在回复末尾输出 [更新: ${h.name}|好感变动|0|]（可正可负，一般±1~±10，不能凭空给大数）。` });
-            showToast(`💬 你与${h.name}寒暄起来……`);
-            await requestAI(false);
         }
 
         function giveGiftToNpc(id) {
@@ -2448,19 +2481,27 @@
             id: 'set' + (gi + 1), name: g[0],
             items: g[1].map(n => ({ num: n, name: `第${n}套`, url: `https://i.postimg.cc/${WARDROBE_HASHES[n]}/nu-zhu-(${n}).png` }))
         }));
+        playerWardrobe.find(g => g.name === '锦绣风华').items.push(
+            { num: 68, name: '第68套', url: 'https://i.postimg.cc/v8N41zy2/nu-zhu-(68).png' },
+            { num: 69, name: '第69套', url: 'https://i.postimg.cc/7PW5CV4S/nu-zhu-(69).png' },
+            { num: 70, name: '第70套', url: 'https://i.postimg.cc/y6bDJPKm/nu-zhu-(70).png' },
+            { num: 71, name: '第71套', url: 'https://i.postimg.cc/ZYMW9cmF/nu-zhu-(71).png' },
+            { num: 72, name: '第72套', url: 'https://i.postimg.cc/MZFncDwV/nu-zhu-(72).png' },
+            { num: 73, name: '第73套', url: 'https://i.postimg.cc/Y2sv437X/nu-zhu-(73).png' }
+        );
         playerWardrobe.push(
             { id: 'new1', name: '霓裳初试', items: [
-                { num: 68, name: '第68套', url: 'https://i.postimg.cc/wxDcwqJv/nu-zhu1-(1).png' },
-                { num: 69, name: '第69套', url: 'https://i.postimg.cc/J7jcprJz/nu-zhu1-(2).png' },
-                { num: 70, name: '第70套', url: 'https://i.postimg.cc/L4jBx9fs/nu-zhu1-(3).png' },
-                { num: 71, name: '第71套', url: 'https://i.postimg.cc/kMWFTJ8C/nu-zhu1-(12).png' },
-                { num: 72, name: '第72套', url: 'https://i.postimg.cc/dQGm5sdw/nu-zhu1-(13).png' }
+                { num: 74, name: '第74套', url: 'https://i.postimg.cc/wxDcwqJv/nu-zhu1-(1).png' },
+                { num: 75, name: '第75套', url: 'https://i.postimg.cc/J7jcprJz/nu-zhu1-(2).png' },
+                { num: 76, name: '第76套', url: 'https://i.postimg.cc/L4jBx9fs/nu-zhu1-(3).png' },
+                { num: 77, name: '第77套', url: 'https://i.postimg.cc/kMWFTJ8C/nu-zhu1-(12).png' },
+                { num: 78, name: '第78套', url: 'https://i.postimg.cc/dQGm5sdw/nu-zhu1-(13).png' }
             ] },
             { id: 'new3', name: '琼花映水', items: [
-                { num: 73, name: '第73套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
-                { num: 74, name: '第74套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
-                { num: 75, name: '第75套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
-                { num: 76, name: '第76套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
+                { num: 79, name: '第79套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
+                { num: 80, name: '第80套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
+                { num: 81, name: '第81套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
+                { num: 82, name: '第82套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
             ] }
         );
 
@@ -3295,6 +3336,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
             document.getElementById('map-overlay').classList.remove('active');
             document.getElementById('out-map-overlay').classList.remove('active'); 
+            gameState.visiting = null;
             document.getElementById('loc-display').innerText = `当前位置：${locName}`;
             document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[locName]}')`;
             gameState.currentLoc = locName;
@@ -4035,6 +4077,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。凡是传圣旨、宣旨、传口谕的差事，优先让宁公公来办；说话时用 [发言] 宁公公：…… 的格式。不要抢皇帝的戏。\n';
             if (gameState.enemyName) extraRules += `【宿敌】当年设局陷害玩家入冷宫的人是【${gameState.enemyName}】（${gameState.enemyReason || '你的仇人'}）。玩家记得这份仇，她如今仍在后宫。请自然写出你们之间的敌意与提防。\n`;
             if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
+            const vt = getVisitTarget();
+            if (vt) extraRules += `【当前拜访】玩家正在${gameState.currentLoc}当面拜访【${(vt.title || '') + vt.rank + ' ' + vt.name}】（性格：${vt.personality || '未知'}，对玩家好感：${Number(vt.affection) || 0}）。玩家的话默认是对她说的，请让她按性格自然回应；若这句话让她好感有变化，在末尾输出 [更新: ${vt.name}|好感变动|0|]（一般±1~±5）。\n`;
             ensureGuoshi();
             extraRules += `【国师司星沉】年二十三，双腿健全，行走如常（此前剧情里的轮椅、残疾、阴湿病娇设定一律作废）。他出身观星世家，自己并不信天象神佛，是被迫进宫做国师的。见人说人话、见鬼说鬼话，为了活命处处谨慎；私下也有七情六欲，会动心、会犹豫。他不偏执、不掌控、不囚禁任何人。\n`;
             extraRules += `【国师衣着】他本旬穿${gameState.guoshiBlack ? '黑衣，垂眸低首' : '白衣'}。平时穿白衣；只有他心情很差或出了大事时，才单独输出一行 [国师黑衣] 换装，换后本旬不再换回。\n`;
