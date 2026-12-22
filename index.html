@@ -301,15 +301,11 @@
                 <button class="map-btn" onclick="enterLocation('掖庭')">掖庭</button>
                 <button class="map-btn" onclick="startVisit()">拜访妃嫔</button>
                 <button class="map-btn" onclick="enterLocation('女主卧室')">回自己寝宫</button>
-                <button class="map-btn" onclick="enterLocation('金銮殿')" style="background:#fff7cc; border-color:#d4a017; color:#8a5a00;">金銮殿 · 早朝</button>
+                <button class="map-btn" onclick="enterLocation('金銮殿外')" style="background:#fff7cc; border-color:#d4a017; color:#8a5a00;">金銮殿外 · 散朝处</button>
                 <button class="map-btn" onclick="enterLocation('勤政殿')">勤政殿</button>
                 <button class="map-btn" onclick="enterLocation('上书房')">上书房</button>
                 <button class="map-btn" onclick="enterLocation('教坊司')">教坊司</button>
-                <button class="map-btn" onclick="enterLocation('祈福殿')">祈福殿</button>
-                <button class="map-btn" onclick="enterLocation('瑞雪坛')">瑞雪坛</button>
-                <button class="map-btn" onclick="enterLocation('太液池')">太液池</button>
-                <button class="map-btn" onclick="enterLocation('沁芳亭')">沁芳亭</button>
-                <button class="map-btn" onclick="enterLocation('承恩殿')">承恩殿</button>
+                <button class="map-btn" onclick="enterLocation('奉天楼')">奉天楼</button>
                 <button class="map-btn" onclick="enterLocation('储秀宫')">储秀宫</button>
                 <button class="map-btn" onclick="showOutMap()" style="background:#ffd700; color:#b8860b; font-weight:bold;">令牌出宫</button>
             </div>
@@ -601,7 +597,7 @@
         const STAT_POINT = 100;
         
         const defaultState = {
-            playerAvatar: '', empAvatar: '', playerName: '', empName: '', empAge: 20, empPersonality: '风流',
+            playerAvatar: '', empAvatar: '', playerName: '', title: '', empName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
             ap: 5, apMaxVersion: 2, inventory: {}, customItems: [], actionLog: [], statScale: 1000,
             pregnancy: 0, children: [], 
@@ -672,9 +668,11 @@
 
         function updatePrestigeDisplay() {
             const rankEl = document.getElementById('player-rank-val');
-            if (rankEl) rankEl.innerText = gameState.rank;
+            if (rankEl) rankEl.innerText = formatPlayerRankName();
             updateApDisplay();
         }
+
+        function formatPlayerRankName() { return `${gameState.title || ''}${gameState.rank || ''}`; }
 
         function updateApDisplay() {
             const el = document.getElementById('game-ap');
@@ -839,7 +837,7 @@
                 target.rank = nRank;
                 syncPrestigeToRankBaseline(target);
             }
-            if (["官女子", "答应", "庶人", "冷宫", "废妃"].includes(nRank)) target.title = "";
+            // 封号与位份分开：贵人以下（官女子/答应）也可以有封号，降位不再自动清掉，只有褫夺封号剧情才由封号标签解除
             if (typeof logToChronicle === 'function') logToChronicle(`【后宫旨意】传皇上口谕，${target.name} 位阶变动为 ${nRank}。`);
             return true;
         }
@@ -1589,6 +1587,8 @@
                 { icon: '🎯', name: '投壶', desc: '1 行动点投一矢；歌舞/福源越高越准，投中得威望与赏钱。', action: 'openTouhuGame()' },
                 { icon: '🦋', name: '赏花扑蝶', desc: '1 行动点散心：随机得容貌/魅力/银两的小奖励。', action: 'doGardenStroll()' }
             ] },
+            { match: '太液池', name: '太液池', icon: '🌊', activities: [] },
+            { match: '沁芳亭', name: '沁芳亭', icon: '🏛️', activities: [] },
             { match: '灯会', name: '灯会', icon: '🏮', activities: [
                 { icon: '🏮', name: '猜灯谜', desc: '1 行动点猜一题；猜中得赏银 20 两与威望 +1。', action: 'openRiddleGame()' },
                 { icon: '🎐', name: '放灯许愿', desc: '1 行动点：花灯照水，福源 +10。', action: 'doLanternWish()' }
@@ -1640,6 +1640,12 @@
             let html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#ede9fe;border-radius:10px;margin-bottom:10px;font-weight:bold;color:#5b21b6;"><span>本旬行动点：${apDots} ${gameState.ap}/${BEDROOM_AP_MAX}</span><span>银两：${Number(gameState.money) || 0}</span></div>
               <div style="font-size:13px;color:#5b21b6;margin-bottom:8px;">${group.icon} ${group.name} · 可参加的日常活动</div>`;
             if (lastSceneResult) html += `<div style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;">${lastSceneResult}</div>`;
+            const locTextNow = (document.getElementById('loc-display') && document.getElementById('loc-display').innerText) || '';
+            if (locTextNow.includes('御花园') || locTextNow.includes('太液池') || locTextNow.includes('沁芳亭')) {
+                const curSpot = locTextNow.includes('太液池') ? '太液池' : (locTextNow.includes('沁芳亭') ? '沁芳亭' : '御花园白天1');
+                const spotBtn = (key, label) => `<button class="map-btn" style="padding:5px 8px;font-size:12px;margin:2px;${key === curSpot ? 'background:#7c3aed;color:white;' : ''}" onclick="moveToGardenSpot('${key}')">${label}</button>`;
+                html += `<div style="margin-bottom:8px;padding:6px 8px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;font-size:12px;color:#166534;">🏞️ <b>御花园内移动</b>（不耗行动点）：${spotBtn('御花园白天1', '🌿 御花园')}${spotBtn('太液池', '🌊 太液池')}${spotBtn('沁芳亭', '🏛️ 沁芳亭')}</div>`;
+            }
             html += '<div class="bed-grid">';
             group.activities.forEach(a => {
                 html += `<div class="bed-card"><div class="bed-name">${a.icon} ${a.name}</div><div class="bed-desc">${a.desc}</div><button class="bed-btn" style="margin-top:6px;" onclick="${a.action}" ${gameState.ap <= 0 ? 'disabled' : ''}>参加（1 行动点）</button></div>`;
@@ -1649,6 +1655,18 @@
             html += `<div class="bed-card" style="grid-column:1/-1; background:linear-gradient(135deg,#fff7ed,#ffedd5); border-color:#fdba74;"><div class="bed-name">👂 四处走走 · 随机事件</div><div class="bed-desc">1 行动点：在${group.name}里随意走走，可能撞见宫人私语、飞笺旧物，或别人的旧怨爆发。遇到后可点「接着聊」，让 AI 把故事续下去。</div><button class="bed-btn" style="margin-top:6px; background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="triggerLocationEvent()" ${gameState.ap <= 0 ? 'disabled' : ''}>四处走走（1 行动点）</button></div>`;
             html += '</div>';
             box.innerHTML = html;
+        }
+        function moveToGardenSpot(spot) {
+            const allowed = { '御花园白天1': '御花园', '太液池': '太液池', '沁芳亭': '沁芳亭' };
+            if (!allowed[spot]) return;
+            const locTextNow = (document.getElementById('loc-display') && document.getElementById('loc-display').innerText) || '';
+            if (!(locTextNow.includes('御花园') || locTextNow.includes('太液池') || locTextNow.includes('沁芳亭'))) { showToast('要先到御花园，才能在园内移步。'); return; }
+            gameState.currentLoc = spot;
+            document.getElementById('loc-display').innerText = `当前位置：${allowed[spot]}`;
+            document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[spot]}')`;
+            updateBedroomPanelButton();
+            if (document.getElementById('scene-modal').classList.contains('active')) renderSceneActivities();
+            autoSave();
         }
         function finishSceneActivity(msg) {
             lastSceneResult = msg;
@@ -2034,6 +2052,9 @@
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
                     if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
+                    if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
+                    if (gameState.currentLoc === '祈福殿') gameState.currentLoc = '奉天楼';
+                    if (gameState.currentLoc === '金銮殿') gameState.currentLoc = '金銮殿外';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
@@ -2219,7 +2240,7 @@
             "御花园白天2": "https://i.postimg.cc/JzHP1sYc/庭院.jpg", "御书房": "https://i.postimg.cc/XYBQVr1X/御书房.jpg",
             "御膳房": "https://i.postimg.cc/Z5vVTWs9/御膳房.jpg", "浴池": "https://i.postimg.cc/zGH0Jy2y/浴池.jpg", "皇后内殿3": "https://i.postimg.cc/NfMdzJ1Z/皇后内殿3.jpg",
             "宫宴": "https://i.postimg.cc/m2YvnnK0/yan-hui-ge-wu-sheng-ping-de-de-fang.png",
-            "观星台": "https://i.postimg.cc/Xv3qhLjW/观星阁.jpg",
+            "观星台": "https://i.postimg.cc/2jZRQyG5/ying-gai-shi-zhao-qin-tian-jian-de-de-fang.png",
             "京城街道": "https://i.postimg.cc/2yT7by2c/侧面街道商铺.jpg",
             "京城酒楼": "https://i.postimg.cc/sxK4QxTy/gu-dai-jiu-lou.jpg",
             "布坊": "https://i.postimg.cc/ZnJL5pxt/bu-fang.jpg",
@@ -2235,12 +2256,11 @@
             "掖庭": "https://i.postimg.cc/wTXxyjbK/ye-ting.png",
             "教坊司": "https://i.postimg.cc/NfvhptC6/xiang-xue-wu-dao-de-de-fang-ke-yi-bao-ming-yan-hui-jie-mu.png",
             "上书房": "https://i.postimg.cc/X76MQW1V/tai-zi-xue-xi-de-de-fang.png",
-            "祈福殿": "https://i.postimg.cc/RVxrXmpL/ping-shi-qi-fu-xu-yuan-de-de-fang.png",
+            "奉天楼": "https://i.postimg.cc/RVxrXmpL/ping-shi-qi-fu-xu-yuan-de-de-fang.png",
             "瑞雪坛": "https://i.postimg.cc/65xsYKbB/nian-mo-qi-fu-de-de-fang-you-xue.png",
             "太液池": "https://i.postimg.cc/hPRFpnZg/ying-gai-shi-yu-hua-yuan-de-hu.png",
-            "承恩殿": "https://i.postimg.cc/2jZRQyG5/ying-gai-shi-zhao-qin-tian-jian-de-de-fang.png",
             "沁芳亭": "https://i.postimg.cc/bNx7554H/yu-hua-yuan-de-ting-zi.png",
-            "金銮殿": "https://i.postimg.cc/65rkPPFn/zao-chao-jie-shu-neng-yu-dao-huang-shang-he-guan-yuan-de-de-fang.png",
+            "金銮殿外": "https://i.postimg.cc/65rkPPFn/zao-chao-jie-shu-neng-yu-dao-huang-shang-he-guan-yuan-de-de-fang.png",
             "清芷轩": "https://i.postimg.cc/FFL5yzpF/pin-fei-zhu-chu-hen-pu-shi.png",
             "桃夭宫": "https://i.postimg.cc/dVJbcBKf/fen-se-de-zhu-chu.png",
             "紫宸宫": "https://i.postimg.cc/CLG322Wp/zi-zong-chen-wen-de-pin-fei-zhu-chu.png",
@@ -2327,6 +2347,7 @@
                 <div class="edit-section-title">👑 身份</div>
                 <div class="edit-grid">
                   <div class="edit-field"><label>姓名</label><input id="ep-name" type="text" value="${escapeHTML(gameState.playerName || '')}"></div>
+                  <div class="edit-field"><label>封号</label><input id="ep-title" type="text" value="${escapeHTML(gameState.title || '')}" placeholder="可留空，如：熹"></div>
                   <div class="edit-field"><label>位份</label><select id="ep-rank">${rankOptions}</select></div>
                   <div class="edit-field"><label>威望（整数）</label><input id="ep-prestige" type="number" min="0" max="9999" step="1" value="${pv}"></div>
                   <div class="edit-field"><label>已侍寝次数</label><input id="ep-shiqin" type="number" min="0" step="1" value="${Number(gameState.shiqin) || 0}"></div>
@@ -2362,6 +2383,7 @@
                 gameState.playerName = newName;
                 if (Array.isArray(gameState.royalChildren)) gameState.royalChildren.forEach(ch => { if (ch.mother === oldName) ch.mother = newName; });
             }
+            gameState.title = gv('ep-title');
             const rankRaw = gv('ep-rank');
             const newRank = normalizeRankName(rankRaw) || oldRank;
             const typedPrestige = parseInt(gv('ep-prestige'));
@@ -2683,7 +2705,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empAge = parseInt(document.getElementById('emp-age-val').innerText);
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
-                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
+                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.title = ''; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
                 gameState.history = []; gameState.children = []; gameState.customItems = []; gameState.actionLog = [];
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
@@ -3462,7 +3484,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
 
             return `你是《水云间》文字游戏引擎，必须严格遵守响应规则！
-玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${gameState.rank}，威望：${formatPrestige(gameState.prestige)}，已侍寝：${gameState.shiqin || 0}次，孕期：${pregText}。
+玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${formatPlayerRankName()}，威望：${formatPrestige(gameState.prestige)}，已侍寝：${gameState.shiqin || 0}次，孕期：${pregText}。
 属性：${statsText}。
 皇帝：${gameState.empName}，年龄：${gameState.empAge}岁，性格：【${empP}】（⚠️极其重要：皇帝所有台词、动作必须100%贴合该性格！刚正绝不偏私，风流极易撩拨，冷漠字字如冰，天真喜怒无常，温柔如沐春风，傲娇口是心非，腹黑笑里藏刀。严禁全部写成千篇一律的温和霸道总裁！）。
 ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}${recentActionsText}
@@ -3516,6 +3538,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 11. 侍寝记录：只要剧情里皇帝确实留宿/召幸了玩家或某位妃嫔（即使没有翻牌子，只是临时带到寝宫、浴池或留宿过夜），必须在回复末尾输出 [侍寝: 玩家] 或 [侍寝: 姓名]。只是探望、闲谈、用膳、同坐不算，不要乱写。系统会记“侍寝次数 +1、威望 +4”；同一旬同一人只记一次，翻牌子已经自动记过的也会去重。
 12. 妃嫔标签：[标签: 姓名|标签名|参数]。当剧情中你对某位妃嫔下旨/施罚时，必须用标签写明状态：禁足（参数写 1、3 或 6，代表月数，例：[标签: 华妃|禁足|3]）；疑罪未名、失心成疯、身受杖责、珠胎难结（不用参数）。解除标签：[标签: 姓名|解除|标签名]（例：[标签: 华妃|解除|禁足]）。禁足/疑罪未名/失心成疯的妃嫔不会被翻牌子侍寝；标签会显示在档案和花名册。正文写了“禁足”就必须加标签，不要漏。
 13. 赏赐入库：当皇帝、太后、妃嫔等赏给玩家一件具体物品（不论贵重或稀奇古怪）时，在回复末尾输出 [赏赐: 物品名|数量|说明]。例如 [赏赐: 西域琉璃小马|1|高昌进贡的稀罕玩意儿]、[赏赐: 桂花糕|2|御膳房新做的]。已有名字的物品会进普通库存；其他名字会作为自定义御赐物存进库房。不要用赏赐标签代替属性/银两标签。
+14. 封号：[封号: 姓名|封号] 用于赐号、改号或撤号（姓名可写“玩家”或妃嫔本名；封号留空表示撤去）。例如 [封号: 玩家|熹]、[封号: 华妃|惠]。封号与位份无关，官女子、答应、常在等低位妃嫔也可以有封号；正文写“赐号/赐封号/封某为X”时不要漏这个标签。
 
 【完美输出示例 1：发生重大惩罚（位分填入）】
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
@@ -3740,6 +3763,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 .replace(/\[侍寝\s*[：:][^\]]*\]/g, '')
                 .replace(/\[标签[^\]]*\]/g, '')
                 .replace(/\[赏赐[^\]]*\]/g, '')
+                .replace(/\[封号\s*[：:][^\]]*\]/g, '')
                 .replace(/\[倾向变动\s*[：:][^\]]*\]/g, '');
         }
 
@@ -4019,6 +4043,27 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 }
             });
 
+            // 🏷️ [封号: 玩家/妃嫔|新封号]：任何位份都能有封号，留空为撤号
+            const titleRegex2 = /\[封号\s*[：:]\s*([^|\]]+)\|([^\]]*)\]/g;
+            let titleMatch2;
+            while ((titleMatch2 = titleRegex2.exec(cleanText)) !== null) {
+                const titleWho = titleMatch2[1].trim();
+                const newTitle = titleMatch2[2].trim();
+                if (titleWho === '玩家' || titleWho === gameState.playerName) {
+                    gameState.title = newTitle;
+                    updatePrestigeDisplay();
+                    showToast(newTitle ? `✨ 封号：${newTitle}` : '✨ 封号已撤去');
+                    if (typeof logToChronicle === 'function') logToChronicle(newTitle ? `【圣旨赐号】${gameState.playerName}获赐封号「${newTitle}」。` : `【圣旨】${gameState.playerName}的封号已撤去。`);
+                } else {
+                    const titleTarget = gameState.harem.find(h => h.name.includes(titleWho) || titleWho.includes(h.name));
+                    if (titleTarget) {
+                        titleTarget.title = newTitle;
+                        showToast(newTitle ? `✨ ${titleTarget.name} 封号：${newTitle}` : `✨ ${titleTarget.name} 封号已撤去`);
+                        if (typeof logToChronicle === 'function') logToChronicle(newTitle ? `【圣旨赐号】${titleTarget.name}获赐封号「${newTitle}」。` : `【圣旨】${titleTarget.name}的封号已撤去。`);
+                    }
+                }
+            }
+
             const upRegex = /\[更新[：:](.*?)\|(.*?)\|(.*?)\|(.*?)\]/g; let upMatch;
             while ((upMatch = upRegex.exec(cleanText)) !== null) {
                 let nName=upMatch[1].trim(), aff=parseInt(upMatch[2])||0, fav=parseInt(upMatch[3])||0, nRank=upMatch[4]?upMatch[4].trim():"";
@@ -4133,7 +4178,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 p.style.display = 'block';
                 document.getElementById('npc-framed-ingame').style.display = 'none';
             } else if(msg.speaker === gameState.playerName || msg.speaker === "我" || msg.speaker.includes(gameState.playerName)) {
-                currentSpeaker = `【${gameState.rank}】${gameState.playerName}`;
+                currentSpeaker = `【${formatPlayerRankName()}】${gameState.playerName}`;
             } else if(msg.speaker !== "系统") {
                 let isMaid = false;
                 let maidImg = "";
@@ -4197,7 +4242,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
         function showPlayerStats() {
             document.getElementById('player-name-val').innerText = gameState.playerName;
-            document.getElementById('player-rank-val').innerText = gameState.rank;
+            document.getElementById('player-rank-val').innerText = formatPlayerRankName();
             const pvEl = document.getElementById('player-prestige-val');
             if (pvEl) {
                 let pvText = formatPrestige(gameState.prestige);
@@ -5020,6 +5065,9 @@ ${recentPlot}
                     gameState = Object.assign({}, defaultState, loadedState);
                     gameState.isGenerating = false;
                     if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
+                    if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
+                    if (gameState.currentLoc === '祈福殿') gameState.currentLoc = '奉天楼';
+                    if (gameState.currentLoc === '金銮殿') gameState.currentLoc = '金銮殿外';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
