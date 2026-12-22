@@ -246,9 +246,10 @@
 
     <div class="modal-overlay" id="preset-modal" style="z-index: 6500;" onclick="if(event.target==this) this.classList.remove('active')">
         <div class="modal-content">
-            <h3 style="text-align:center; color:var(--dark-color); margin-top:0;">👗 挑选立绘</h3>
-            <p style="font-size:12px; color:#666; text-align:center;">选中后，将常驻在游戏左侧陪伴您</p>
+            <h3 style="text-align:center; color:var(--dark-color); margin-top:0;">👗 衣橱 · 选择套系</h3>
+            <p style="font-size:12px; color:#666; text-align:center;">每个套系有一个名字；有多套的套系，点进去再选穿哪一套。</p>
             <div class="stats-grid" id="preset-avatar-list" style="grid-template-columns: 1fr 1fr; gap: 10px;"></div>
+            <button class="close-btn" id="wardrobe-back-btn" style="display:none; background:#6d28d9; margin-right:6px;" onclick="openPresetModal()">← 返回套系</button>
             <button class="close-btn" onclick="document.getElementById('preset-modal').classList.remove('active')">关闭</button>
         </div>
     </div>
@@ -621,7 +622,7 @@
         const STAT_POINT = 100;
         
         const defaultState = {
-            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaid: 'xiaochun', enemyName: '', enemyReason: '', friendName: '', queenOutfitKey: '', queenOutfitIndex: -1, empName: '', empAge: 20, empPersonality: '风流',
+            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaid: 'xiaochun', enemyName: '', enemyReason: '', friendName: '', queenOutfitKey: '', queenOutfitIndex: -1, empName: '', empSurname: '', empGivenName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
             ap: 5, apMaxVersion: 2, inventory: {}, customItems: [], actionLog: [], statScale: 1000,
             pregnancy: 0, children: [], 
@@ -1885,7 +1886,7 @@
                 name: '江海镜', title: '', rank: '常在', favor: 0, affection: 0, prestige: getRankNeed('常在'), shiqin: 0,
                 age: 18, bg: '二品文官义女', personality: '清高孤傲', tendency: 30,
                 stats: { charm: 780, intel: 850, cunning: 730, dance: 50, needle: 0, health: 705, luck: 0, charisma: 635 },
-                image: 'https://i.postimg.cc/LskQL3Q5/shen-gong-qu-xy-insvaas9-2447.png', isTransparent: true,
+                image: 'https://i.postimg.cc/bNB1C7Zv/jiang-hai-jing.png', isTransparent: true,
                 pregnancy: 0, children: [], isDead: false, relations: {}, isStory: true,
                 tags: [{ name: '慧极必伤', icon: '🥀', desc: '才情内蕴，终为禁锢。倾向不高于50，不会主动发起宫斗，但每旬会损耗些许寿元。' }]
             };
@@ -2440,52 +2441,13 @@
         
         /* ✨ 绝美立绘素材库 ✨ */
         /* ✨ 绝美立绘素材库 ✨ */
-        const playerPresets = [
-            { name: "清幽婉高", url: "https://i.postimg.cc/BnRc45Xx/0sheng-qi-04zheng-pin-nu-qing-you-wan-gao.png" },
-            { name: "绮趣娇柔", url: "https://i.postimg.cc/dVgmwRLV/0sheng-qi-05zheng-pin-nu-ji-qu-wan-gao.png" },
-            { name: "绝代风华", url: "https://i.postimg.cc/Gt1BGBKC/1250jia-zeng-jiu.png" },
-            { name: "清雅绝尘", url: "https://i.postimg.cc/mrtFsWkY/550jia-zeng-san.png" },
-            { name: "幽兰吐蕊", url: "https://i.postimg.cc/HnCJXJ2B/650jia-zeng-si.png" },
-            { name: "娇云怯雨", url: "https://i.postimg.cc/w3Y6Vh2P/ban-shen-bai-fa-hei-jin-qing-you-zhong-hui-gu-nu-li-hui.png" },
-            { name: "青花瓷韵", url: "https://i.postimg.cc/ncpjLDMs/sheng-qi-5-qing-hua-ci-da-bao-ban-shen-zeng-pin.png" },
-            { name: "仙姿玉貌", url: "https://i.postimg.cc/CMRVrKBM/950jia-zeng-qi-fen-fa.png" },
-            { name: "皎如明玉", url: "https://i.postimg.cc/wxhRHVqb/jiao-yu.png" },
-            { name: "雍容华贵", url: "https://i.postimg.cc/FsNdKL13/zheng-pin-yi.png" },
-            { name: "惊鸿仙子", url: "https://i.postimg.cc/PqPF2dpP/6811c8d4cca74fbd5dee6e97B5FYZGKP06.png" },
-            { name: "婉约佳人", url: "https://i.postimg.cc/Ls6vY2j0/6274a6af4efdc9b1edf2b7d8Ajp-E3l-Vu04.png" },
-            { name: "明眸善睐", url: "https://i.postimg.cc/HLVPBTcy/li-hui-10842.png" },
-            { name: "千娇百媚", url: "https://i.postimg.cc/pLcBHqBw/li-hui-11311.png" },
-            { name: "清冷若雪", url: "https://i.postimg.cc/Bn7C0MCd/li-hui-11423.png" },
-            { name: "楚楚可怜", url: "https://i.postimg.cc/HkvtgBtF/li-hui-11442.png" },
-            { name: "倾国之姿", url: "https://i.postimg.cc/Bn7C0MgW/li-hui-11741.png" },
-            { name: "秋水伊人", url: "https://i.postimg.cc/W1Y7vXn2/li-hui-11742.png" },
-            { name: "花容月貌", url: "https://i.postimg.cc/25sTGhNT/6274a6b04efdc9980a82ff50gvu-Aag-LS04.png" },
-            { name: "出水芙蓉", url: "https://i.postimg.cc/HLq3zX16/6811c8d557fd9a351b4e938f-Z5Ti4Uv-K06.png" },
-            { name: "端庄贤淑", url: "https://i.postimg.cc/YSGbQ8ZP/68b4070442eb5d34f229d3a4H1s-F56Ut06.png" },
-            { name: "娇艳欲滴", url: "https://i.postimg.cc/DzJB15HR/691fc3dec71e43c45778678d-CHQSaq6r07.png" },
-            { name: "清雅脱俗", url: "https://i.postimg.cc/rpBgjx2h/69730a1fb7bbcc5fdee70cad-HMGf263g07.png" },
-            { name: "温婉如水", url: "https://i.postimg.cc/LscvDLF0/69730a4a748349249f818ccac-G2lv-Nrm07.png" },
-            { name: "国色天香", url: "https://i.postimg.cc/R06XwGyn/image-13296.png" },
-            { name: "冰雪聪明", url: "https://i.postimg.cc/hGzpVM6X/image-13306.png" },
-            { name: "灵动俏丽", url: "https://i.postimg.cc/pdhqKk4Z/li-hui-10836.png" },
-            { name: "静影沉璧", url: "https://i.postimg.cc/wBy0DFZc/li-hui-11310.png" },
-            { name: "朱唇玉面", url: "https://i.postimg.cc/q7hj2QS8/li-hui-11312.png" },
-            { name: "风姿绰约", url: "https://i.postimg.cc/g0XN34QR/li-hui-11740.png" },
-            { name: "宛转蛾眉", url: "https://i.postimg.cc/FKdD0G8S/li-hui-11743.png" },
-            { name: "韶颜稚齿", url: "https://i.postimg.cc/YSGbQ8ZQ/li-hui-11744.png" },
-            { name: "步步生莲", url: "https://i.postimg.cc/YSGbQ8ZD/li-hui-8528.png" },
-            { name: "空谷幽兰", url: "https://i.postimg.cc/wBy0DFZ2/li-hui-8531.png" },
-            { name: "幽境孤芳", url: "https://i.postimg.cc/Gpcb2PF1/0-sheng-qi-2026feng-yue-shu-jian-xian-shi-di-er-ge-bu-chang-gu-nu-li-hui.png" },
-            { name: "绯梦幽思", url: "https://i.postimg.cc/J4krdz7M/0-sheng-qi-2026feng-yue-shu-jian-xian-shi-bu-chang-li-hui-er.png" },
-            { name: "幽蓝若梦", url: "https://i.postimg.cc/bw0zpVt8/0-sheng-qi-2026feng-yue-shu-jian-xian-shi-bu-chang-li-hui-er-lan.png" },
-            { name: "清幽蒙纱", url: "https://i.postimg.cc/W1cNRctr/04zheng-pin-nu-qing-you-bi-yu.png" },
-            { name: "碧玉无暇", url: "https://i.postimg.cc/GmnL0n9G/04zheng-pin-nu-qing-you-bi-yu-wu-mian-sha.png" },
-            { name: "芭比风华", url: "https://i.postimg.cc/0yG8PXJL/barbie-bu-chang.png" },
-            { name: "玉容凝睇", url: "https://i.postimg.cc/0yxS5mvK/ban-shen-bai-fa-hei-jin-ku-ku-qing-you-zhong-hui-gu-nu-li-hui.png" },
-            { name: "敛眸幽思", url: "https://i.postimg.cc/N0xSmz4s/zheng-pin-san-diao-se-huan-lian-bi-yan.png" },
-            { name: "清雅幽韵", url: "https://i.postimg.cc/cHGQTM0Z/image-1584.png" },
-            { name: "明媚娇妍", url: "https://i.postimg.cc/zBYnpS8J/image-1592.png" }
-        ];
+        // 👗 新衣柜：每个套系一个名字；多套的套系点进去再选哪一套。旧女主立绘全部移除。
+        const WARDROBE_HASHES = {"1":"7ZSrtyKN","2":"t4FGvHBd","3":"Mp1J3899","4":"yYMzTNyX","5":"rw52ZLfH","6":"W10cYP59","7":"wjDY4dwS","8":"5t3d1SdN","9":"zfjZ5FZg","10":"q70V9ZYH","11":"s2cdy4dY","12":"fbKnZfnK","13":"k5c39v3T","14":"LsTKR3Kz","15":"QMbGsJGS","16":"VNRQ1WQD","17":"XJYMvB4Q","18":"vBZRmxb2","19":"9MQ3fwCn","20":"SQ50yK5T","21":"HnFF3S5Z","22":"4yYr6CK6","23":"D0StrVW5","24":"7hjjXB0h","25":"7PcvxLc7","26":"DfDV2zDr","27":"FFqt9KqG","28":"VsTyYNT7","29":"66Ss9QSb","30":"fLLFs4v4","31":"QttPDLqG","32":"fbMpHStM","33":"02JTrs1y","34":"DwktXM7q","35":"Pqd96vpk","36":"3w96zrmG","37":"0NZ3h5DD","38":"W4SKxpgQ","39":"Y99V7czJ","40":"rmPHFhhT","41":"Jn2F4TTh","42":"PxR7r66Z","43":"hj5YPCCr","44":"WzqHDMK0","45":"1XVjgpTc","46":"QCKyBpP0","47":"7hJWCgcW","48":"BtWw2j9w","49":"Cdy6bRTW","50":"Lhd0jJFM","51":"mhx67PWT","52":"90zjLRkq","53":"vTDd0gKv","54":"hvhq2zY9","55":"sx1RTQLY","56":"90zjLRkb","57":"Rhqzg6Ys","58":"L5hMxYWy","59":"hvwR64Fb","60":"2yJNMjpw","61":"7hcrdPvX","62":"WzKcCpR9","63":"2yJNMjpK","64":"PrpjZDZ0","65":"gkXWRhRQ","66":"m2zsM9Mm","67":"15nQ6F6C"};
+        const PLAYER_WARDROBE_GROUPS = [["椒房春晓",[1,2]],["凤仪万千",[3,11,12,20,30,59,60,61,62,63,65,66]],["明艳华章",[4,6,7,55]],["静水流深",[5,28,54]],["月下清辉",[8,34,35,36]],["芙蓉如面",[14,15]],["烟雨江南",[16,17]],["金玉满堂",[18,19]],["秋水长天",[21,32]],["花间旧梦",[22,23,24,25,26,27]],["素手拈花",[33,64]],["云鬓花颜",[37,67]],["红墙朱颜",[38,39]],["春山如笑",[40,41,42,43]],["锦绣风华",[44,45,46,47]],["玉阶生凉",[48,49,50]],["兰室幽香",[51,52,53]],["画堂春深",[56,57,58]],["冷月葬花",[9]],["小怜初嫁",[10]],["珠翠流光",[13]],["清歌入梦",[29]],["月上柳梢",[31]]];
+        const playerWardrobe = PLAYER_WARDROBE_GROUPS.map((g, gi) => ({
+            id: 'set' + (gi + 1), name: g[0],
+            items: g[1].map(n => ({ num: n, name: `第${n}套`, url: `https://i.postimg.cc/${WARDROBE_HASHES[n]}/nu-zhu-(${n}).png` }))
+        }));
 
         const empPresets = [
             { name: "白发妖孽", url: "https://i.postimg.cc/7L2Y9Hff/bai-fa-hu-nan.png" },
@@ -2631,17 +2593,41 @@
             "储秀宫": "https://i.postimg.cc/YqBcb7Dr/xuan-xiu-de-de-fang.png"
         };
 
+        let activeWardrobeSeries = '';
         function openPresetModal() {
+            activeWardrobeSeries = '';
             const presetTitle = document.querySelector('#preset-modal h3');
-            if (presetTitle) presetTitle.innerText = "👗 挑选立绘";
-            const list = document.getElementById('preset-avatar-list'); list.innerHTML = '';
-            playerPresets.forEach(p => {
+            if (presetTitle) presetTitle.innerText = "👗 衣橱 · 选择套系";
+            const list = document.getElementById('preset-avatar-list');
+            list.style.gridTemplateColumns = '1fr 1fr';
+            list.innerHTML = '';
+            playerWardrobe.forEach(series => {
+                const cover = series.items[0].url;
+                const count = series.items.length;
                 list.innerHTML += `
-                <div class="stat-item" style="flex-direction:column; cursor:pointer; padding:5px; border-color:var(--main-color);" onclick="selectPreset('${p.url}')">
-                    <img src="${p.url}" style="width:100%; height:130px; object-fit:contain; border-radius:4px; background:#f0f8ff;">
-                    <span style="margin-top:5px; font-weight:bold; color:var(--dark-color);">${p.name}</span>
+                <div class="stat-item" style="flex-direction:column; cursor:pointer; padding:5px; border-color:var(--main-color);" onclick="openWardrobeSeries('${series.id}')">
+                    <img src="${cover}" style="width:100%; height:130px; object-fit:contain; border-radius:4px; background:#f0f8ff;">
+                    <span style="margin-top:5px; font-weight:bold; color:var(--dark-color);">${escapeHTML(series.name)}<span style="font-weight:normal;color:#7c6a99;font-size:11px;">${count > 1 ? ` · ${count}套` : ''}</span></span>
                 </div>`;
-            }); showModal('preset-modal');
+            });
+            const back = document.getElementById('wardrobe-back-btn'); if (back) back.style.display = 'none';
+            showModal('preset-modal');
+        }
+
+        function openWardrobeSeries(id) {
+            const series = playerWardrobe.find(s => s.id === id);
+            if (!series) return;
+            if (series.items.length === 1) { selectPreset(series.items[0].url); return; }
+            activeWardrobeSeries = id;
+            const title = document.querySelector('#preset-modal h3');
+            if (title) title.innerText = `👗 ${series.name}`;
+            const list = document.getElementById('preset-avatar-list');
+            list.innerHTML = series.items.map(item => `
+                <div class="stat-item" style="flex-direction:column; cursor:pointer; padding:5px; border-color:var(--main-color);" onclick="selectPreset('${item.url}')">
+                    <img src="${item.url}" style="width:100%; height:150px; object-fit:contain; border-radius:4px; background:#f0f8ff;">
+                    <span style="margin-top:5px; font-weight:bold; color:var(--dark-color);">${item.num}号 · ${escapeHTML(item.name)}</span>
+                </div>`).join('');
+            const back = document.getElementById('wardrobe-back-btn'); if (back) back.style.display = 'inline-block';
         }
 
         function selectPreset(url) {
@@ -3114,6 +3100,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             try {
                 gameState.playerName = document.getElementById('surname').value + document.getElementById('firstname').value;
                 gameState.empName = document.getElementById('emp-surname').value + document.getElementById('emp-firstname').value;
+                gameState.empSurname = document.getElementById('emp-surname').value;
+                gameState.empGivenName = document.getElementById('emp-firstname').value;
                 gameState.empAge = parseInt(document.getElementById('emp-age-val').innerText);
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
@@ -3169,6 +3157,14 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 }
                 updateTimeDisplay();
                 switchScreen('gameplay-screen');
+                // 初始界面占位文案原本写死“殿选正式开始”，逆浪浮沉会在 AI 回话前先显示错的；这里按开局切换
+                if (isNilangStart) {
+                    document.getElementById('speaker-name').innerText = '旁白';
+                    document.getElementById('dialogue-text').textContent = '冷宫的门缓缓打开，日光落在阶前。你终于走出了冷宫。';
+                } else {
+                    document.getElementById('speaker-name').innerText = '旁白';
+                    document.getElementById('dialogue-text').textContent = '殿选正式开始。';
+                }
                 
                 if (isNilangStart) {
                     gameState.history.push({role: "user", content: `系统提示：逆浪浮沉开局。玩家曾被【${gameState.enemyName}】设计陷害，以庶人身份关在冷宫；今日皇上大赦天下，她得以走出冷宫，复位为答应。请先描写大赦出宫的一幕：冷宫门开了，阳光落在她身上。她记得仇人是谁。玩家此刻还站在冷宫门口。`});
@@ -3961,7 +3957,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 const sm = START_MAIDS[gameState.selectedMaid];
                 extraRules += `【剧情贴身宫女】${sm.name}：${sm.desc}\n`;
             }
-            extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。涉及皇帝身边的事务时，可以让宁公公出场，但不要抢皇帝的戏。\n';
+            extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。凡是传圣旨、宣旨、传口谕的差事，优先让宁公公来办；说话时用 [发言] 宁公公：…… 的格式。不要抢皇帝的戏。\n';
             if (gameState.enemyName) extraRules += `【宿敌】当年设局陷害玩家入冷宫的人是【${gameState.enemyName}】（${gameState.enemyReason || '你的仇人'}）。玩家记得这份仇，她如今仍在后宫。请自然写出你们之间的敌意与提防。\n`;
             if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
             extraRules += "【红牌警告】国师【司星沉】双腿残疾，永远只能坐轮椅！严禁对他使用站立、走动、迈步等腿部动作描写！\n";
@@ -4636,6 +4632,19 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             showNextDialogue();
         }
 
+        function getEmperorAliases() {
+            const full = String(gameState.empName || '').trim();
+            const aliases = new Set([full, '皇帝', '皇上', '圣上', '陛下', '天子']);
+            if (gameState.empGivenName) aliases.add(String(gameState.empGivenName).trim());
+            if (gameState.empSurname) aliases.add(String(gameState.empSurname).trim());
+            if (full) {
+                ['爱新觉罗', '爱新觉罗氏', '纳兰', '赫舍里', '富察', '乌拉那拉', '钮祜禄', '瓜尔佳', '完颜'].forEach(p => {
+                    if (full.startsWith(p) && full.length > p.length) aliases.add(full.slice(p.length));
+                });
+                if (full.length > 2) aliases.add(full.slice(-2));
+            }
+            return [...aliases].filter(a => a && a.length >= 2);
+        }
         function showNextDialogue() {
             if(isTyping) { 
                 if(typeTimer) { clearInterval(typeTimer); isTyping = false; }
@@ -4648,7 +4657,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             clearNpcAvatar();
             let currentSpeaker = msg.speaker;
             
-            if(msg.speaker.includes(gameState.empName) || msg.speaker.includes("皇帝") || msg.speaker.includes("皇上")) { 
+            if(getEmperorAliases().some(a => msg.speaker.includes(a))) { 
                 currentSpeaker = `【皇上】${gameState.empName}`;
                 if(gameState.empAvatar) {
                     const elId = gameState.isEmpTransparent ? 'npc-trans-ingame' : 'npc-framed-ingame';
@@ -4656,6 +4665,12 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     p.src = gameState.empAvatar; 
                     p.style.display = 'block';
                 }
+            } else if(msg.speaker.includes('宁公公') || (msg.speaker.includes('宁') && msg.speaker.includes('公公')) || msg.speaker.includes('宁总管')) {
+                currentSpeaker = '【总管太监】宁公公';
+                const ningImg = document.getElementById('npc-framed-ingame');
+                ningImg.src = NING_GONGGONG_PORTRAIT;
+                ningImg.style.display = 'block';
+                document.getElementById('npc-trans-ingame').style.display = 'none';
             } else if(msg.speaker.includes("太后")) {
                 currentSpeaker = "【太后】";
                 const p = document.getElementById('npc-trans-ingame');
