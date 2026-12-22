@@ -214,7 +214,7 @@
             </div>
 
             <div id="start-maid-box" style="margin:10px 0;padding:10px;border:2px solid #a855f7;border-radius:12px;background:#faf5ff;color:#4c1d95;">
-                <div style="font-weight:bold;text-align:center;margin-bottom:6px;">👧 选择贴身宫女（四选一）</div>
+                <div style="font-weight:bold;text-align:center;margin-bottom:6px;">👧 选择贴身宫女（四选二）</div>
                 <div id="maid-choices" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
                 <div id="start-maid-desc" style="font-size:12px;line-height:1.7;margin-top:6px;"></div>
             </div>
@@ -232,7 +232,7 @@
                 <div class="info-box">
                     <div class="name-row">姓：<input type="text" id="surname" value="钮祜禄"> 名：<input type="text" id="firstname" value="甄嬛"></div>
                     <div class="random-box">
-                        <div class="random-row"><span>龄：<span id="age-val">16</span></span><button class="btn-sm" onclick="rollAge()">摇</button></div>
+                        <div class="random-row"><span>龄：<span id="age-val">18</span></span><button class="btn-sm" onclick="rollAge()">摇</button></div>
                         <div class="random-row" style="margin-bottom:0;"><span>籍：<span id="bg-val" style="font-size:12px;">武林世家传人</span><br><span class="bg-cost" id="bg-cost-val">(0点)</span></span><button class="btn-sm" onclick="rollBg()">摇</button></div>
                     </div>
                 </div>
@@ -622,7 +622,7 @@
         const STAT_POINT = 100;
         
         const defaultState = {
-            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaid: 'xiaochun', enemyName: '', enemyReason: '', friendName: '', queenOutfitKey: '', queenOutfitIndex: -1, empName: '', empSurname: '', empGivenName: '', empAge: 20, empPersonality: '风流',
+            playerAvatar: '', empAvatar: '', playerName: '', title: '', startMode: 'huijuan', selectedMaids: ['xiaochun', 'axia'], enemyName: '', enemyReason: '', friendName: '', queenOutfitKey: '', queenOutfitIndex: -1, empName: '', empSurname: '', empGivenName: '', empAge: 20, empPersonality: '风流',
             favor: 0, year: 1, month: 1, period: 0, rank: '待定', prestige: 0, shiqin: 0, rankSystem: 2,
             ap: 5, apMaxVersion: 2, inventory: {}, customItems: [], actionLog: [], statScale: 1000,
             pregnancy: 0, children: [], 
@@ -1874,7 +1874,7 @@
         function createXiruiConcubine() {
             return {
                 name: '息蕊', title: '', rank: '官女子', favor: 0, affection: 0, prestige: getRankNeed('官女子'), shiqin: 0,
-                age: 16, bg: '掖庭宫女', personality: '天真烂漫', tendency: 35,
+                age: 18, bg: '掖庭宫女', personality: '天真烂漫', tendency: 35,
                 stats: { charm: 630, intel: 200, cunning: 120, dance: 650, needle: 50, health: 500, luck: 100, charisma: 875 },
                 image: 'https://i.postimg.cc/6QVbnfb3/shen-gong-qu-xy-insvaas9-2480.png', isTransparent: true,
                 pregnancy: 0, children: [], isDead: false, relations: {}, isStory: true,
@@ -2163,7 +2163,7 @@
                 return {
                     icon: '🪶', title: '掖庭罚跪', tag: '随机见闻 · 概率偶遇',
                     text: '你路过掖庭长廊，听见压低的啜泣声。一个瘦小的宫女跪在阶下，膝前摆着一只打翻的药碗；管事嬷嬷骂她笨手笨脚，她却只是低头不语。等到抬眼看你时，那双眼睛亮得惊人。',
-                    aiHint: '这个瘦小宫女名叫息蕊，16岁，掖庭宫女，表面上天真烂漫，内里却藏着“至真至浊”的偏执。是否上前替她解围由玩家决定；若玩家选择搭话/救她，她会记住玩家，并在之后作为官女子入宫。请自然续写，不要替玩家做决定。',
+                    aiHint: '这个瘦小宫女名叫息蕊，18岁，掖庭宫女，表面上天真烂漫，内里却藏着“至真至浊”的偏执。是否上前替她解围由玩家决定；若玩家选择搭话/救她，她会记住玩家，并在之后作为官女子入宫。请自然续写，不要替玩家做决定。',
                     storyUnlock: 'xirui'
                 };
             }
@@ -2436,7 +2436,7 @@
             document.getElementById('pts-left').innerText = rem; document.getElementById('submit-btn').disabled = rem < 0; document.getElementById('submit-btn').innerText = rem < 0 ? "⛔ 潜能透支" : "✨ 呈递名册，设置帝王 ✨";
         }
         function modStat(k, d) { let rem = calculateRemainingPts(); if(d>0 && rem>0 && statsConfig[k].v<STAT_MAX) statsConfig[k].v += STAT_POINT; else if(d<0 && statsConfig[k].v>0) statsConfig[k].v = Math.max(0, statsConfig[k].v - STAT_POINT); renderStats(); }
-        function rollAge() { document.getElementById('age-val').innerText = Math.floor(Math.random()*5)+15; }
+        function rollAge() { document.getElementById('age-val').innerText = Math.floor(Math.random()*5)+18; }
         function rollBg() { const bg = backgrounds[Math.floor(Math.random()*backgrounds.length)]; currentBgCost = bg.cost; document.getElementById('bg-val').innerText = bg.name; document.getElementById('bg-cost-val').innerText = `(${bg.cost>0?'-':'+'}${Math.abs(bg.cost)}点)`; renderStats(); }
         
         /* ✨ 绝美立绘素材库 ✨ */
@@ -2525,6 +2525,30 @@
             "https://i.postimg.cc/jj5RFQqV/li-hui-2343.png",
             "https://i.postimg.cc/LsXmbB4M/li-hui-3496.png"
         ];
+        const MAID_STORY = {
+            xiaochun: '剧情线：天真直率，一心护主，看不惯任何勾引皇上的举动，常替主子打抱不平，也可能因心直口快惹祸。绝不争宠。',
+            axia: '剧情线：野心很大，一心想上位，是会勾引人的那种。皇上来时抢着奉茶更衣，借机眼波流转、指尖相触、“不小心”崴脚或打湿衣袖，打听皇上的行踪制造偶遇；在玩家面前乖巧忠心，背地里盘算。循序渐进，皇上按自身性格决定是否上钩，玩家可以察觉、敲打、纵容或成全。',
+            qiuzi: '剧情线：聪明内敛，安分做事，不主动勾引。通常只有玩家有孕并开口让她代为侍奉皇上，她才可能上位；偶尔也可有机缘巧合（如雨夜奉灯、皇上醉酒、才情被偶然发现），但要少见、有铺垫。',
+            donger: '剧情线：稳重本分，无意争宠。通常只有玩家有孕并恳请她代为侍奉皇上，她才会犹豫着应下；机缘巧合（如舍身护主、照料皇上病体被记住）极少发生，且要有铺垫。'
+        };
+        function isMaidRisen(key) {
+            return (gameState.playerMaids || []).some(pm => pm.key === key && pm.risen);
+        }
+        function promoteMaid(name) {
+            const pm = (gameState.playerMaids || []).find(m => m.name === name && m.canRise && !m.risen);
+            if (!pm) return;
+            const rank = '官女子';
+            pm.risen = rank;
+            pm.image = pm.consortImage || pm.image;
+            gameState.harem.push({
+                title: '', rank: rank, name: pm.name, bg: '宫女出身', age: 19, favor: 10, personality: START_MAIDS[pm.key].desc,
+                affection: pm.key === 'axia' ? 0 : 50, stats: { charm: 600, intel: 500, cunning: pm.key === 'axia' ? 700 : 400, dance: 300, needle: 500, health: 600, luck: 500, charisma: 500 },
+                image: pm.image, isTransparent: true, pregnancy: 0, children: [], relations: {},
+                prestige: getRankNeed(rank), shiqin: 1
+            });
+            showToast(`🌸 ${pm.name} 承宠，封为${rank}！`);
+            logToChronicle(`【宫女晋封】贴身宫女${pm.name}承宠，封为${rank}。`);
+        }
         const START_MAIDS = {
             xiaochun: { name: '小春', image: 'https://i.postimg.cc/XNPZ4Vxw/xiao-chun.png', canRise: false, desc: '性格单纯，赤子之心；善于交际、忠心不二。选她入宫会自带一位交好妃子。' },
             axia: { name: '阿夏', image: 'https://i.postimg.cc/3rqyYK9C/gong-nu-a-xia.png', consortImage: 'https://i.postimg.cc/1Xb4HHfR/pin-fei-a-xia.png', canRise: true, desc: '机灵、八面玲珑，擅长打探消息；每月容貌 +10、银两 +20。' },
@@ -2676,7 +2700,7 @@
 
         // 打开“我的档案 · 上帝之手”的表单弹窗（不再用一串浏览器 prompt 白框）
         function editPlayerStats() {
-            const curAge = document.getElementById('age-val') ? document.getElementById('age-val').innerText : '16';
+            const curAge = document.getElementById('age-val') ? document.getElementById('age-val').innerText : '18';
             const rankList = ['待定'].concat(RANK_TABLE.map(r => r.name), ['冷宫', '庶人', '废妃']);
             if (!rankList.includes(gameState.rank)) rankList.push(gameState.rank);
             const rankOptions = rankList.map(r => `<option value="${escapeHTML(r)}" ${r === gameState.rank ? 'selected' : ''}>${escapeHTML(r)}</option>`).join('');
@@ -2740,7 +2764,7 @@
                 gameState.prestige = Math.max(0, Math.min(9999, typedPrestige));
             }
             const shiqin = parseInt(gv('ep-shiqin')); if (!isNaN(shiqin)) gameState.shiqin = Math.max(0, shiqin);
-            const age = parseInt(gv('ep-age')); if (!isNaN(age)) { const ageEl = document.getElementById('age-val'); if (ageEl) ageEl.innerText = age; }
+            const age = parseInt(gv('ep-age')); if (!isNaN(age)) { const ageEl = document.getElementById('age-val'); if (ageEl) ageEl.innerText = Math.max(18, age); }
             const bg = gv('ep-bg'); if (bg) { gameState.playerBg = bg; const bgEl = document.getElementById('bg-val'); if (bgEl) bgEl.innerText = bg; }
             const childRaw = gv('ep-children');
             gameState.children = childRaw ? childRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean) : [];
@@ -2941,7 +2965,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 
         for(let i=0; i<count+2; i++) { 
             let isNew = i >= count;
-            let age = isNew ? Math.floor(Math.random()*2)+15 : Math.floor(Math.random()*8)+16;
+            let age = isNew ? Math.floor(Math.random()*2)+18 : Math.floor(Math.random()*8)+18;
             let f = isNew ? 0 : Math.floor(Math.random() * 80);
             if (f >= 70) { if (exclusiveCount < 1 && favoredCount < 3) { exclusiveCount++; favoredCount++; } else if (favoredCount < 3) { f = Math.floor(Math.random() * 29) + 40; favoredCount++; } else f = Math.floor(Math.random() * 40); } 
             else if (f >= 40) { if (favoredCount < 3) favoredCount++; else f = Math.floor(Math.random() * 40); }
@@ -3053,9 +3077,15 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             gameState.startMode = mode;
             updateStartChoiceUI();
         }
+        // 兼容旧存档：以前只存了一个 selectedMaid
+        function getMaidKeys() {
+            return gameState.selectedMaids || (gameState.selectedMaid ? [gameState.selectedMaid] : ['xiaochun', 'axia']);
+        }
         function chooseStartMaid(key) {
             if (!START_MAIDS[key]) return;
-            gameState.selectedMaid = key;
+            let keys = getMaidKeys().filter(k => k !== key);
+            if (keys.length === getMaidKeys().length) keys = [...keys, key].slice(-2); // 选第三个时顶掉最早选的
+            gameState.selectedMaids = keys;
             updateStartChoiceUI();
         }
         function updateStartChoiceUI() {
@@ -3067,11 +3097,11 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if (md) md.innerText = (START_MODE_INFO[gameState.startMode] || START_MODE_INFO.huijuan).desc;
             Object.keys(START_MAIDS).forEach(k => {
                 const b = document.getElementById('maid-choice-' + k);
-                if (b) b.style.cssText = `border:2px solid ${gameState.selectedMaid === k ? '#7c3aed' : '#d8b4fe'};border-radius:10px;padding:4px;background:${gameState.selectedMaid === k ? '#ede9fe' : '#fff'};cursor:pointer;font-family:inherit;color:#4c1d95;font-weight:bold;`;
+                if (b) b.style.cssText = `border:2px solid ${getMaidKeys().includes(k) ? '#7c3aed' : '#d8b4fe'};border-radius:10px;padding:4px;background:${getMaidKeys().includes(k) ? '#ede9fe' : '#fff'};cursor:pointer;font-family:inherit;color:#4c1d95;font-weight:bold;`;
             });
-            const m = START_MAIDS[gameState.selectedMaid] || START_MAIDS.xiaochun;
             const mdesc = document.getElementById('start-maid-desc');
-            if (mdesc) mdesc.innerText = `${m.name}：${m.desc}`;
+            if (mdesc) mdesc.innerText = getMaidKeys().map(k => `${START_MAIDS[k].name}：${START_MAIDS[k].desc}`).join('\n') + (getMaidKeys().length < 2 ? '\n（还差一位）' : '');
+            if (mdesc) mdesc.style.whiteSpace = 'pre-line';
         }
         function renderStartChooser() {
             const box = document.getElementById('maid-choices');
@@ -3084,7 +3114,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         }
         function grantStartMaidBond() {
             gameState.friendName = '';
-            if (gameState.selectedMaid !== 'xiaochun') return null;
+            if (!getMaidKeys().includes('xiaochun')) return null;
             const friendPool = (gameState.harem || []).filter(h => h && !h.isDead && h.rank !== '皇后' && h.name !== gameState.enemyName);
             if (!friendPool.length) return null;
             const bf = friendPool[Math.floor(Math.random() * friendPool.length)];
@@ -3110,11 +3140,13 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.queenOutfitKey = ''; gameState.queenOutfitIndex = -1;
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
-                const chosenMaid = START_MAIDS[gameState.selectedMaid] || START_MAIDS.xiaochun;
-                gameState.playerMaids = [
-                    { name: chosenMaid.name, image: chosenMaid.image, canRise: !!chosenMaid.canRise, consortImage: chosenMaid.consortImage || '' },
-                    { name: '画扇', image: allMaidPortraits[Math.floor(Math.random() * allMaidPortraits.length)] }
-                ];
+                const keys = [...getMaidKeys()];
+                ['xiaochun', 'axia', 'qiuzi', 'donger'].forEach(k => { if (keys.length < 2 && !keys.includes(k)) keys.push(k); });
+                gameState.selectedMaids = keys;
+                gameState.playerMaids = keys.map(k => {
+                    const m = START_MAIDS[k];
+                    return { key: k, name: m.name, image: m.image, canRise: !!m.canRise, consortImage: m.consortImage || '' };
+                });
                 gameState.enemyName = ''; gameState.enemyReason = ''; gameState.friendName = '';
                 if (gameState.startMode === 'nilang') {
                     gameState.rank = '答应'; gameState.prestige = getRankNeed('答应'); gameState.shiqin = 1;
@@ -3377,9 +3409,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.money += salary;
                 logToChronicle(`【内务府发薪】本月内务府按例发放月俸，娘娘领到 ${salary} 两银子。`);
                 // 所选剧情宫女的每月被动（阿夏/秋子/冬儿；小春没有）
-                if (gameState.selectedMaid === 'axia') { adjustPlayerStat('charm', 10); gameState.money += 20; logToChronicle('【阿夏】阿夏替你打点宫人、讨来些新奇脂粉：容貌 +10，银两 +20。'); }
-                else if (gameState.selectedMaid === 'qiuzi') { adjustPlayerStat('charisma', 10); logToChronicle('【秋子】秋子替你留心仪态举止：魅力 +10。'); }
-                else if (gameState.selectedMaid === 'donger') {
+                if (getMaidKeys().includes('axia') && !isMaidRisen('axia')) { adjustPlayerStat('charm', 10); gameState.money += 20; logToChronicle('【阿夏】阿夏替你打点宫人、讨来些新奇脂粉：容貌 +10，银两 +20。'); }
+                if (getMaidKeys().includes('qiuzi') && !isMaidRisen('qiuzi')) { adjustPlayerStat('charisma', 10); logToChronicle('【秋子】秋子替你留心仪态举止：魅力 +10。'); }
+                if (getMaidKeys().includes('donger') && !isMaidRisen('donger')) {
                     gameState.money += 20;
                     const dStat = ['dance', 'intel', 'needle'][Math.floor(Math.random() * 3)];
                     adjustPlayerStat(dStat, 10);
@@ -3441,7 +3473,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                             let randomFace = allAvailableImages.length > 0 ? allAvailableImages[Math.floor(Math.random() * allAvailableImages.length)] : "https://i.postimg.cc/placeholder-flower.jpg";
 
                             gameState.harem.push({
-                                title: "", rank: "答应", name: newName, bg: sponsor.bg.replace(/嫡女|庶女|独女|嫡长女|庶长女/, "旁支"), age: Math.floor(Math.random()*4)+15, favor: 10, 
+                                title: "", rank: "答应", name: newName, bg: sponsor.bg.replace(/嫡女|庶女|独女|嫡长女|庶长女/, "旁支"), age: Math.floor(Math.random()*4)+18, favor: 10, 
                                 personality: personalities[Math.floor(Math.random()*personalities.length)], affection: 0, stats: cStats, 
                                 image: randomFace, isTransparent: true, pregnancy: 0, children: [], relations: {},
                                 prestige: getRankNeed("答应"), shiqin: 0
@@ -3950,12 +3982,19 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             else if(huli.isKnown && ["京城街道","京城酒楼","布坊","珠宝店","香料铺","京城学堂"].includes(gameState.currentLoc)) encounterHints += "【命运触发】玩家在宫外，极大概率偶遇黏人的粉尾狐妖【晏洵】。\n";
             if((gameState.month === 6 || gameState.month === 12) && ["御花园白天1","御花园白天2","御书房","太医院","宫门"].includes(gameState.currentLoc)) encounterHints += "【命运触发】现在是回京述职的月份，玩家在宫内极大概率偶遇阳光修狗将军【萧铎】。\n";encounterHints += "【寻常偶遇】若未触发上述命运事件且在宫内走动，请务必从【后宫名单】中挑一位或多位妃嫔与玩家偶遇、宫斗或闲聊，绝对不要每次都遇到皇帝！\n";
 
+            (gameState.harem || []).forEach(h => { if (Number(h.age) < 18) h.age = 18; }); // 旧存档同步
             let extraRules = "";
+            extraRules += '【年龄】皇帝、玩家、妃嫔、宫女以及一切涉及情爱的角色均已成年（18岁以上）。皇子公主等孩童绝不涉及任何情爱内容。\n';
             const queenOutfit = ensureQueenOutfitForPeriod();
             extraRules += `【核心设定】玩家有两名忠心耿耿的贴身大宫女，名叫【${gameState.playerMaids[0].name}】和【${gameState.playerMaids[1].name}】，涉及宫女剧情时必须使用她们的名字互动。\n`;
-            if (gameState.selectedMaid && START_MAIDS[gameState.selectedMaid]) {
-                const sm = START_MAIDS[gameState.selectedMaid];
-                extraRules += `【剧情贴身宫女】${sm.name}：${sm.desc}\n`;
+            (gameState.playerMaids || []).forEach(pm => {
+                const m = START_MAIDS[pm.key];
+                if (!m) return;
+                if (pm.risen) { extraRules += `【昔日宫女】${pm.name}原是玩家的贴身宫女，现已是皇上的${pm.risen}，以嫔御身份说话行事。\n`; return; }
+                extraRules += `【剧情贴身宫女】${pm.name}：${m.desc}\n${MAID_STORY[pm.key] || ''}\n`;
+            });
+            if ((gameState.playerMaids || []).some(pm => pm.canRise && !pm.risen)) {
+                extraRules += '【宫女晋封】只有当皇上已在剧情中临幸某位贴身宫女并明确开口给名分时，才单独输出一行 [宫女晋封: 宫女名]（初封官女子，由系统建档，不要再用 [更新] 为她建档）。不可仅凭一次眉目传情就晋封。小春永远不晋封。\n';
             }
             extraRules += '【宁公公】宁公公是皇上身边的总管太监，天天跟在皇上左右，圆滑机敏、最会看眼色，替皇上传话、引路、办差。凡是传圣旨、宣旨、传口谕的差事，优先让宁公公来办；说话时用 [发言] 宁公公：…… 的格式。不要抢皇帝的戏。\n';
             if (gameState.enemyName) extraRules += `【宿敌】当年设局陷害玩家入冷宫的人是【${gameState.enemyName}】（${gameState.enemyReason || '你的仇人'}）。玩家记得这份仇，她如今仍在后宫。请自然写出你们之间的敌意与提防。\n`;
@@ -4251,7 +4290,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 .replace(/\[银两\s*[+-]\s*\d+\]/g, '')
                 .replace(/\[威望\s*[+-]\s*\d+(?:\.\d+)?\]/g, '')
                 .replace(/\[侍寝\s*[：:][^\]]*\]/g, '')
-                .replace(/\[标签[^\]]*\]/g, '')
+                .replace(/\[宫女晋封[^\]]*\]/g, '')
+.replace(/\[标签[^\]]*\]/g, '')
                 .replace(/\[赏赐[^\]]*\]/g, '')
                 .replace(/\[封号\s*[：:][^\]]*\]/g, '')
                 .replace(/\[倾向变动\s*[：:][^\]]*\]/g, '');
@@ -4259,6 +4299,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
         function parseAndDisplayAI(text) {
             let cleanText = text;
+            for (const m of cleanText.matchAll(/\[宫女晋封\s*[：:]\s*([^\]]+)\]/g)) promoteMaid(m[1].trim());
             
             // ✨ 修复 1：强制褫夺封号判定
             if(gameState.harem) {
@@ -4606,7 +4647,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         let randomFace = allAvailableImages.length > 0 ? allAvailableImages[Math.floor(Math.random() * allAvailableImages.length)] : "https://i.postimg.cc/placeholder-flower.jpg";
 
                         gameState.harem.push({
-                            title: "", rank: cleanRank, name: nName, bg: nBg, age: Math.floor(Math.random()*6)+15, favor: Math.max(0, fav), 
+                            title: "", rank: cleanRank, name: nName, bg: nBg, age: Math.floor(Math.random()*6)+18, favor: Math.max(0, fav), 
                             personality: personalities[Math.floor(Math.random()*personalities.length)], affection: aff, stats: cStats, 
                             image: randomFace, isTransparent: true, pregnancy: 0, children: [],
                             prestige: getRankNeed(cleanRank), shiqin: 0
@@ -4667,10 +4708,10 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 }
             } else if(msg.speaker.includes('宁公公') || (msg.speaker.includes('宁') && msg.speaker.includes('公公')) || msg.speaker.includes('宁总管')) {
                 currentSpeaker = '【总管太监】宁公公';
-                const ningImg = document.getElementById('npc-framed-ingame');
+                const ningImg = document.getElementById('npc-trans-ingame');
                 ningImg.src = NING_GONGGONG_PORTRAIT;
                 ningImg.style.display = 'block';
-                document.getElementById('npc-trans-ingame').style.display = 'none';
+                document.getElementById('npc-framed-ingame').style.display = 'none';
             } else if(msg.speaker.includes("太后")) {
                 currentSpeaker = "【太后】";
                 const p = document.getElementById('npc-trans-ingame');
@@ -4687,7 +4728,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     isMaid = true;
                     let pm = msg.speaker.includes(gameState.playerMaids[0].name) ? gameState.playerMaids[0] : gameState.playerMaids[1];
                     maidImg = pm.image;
-                    currentSpeaker = `【贴身宫女】${pm.name}`;
+                    currentSpeaker = pm.risen ? `【${pm.risen}】${pm.name}` : `【贴身宫女】${pm.name}`;
                 } else if (msg.speaker.includes("宫女") || msg.speaker.includes("侍女") || msg.speaker.includes("丫鬟") || msg.speaker.includes("嬷嬷") || msg.speaker.includes("姑姑")) {
                     isMaid = true;
                     currentSpeaker = msg.speaker.includes("【") ? msg.speaker : `【宫女】${msg.speaker.replace(/宫女|侍女|丫鬟|嬷嬷|姑姑/, '').trim()}`;
@@ -4963,7 +5004,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 else target.prestige = getRankNeed(newRank);
             } else if (!isNaN(typedPrestige)) target.prestige = Math.max(0, Math.min(9999, typedPrestige));
             const shiqin = parseInt(gv('en-shiqin')); if (!isNaN(shiqin)) target.shiqin = Math.max(0, shiqin);
-            const age = parseInt(gv('en-age')); if (!isNaN(age)) target.age = Math.max(0, age);
+            const age = parseInt(gv('en-age')); if (!isNaN(age)) target.age = Math.max(18, age);
             const bg = gv('en-bg'); if (bg) target.bg = bg;
             const per = gv('en-personality'); if (per) target.personality = per;
             const childRaw = gv('en-children');
@@ -5000,7 +5041,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             // 强行塞进花名册
             gameState.harem.push({
                 title: "", rank: rank, name: name.trim(), bg: bg.trim() || "平民",
-                age: Math.floor(Math.random()*4)+15, favor: 5,
+                age: Math.floor(Math.random()*4)+18, favor: 5,
                 personality: perList[Math.floor(Math.random()*perList.length)],
                 affection: 0, stats: cStats, image: img, isTransparent: true, pregnancy: 0, children: [], relations: {},
                 prestige: getRankNeed(rank), shiqin: 0
