@@ -372,6 +372,7 @@
                 <div class="al-left">
                     <p style="margin:5px 0;"><b>姓名：</b><span id="player-name-val"></span></p>
                     <p style="margin:5px 0;"><b>位份：</b><span id="player-rank-val" style="color:#b8860b; font-weight:bold;"></span></p>
+                    <p style="margin:5px 0;"><b>太后观感：</b><span id="player-dowager-val" style="color:#8b4513; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>家世：</b><span id="player-bg-display"></span></p>
                     <p style="margin:5px 0;"><b>威望：</b><span id="player-prestige-val" style="color:#7b2fbe; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>孕期：</b><span id="player-preg-val" style="color:#e91e63;"></span></p>
@@ -402,12 +403,38 @@
     <div class="modal-overlay" id="children-modal" onclick="if(event.target==this) this.classList.remove('active')">
         <div class="modal-content" style="border-color: #1e90ff; background: #f0f8ff;">
             <h3 style="text-align:center; color: #1e90ff; margin-top:0;">👶 皇室玉牒 · 子嗣名册 👶</h3>
-            <p style="font-size:12px; color:#555; text-align:center;">记录宫中阿哥与公主，每年自动长一岁，支持自由修改</p>
+            <p style="font-size:12px; color:#555; text-align:center;">五岁开蒙，可定培养方案、亲自教导、过继归宗；每年自动长一岁</p>
             <div id="children-list-container" style="max-height: 55vh; overflow-y: auto;"></div>
             <div style="display: flex; gap: 10px; margin-top: 15px;">
                 <button class="close-btn" style="background: #20b2aa; flex: 1;" onclick="addCustomChild()">➕ 添入皇嗣</button>
+                <button class="close-btn" style="background: #8b4513; flex: 1;" onclick="openAdoptionModal()">🏛️ 过继皇嗣</button>
                 <button class="close-btn" style="background: #1e90ff; flex: 1;" onclick="document.getElementById('children-modal').classList.remove('active')">合上玉牒</button>
             </div>
+        </div>
+    </div>
+
+    <!-- 🎓 皇嗣培养详情 -->
+    <div class="modal-overlay" id="child-detail-modal" style="z-index: 6550;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#d4a017; background:linear-gradient(180deg,#fffdf5,#fff7df); max-width:560px;">
+            <div id="child-detail-content"></div>
+            <button class="close-btn" style="margin-top:12px; background:#8b5e1a;" onclick="document.getElementById('child-detail-modal').classList.remove('active')">合上皇嗣档案</button>
+        </div>
+    </div>
+
+    <!-- 🏛️ 过继皇嗣 -->
+    <div class="modal-overlay" id="adoption-modal" style="z-index: 6560;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#8b4513; background:linear-gradient(180deg,#fffaf2,#f5ead8); max-width:560px;">
+            <h3 style="text-align:center; color:#7c2d12; margin-top:0;">🏛️ 玉牒 · 过继与归宗</h3>
+            <div id="adoption-panel-content" style="max-height:64vh; overflow-y:auto; padding-right:4px;"></div>
+            <button class="close-btn" style="margin-top:12px; background:#8b4513;" onclick="document.getElementById('adoption-modal').classList.remove('active')">收起玉牒</button>
+        </div>
+    </div>
+
+    <!-- 🐦 建章宫 · 向太后请安 -->
+    <div class="modal-overlay" id="dowager-modal" style="z-index: 6570;" onclick="if(event.target==this) this.classList.remove('active')">
+        <div class="modal-content" style="border-color:#d4a017; background:linear-gradient(180deg,#fffdf7,#fdf1dd); max-width:540px;">
+            <div id="dowager-panel-content" style="max-height:66vh; overflow-y:auto; padding-right:4px;"></div>
+            <button class="close-btn" style="margin-top:12px; background:#8b5e1a;" onclick="document.getElementById('dowager-modal').classList.remove('active')">告退</button>
         </div>
     </div>
 
@@ -630,6 +657,8 @@
             pregnancy: 0, children: [], 
             worldbook: '', harem: [], history: [], isGenerating: false, currentLoc: '储秀宫',
             isPlayerTransparent: false, isEmpTransparent: false,
+            dowagerPersonality: '精敏', dowagerFavor: 20, dowagerMeet: 0, dowagerLog: [],
+            royalChildren: [],
             // 👇 新增的孽缘系统数据
             lovers: [
                 { id: 'guoshi', name: '司星沉', title: '观星国师', type: '谨慎圆滑', intro: '世代观星的司家子弟，年二十三。他自己并不信天象神佛，却被家里推进宫当了国师。见人说人话，见鬼说鬼话，处处谨慎只为活下去；可他到底年轻，也有七情六欲。', affection: 0, suspicion: 0, isKnown: false, children: [], image: 'https://i.postimg.cc/fRvMC9Wq/bai-yi-guo-shi.png' },
@@ -1965,6 +1994,9 @@
             { match: '太医院', name: '太医院', icon: '🌿', activities: [
                 { icon: '🩺', name: '请平安脉', desc: '1 行动点：太医为你请脉，调养体质；有孕时还会告诉你胎象。', action: 'doImperialPulse()' }
             ] },
+            { match: '太后寝宫', name: '太后寝宫', icon: '🏯', activities: [
+                { icon: '🐦', name: '入建章宫请安', desc: '1 行动点：向太后问安、陪坐说话。她如何待你，取决于她的性格（精敏 / 擅权 / 宽和 / 避世）与对你的好感。', action: 'openDowagerVisit()' }
+            ] },
             { match: '观星台', name: '观星台', icon: '✨', activities: [
                 { icon: '🔭', name: '观星问命', desc: '1 行动点：夜观星象，福源 +10、威望 +1；也许会遇到那位年轻的国师。', action: 'doStarGazing()' }
             ] },
@@ -2412,7 +2444,7 @@
                     const legacyRankSystem = loadedState.rankSystem === undefined;
                     const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
                     const legacyApMax = loadedState.apMaxVersion === undefined;
-                    gameState = Object.assign({}, defaultState, loadedState);
+                    gameState = Object.assign(JSON.parse(JSON.stringify(defaultState)), loadedState);
                     gameState.isGenerating = false;
                     if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
                     if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
@@ -2422,6 +2454,8 @@
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
                     migrateStatScale(legacyStatScale);
+                    ensureDowagerState();
+                    syncRoyalChildren();
                     
                     if(gameState.playerStats) {
                         for(let k in statsConfig) {
@@ -2844,7 +2878,11 @@
             const newName = gv('ep-name');
             if (newName && newName !== oldName) {
                 gameState.playerName = newName;
-                if (Array.isArray(gameState.royalChildren)) gameState.royalChildren.forEach(ch => { if (ch.mother === oldName) ch.mother = newName; });
+                if (Array.isArray(gameState.royalChildren)) gameState.royalChildren.forEach(ch => {
+                    if (ch.mother === oldName) ch.mother = newName;
+                    if (ch.birthMother === oldName) ch.birthMother = newName;
+                    if (Array.isArray(ch.adoptionHistory)) ch.adoptionHistory.forEach(a => { if (a.from === oldName) a.from = newName; if (a.to === oldName) a.to = newName; });
+                });
             }
             gameState.title = gv('ep-title');
             const rankRaw = gv('ep-rank');
@@ -2979,7 +3017,7 @@
         /* ================= 皇帝系统 ================= */
         function rollEmpAge() { document.getElementById('emp-age-val').innerText = Math.floor(Math.random()*9)+18; } 
 function rollEmpPersonality() { document.getElementById('emp-personality-val').innerText = ['风流', '刚正', '温柔', '冷漠', '天真', '傲娇', '腹黑'][Math.floor(Math.random()*7)]; }
-        function rollDowagerPersonality() { document.getElementById('dowager-personality-val').innerText = ['精敏', '避世', '擅权', '亲和'][Math.floor(Math.random()*4)]; }
+        function rollDowagerPersonality() { document.getElementById('dowager-personality-val').innerText = ['精敏', '避世', '擅权', '宽和'][Math.floor(Math.random()*4)]; }
         function rollEmpStats() { document.getElementById('emp-charm-val').innerText=Math.floor(Math.random()*6)+5; document.getElementById('emp-influence-val').innerText=Math.floor(Math.random()*6)+5; document.getElementById('emp-power-val').innerText=Math.floor(Math.random()*6)+5; }
 
         /* ================= 🌟 绝对不重复：生成带有绝美立绘与家世的后宫 🌟 ================= */
@@ -3230,7 +3268,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
                 gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.title = ''; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
-                gameState.history = []; gameState.children = []; gameState.customItems = []; gameState.actionLog = [];
+                gameState.history = []; gameState.children = []; gameState.royalChildren = []; gameState.customItems = []; gameState.actionLog = [];
+                gameState.dowagerPersonality = (document.getElementById('dowager-personality-val').innerText || '精敏').trim();
                 gameState.queenOutfitKey = ''; gameState.queenOutfitIndex = -1;
                 gameState.ap = BEDROOM_AP_MAX; gameState.inventory = { 'hongzao_geng': 1, 'guihua_gao': 1 }; // 开局送两份膳食试用
                 generateHarem(); 
@@ -3254,6 +3293,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     }
                 }
                 grantStartMaidBond();
+                initializeDowagerForNewGame();
                 updatePrestigeDisplay();
 
                 if(gameState.playerAvatar) {
@@ -3492,7 +3532,13 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     gameState.year++; gameState.month = 1; 
                     // 🎂 新的一年：所有皇嗣年龄自动长一岁！
                     if(gameState.royalChildren) {
-                        gameState.royalChildren.forEach(ch => { ch.age = (ch.age || 0) + 1; });
+                        syncRoyalChildren();
+                        gameState.royalChildren.forEach(ch => {
+                            if (ch.isDead) return;
+                            const oldAge = Number(ch.age) || 0;
+                            ch.age = oldAge + 1;
+                            if (oldAge < 5 && ch.age >= 5) logToChronicle(`【玉牒·开蒙】${ch.gender}${ch.name}年满五岁，入上书房开蒙读书。此后可为其选择培养方案。`);
+                        });
                     }
                 }
                 if(gameState.pregnancy > 0) { gameState.pregnancy++; if(gameState.pregnancy >= 10) gameState.pregnancy = 10; }
@@ -3764,7 +3810,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     }
                 }
             });
-            if (monthRolled) settleMonthlyPrestigeAndRanks();
+            if (monthRolled) { settleMonthlyPrestigeAndRanks(); settleRoyalChildrenMonthly(); }
             autoSave(); // 强制写入本地存储，防止花名册数据脱节
         }
 
@@ -4020,6 +4066,10 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             const pregText = gameState.pregnancy === 0 ? "无" : `怀孕${gameState.pregnancy}个月`;
             const wbText = gameState.worldbook ? `【世界书】\n${gameState.worldbook}\n` : "";
             const summaryText = gameState.storySummary ? `\n【前情提要·过往历史大纲】\n${gameState.storySummary}\n` : "";
+            syncRoyalChildren();
+            ensureDowagerState();
+            const dowagerText = buildDowagerPromptText();
+            const royalChildrenText = buildRoyalChildrenPromptText();
             
             let chronicleText = "";
             if(gameState.chronicles && gameState.chronicles.length > 0) {
@@ -4103,6 +4153,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
             const vt = getVisitTarget();
             if (vt) extraRules += `【当前拜访】玩家正在${gameState.currentLoc}当面拜访【${(vt.title || '') + vt.rank + ' ' + vt.name}】（性格：${vt.personality || '未知'}，对玩家好感：${Number(vt.affection) || 0}）。玩家的话默认是对她说的，请让她按性格自然回应；若这句话让她好感有变化，在末尾输出 [更新: ${vt.name}|好感变动|0|]（一般±1~±5）。\n`;
+            extraRules += buildDowagerRuleText();
+            extraRules += buildRoyalChildrenRuleText();
             extraRules += '【侍寝地点】不要每次侍寝都写浴池，浴池只是偶尔。若玩家已在女主卧室或皇帝寝宫，就留在原地；若玩家有孕，由皇上到女主卧室陪伴。\n';
             extraRules += '【皇后礼服】宫宴、年末、选秀、大典等重要场合，皇后必定穿红衣。\n';
             ensureGuoshi();
@@ -4124,7 +4176,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 玩家：${gameState.playerName}，家世：${gameState.playerBg}，位份：${formatPlayerRankName()}，威望：${formatPrestige(gameState.prestige)}，已侍寝：${gameState.shiqin || 0}次，孕期：${pregText}。
 属性：${statsText}。
 皇帝：${gameState.empName}，年龄：${gameState.empAge}岁，性格：【${empP}】（⚠️极其重要：皇帝所有台词、动作必须100%贴合该性格！刚正绝不偏私，风流极易撩拨，冷漠字字如冰，天真喜怒无常，温柔如沐春风，傲娇口是心非，腹黑笑里藏刀。严禁全部写成千篇一律的温和霸道总裁！）。
-${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}${recentActionsText}
+${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText}${extraRules}${recentActionsText}
 
 【剧情与排版铁律】
 1. 所有剧情描述、场景过渡、动作描写，必须统统使用 [发言] 标签！把“旁白”或“系统”当成一个人名。
@@ -4176,6 +4228,9 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 12. 妃嫔标签：[标签: 姓名|标签名|参数]。当剧情中你对某位妃嫔下旨/施罚时，必须用标签写明状态：禁足（参数写 1、3 或 6，代表月数，例：[标签: 华妃|禁足|3]）；疑罪未名、失心成疯、身受杖责、珠胎难结（不用参数）。解除标签：[标签: 姓名|解除|标签名]（例：[标签: 华妃|解除|禁足]）。禁足/疑罪未名/失心成疯的妃嫔不会被翻牌子侍寝；标签会显示在档案和花名册。正文写了“禁足”就必须加标签，不要漏。
 13. 赏赐入库：当皇帝、太后、妃嫔等赏给玩家一件具体物品（不论贵重或稀奇古怪）时，在回复末尾输出 [赏赐: 物品名|数量|说明]。例如 [赏赐: 西域琉璃小马|1|高昌进贡的稀罕玩意儿]、[赏赐: 桂花糕|2|御膳房新做的]。已有名字的物品会进普通库存；其他名字会作为自定义御赐物存进库房。不要用赏赐标签代替属性/银两标签。
 14. 封号：[封号: 姓名|封号] 用于赐号、改号或撤号（姓名可写“玩家”或妃嫔本名；封号留空表示撤去）。例如 [封号: 玩家|熹]、[封号: 华妃|惠]。封号与位份无关，官女子、答应、常在等低位妃嫔也可以有封号；正文写“赐号/赐封号/封某为X”时不要漏这个标签。
+15. 太后好感：[太后好感:+N] 或 [太后好感:-N]（N 为 1~10）。只在太后本人出场、且玩家言行或事件确实改变她观感时输出：普通问安 ±1~2，投其所好或触怒 ±2~5，寿宴、侍疾、救驾、冲撞等大事 ±6~10（正文须写明依据）。必须按她本人的性格与当前好感判断，严禁所有太后都写成慈祥欣慰。
+16. 皇嗣成长：[皇嗣培养: 皇嗣姓名|项目|+N]（或 -N）。项目限：学识、才艺、武艺（皇子写武艺，皇女写才艺）、能力、主见、勤勉、体质、亲厚、器重、天资；日常每次 ±1~5（天资最多 ±2），正文必须确有教导、锻炼、生病、亲近等依据。只对《皇嗣玉牒》中的孩子使用，不要用 [更新] 给孩子建档。健康状态变化用 [皇嗣状态: 姓名|寻常/抱恙/病重]。
+17. 过继/归宗：只有正文明确写出皇帝或中宫下旨时，才可输出 [过继: 皇嗣姓名|养母姓名]（养母写“玩家”或后宫在世妃嫔本名）；送回生母用 [归宗: 皇嗣姓名]。不得无故过继，未在正文下旨就不得输出。过继后应称养母为母妃/母后，不可混淆生母与养母。
 
 【完美输出示例 1：发生重大惩罚（位分填入）】
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
@@ -4394,6 +4449,11 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         function stripStateTags(text) {
             return text
                 .replace(/\[天宠\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[太后好感\s*[：:]\s*[+-]\s*\d+\]/g, '')
+                .replace(/\[皇嗣培养\s*[：:][^\]]*\]/g, '')
+                .replace(/\[皇嗣状态\s*[：:][^\]]*\]/g, '')
+                .replace(/\[过继\s*[：:][^\]]*\]/g, '')
+                .replace(/\[归宗\s*[：:][^\]]*\]/g, '')
                 .replace(/\[位份\s*[：:][^\]]*\]/g, '')
                 .replace(/\[背景\s*[：:][^\]]*\]/g, '')
                 .replace(/\[更新[^\]]*\]/g, '')
@@ -4415,6 +4475,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
 
         function parseAndDisplayAI(text) {
             let cleanText = text;
+            syncRoyalChildren();
+            ensureDowagerState();
             if (cleanText.includes('[国师黑衣]')) ensureGuoshi(true); else ensureGuoshi();
             for (const m of cleanText.matchAll(/\[宫女晋封\s*[：:]\s*([^\]]+)\]/g)) promoteMaid(m[1].trim());
             
@@ -4441,6 +4503,66 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 // 不再在 AI 加玩家圣宠时强行把其他妃嫔的宠爱压到 69/39；宠爱由翻牌抽取与自然衰减自行平衡。
                 gameState.favor = proposed; 
                 document.getElementById('favor-val').innerText = gameState.favor; 
+            }
+
+            // 🏮 太后好感：按性格与好感由 AI 判定，系统再做幅度护栏
+            const dowagerRegex = /\[太后好感\s*[：:]\s*([+-]\s*\d+)\]/g;
+            let dowagerMatch;
+            while ((dowagerMatch = dowagerRegex.exec(cleanText)) !== null) {
+                const rawDw = parseInt(dowagerMatch[1].replace(/\s+/g, ''), 10) || 0;
+                const useDw = resolveDowagerDelta(rawDw, cleanText);
+                const dwRes = adjustDowagerFavor(useDw, 'AI剧情', { chronicle: true, silent: true });
+                if (rawDw !== useDw) showToast(`🛡️ 太后好感护栏：AI 写的 ${rawDw > 0 ? '+' : ''}${rawDw} 缺少对应依据或超出刻度，已按 ${useDw > 0 ? '+' : ''}${useDw} 结算`);
+                if (dwRes.delta !== 0) showToast(`🏮 太后好感 ${dwRes.delta > 0 ? '+' : ''}${dwRes.delta}（当前 ${gameState.dowagerFavor}/100 · ${getDowagerAttitudeLabel(gameState.dowagerFavor)}）`);
+            }
+
+            // 🎓 皇嗣成长标签：[皇嗣培养: 姓名|项目|+N]
+            const childGrowRegex = /\[皇嗣培养\s*[：:]\s*([^|\]]+)\|([^|\]]+)\|([+-]?\s*\d+(?:\.\d+)?)\]/g;
+            let childGrowMatch;
+            while ((childGrowMatch = childGrowRegex.exec(cleanText)) !== null) {
+                const chName = childGrowMatch[1].trim();
+                const chFieldName = childGrowMatch[2].trim();
+                const chRawDelta = Number(childGrowMatch[3].replace(/\s+/g, ''));
+                if (!isFinite(chRawDelta)) continue;
+                const child = findRoyalChildByName(chName);
+                if (!child) continue;
+                const applied = applyChildGrowthTag(child, chFieldName, chRawDelta, 'AI剧情');
+                if (applied !== null) showToast(`🎓 ${child.name}：${chFieldName} ${applied > 0 ? '+' : ''}${applied}`);
+            }
+
+            // 🩺 皇嗣健康状态：[皇嗣状态: 姓名|寻常/抱恙/病重]
+            const childStatusRegex = /\[皇嗣状态\s*[：:]\s*([^|\]]+)\|([^\]]+)\]/g;
+            let childStatusMatch;
+            while ((childStatusMatch = childStatusRegex.exec(cleanText)) !== null) {
+                const child = findRoyalChildByName(childStatusMatch[1].trim());
+                const newStatus = childStatusMatch[2].trim();
+                if (!child || !['寻常', '抱恙', '病重'].includes(newStatus)) continue;
+                setRoyalChildStatus(child, newStatus, 'AI剧情');
+                showToast(`🩺 ${child.name} 的状态记为：${newStatus}`);
+            }
+
+            // 🏛️ 圣旨过继：[过继: 皇嗣姓名|养母姓名]
+            const adoptRegex = /\[过继\s*[：:]\s*([^|\]]+)\|([^\]]+)\]/g;
+            let adoptMatch;
+            while ((adoptMatch = adoptRegex.exec(cleanText)) !== null) {
+                const child = findRoyalChildByName(adoptMatch[1].trim());
+                const newMother = resolveAdoptionMotherName(adoptMatch[2].trim());
+                if (!child || child.isDead || (Number(child.age) || 0) >= 18 || !newMother || isSameMotherName(child.mother, newMother)) continue;
+                if (adoptChildTo(child, newMother, 'AI剧情圣旨')) {
+                    showToast(`🏛️ 玉牒已改：${child.name} 过继至 ${newMother} 膝下。`);
+                }
+            }
+
+            // ↩️ 送回生母：[归宗: 皇嗣姓名]
+            const returnRegex = /\[归宗\s*[：:]\s*([^\]]+)\]/g;
+            let returnMatch;
+            while ((returnMatch = returnRegex.exec(cleanText)) !== null) {
+                const child = findRoyalChildByName(returnMatch[1].trim());
+                if (!child || child.isDead || !child.birthMother || isSameMotherName(child.mother, child.birthMother)) continue;
+                const birthMom = resolveAdoptionMotherName(child.birthMother);
+                if (birthMom && adoptChildTo(child, birthMom, 'AI剧情归宗')) {
+                    showToast(`↩️ 玉牒已改：${child.name} 归宗至生母 ${birthMom} 名下。`);
+                }
             }
             
            // ✨ 玩家动态属性解析（放在最前面，对标天宠逻辑）
@@ -4734,6 +4856,8 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                         changeNpcRankByAI(target, nRank, cleanText);
                     } 
                 } else {
+                    // 皇嗣不是妃嫔：若 AI 误把孩子写进 [更新]，绝不把孩子的名字建成后宫新人
+                    if (findRoyalChildByName(nName)) continue;
                     let lover = gameState.lovers ? gameState.lovers.find(l=>l.name.includes(nName) || nName.includes(l.name)) : null;
                     if(lover) { 
                         lover.isKnown = true; 
@@ -4903,6 +5027,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
         function showPlayerStats() {
             document.getElementById('player-name-val').innerText = gameState.playerName;
             document.getElementById('player-rank-val').innerText = formatPlayerRankName();
+            updateDowagerStatsLine();
             const pvEl = document.getElementById('player-prestige-val');
             if (pvEl) {
                 let pvText = formatPrestige(gameState.prestige);
@@ -5112,7 +5237,11 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             const newName = gv('en-name');
             if (newName && newName !== oldName) {
                 target.name = newName;
-                if (Array.isArray(gameState.royalChildren)) gameState.royalChildren.forEach(ch => { if (ch.mother === oldName) ch.mother = newName; });
+                if (Array.isArray(gameState.royalChildren)) gameState.royalChildren.forEach(ch => {
+                    if (ch.mother === oldName) ch.mother = newName;
+                    if (ch.birthMother === oldName) ch.birthMother = newName;
+                    if (Array.isArray(ch.adoptionHistory)) ch.adoptionHistory.forEach(a => { if (a.from === oldName) a.from = newName; if (a.to === oldName) a.to = newName; });
+                });
             }
             target.title = gv('en-title');
             const typedPrestige = parseInt(gv('en-prestige'));
@@ -5364,114 +5493,950 @@ ${historyText}
             }
         }
 
-/* ================= 👶 皇嗣玉牒系统 (兼容旧档与自由增删改) ================= */
-        const defaultBabyAvatar = "https://i.postimg.cc/zBybjBPX/ying-er.png";
+/* ================= 🐦 建章宫太后系统：四类性格 + 真实好感 ================= */
+        const DOWAGER_PERSONALITIES = {
+            '精敏': {
+                key: '精敏', icon: '🔍', color: '#92400e', bg: '#fef3c7',
+                summary: '心思细密、眼里揉不得沙子。重规矩、才干与体面，轻易不受奉承。',
+                likes: '进退有度、办事稳妥、有真才实学、懂规矩', dislikes: '愚笨懒惰、轻浮越礼、耍小聪明、华而不实',
+                actionLabel: '请教宫务，谨言慎行',
+                aiGuide: '她精明敏锐、善于察言观色，说话常绵里藏针、点到为止。会考校你的管家能力与分寸，也会敲打怠惰失仪之人。不要写成慈祥老太太：夸奖要带审视，喜欢也不会立刻掏心掏肺；对愚笨、推诿、越礼、明显奉承会冷淡甚至敲打。'
+            },
+            '擅权': {
+                key: '擅权', icon: '♟️', color: '#7c2d12', bg: '#ffedd5',
+                summary: '恋权而重威势，喜欢把人和事握在手里。恩威并施，以权为先。',
+                likes: '顺从知礼、知恩图报、肯替她办事传话、懂得请益', dislikes: '自作主张、绕开她讨好皇帝、结党营私、挑战她的权威',
+                actionLabel: '顺意承欢，请示懿旨',
+                aiGuide: '她享受被尊崇与掌控的感觉，重家族、前朝与后宫的实际影响力。她会拉拢、施压、试探、做交易，赏赐与敲打都服务于权柄。不要无条件和蔼：她会敲打不听话的人，也会提防过于有主见、绕过她的妃嫔，台词可带居高临下的审视。'
+            },
+            '宽和': {
+                key: '宽和', icon: '🍵', color: '#166534', bg: '#dcfce7',
+                summary: '温和慈爱，重孝心、子嗣与家和。容易心软，但并非没有原则。',
+                likes: '真心孝顺、家庭和睦、照顾皇嗣、平和真诚的陪伴', dislikes: '残害皇嗣、腌臜算计、刻意挑拨、把她的宽容当软弱',
+                actionLabel: '陪太后闲话，奉一盏热茶',
+                aiGuide: '她待人温和宽厚，愿意给小辈体面与照拂，也更容易被孝心打动。但她的宽和不是糊涂：若有人伤害皇嗣、作恶或故意挑拨，她会真正沉下脸来训诫。不要写成对谁都无底线宠溺的万能慈母。'
+            },
+            '避世': {
+                key: '避世', icon: '🕊️', color: '#475569', bg: '#e2e8f0',
+                summary: '喜清静，礼佛、抄经、养花喂鸟，不愿卷入宫斗是非。',
+                likes: '安静陪伴、谈经礼佛、侍弄花鸟、真诚而不喧闹', dislikes: '搬弄是非、争宠告状、喧哗张扬、把俗务麻烦带到她面前',
+                actionLabel: '静陪抄经，不谈是非',
+                aiGuide: '她疏淡清净，不爱见客，也不爱听后宫争端。常以“乏了”“随缘”“不谈这些”淡淡带过，不会热络地替谁出头。与她相处要安静、真诚、有分寸；喧闹造作或拉她站队只会让她回避厌烦。'
+            }
+        };
+        const DOWAGER_ATTITUDE_BANDS = [
+            { min: 80, label: '视若己出', color: '#b91c1c', bg: '#fee2e2', aiHint: '已把玩家当作极亲近的小辈，会护短、替她打算，也敢直说体己话；但仍有自己的性格和脾气，不会变成没有底线的应声虫。' },
+            { min: 60, label: '颇为亲近', color: '#c2410c', bg: '#ffedd5', aiHint: '愿意多照拂、说几句体己话，有赏赐与回护；但不会无端溺爱，仍会以她的方式敲打或试探。' },
+            { min: 40, label: '渐有好感', color: '#a16207', bg: '#fef9c3', aiHint: '对她的观感还不错，面上客气，愿意给些颜面；尚在观察，不宜写成亲如母女。' },
+            { min: 20, label: '审慎观望', color: '#475569', bg: '#e2e8f0', aiHint: '客气而疏离，以礼相待却未上心；会观察她的品性、才干与是否懂事，语言可有距离感。' },
+            { min: 0, label: '冷眼相待', color: '#991b1b', bg: '#fee2e2', aiHint: '几乎不喜玩家，态度冷淡、挑剔或懒得应付；不会被一两句奉承哄好，可能当众敲打或干脆不见。' }
+        ];
+        const DOWAGER_GUARD = {
+            normalMax: 4, bigGainMax: 10, normalLoss: -4, severeLoss: -15,
+            bigGainEvidence: /(寿宴|贺寿|亲手抄经|抄经|侍疾|病中侍奉|救太后|护驾|解围|救驾|为太后|进献|赈灾|平定|查明|揭穿|产下|诞下|喜得皇嗣|添了皇孙)/,
+            severeEvidence: /(下毒|毒害|谋害太后|诅咒太后|厌胜|巫蛊|冲撞太后|大不敬|秽乱|私通|戕害皇嗣|残害皇嗣|欺君|逼宫|谋反)/
+        };
+        let lastDowagerResult = '';
 
-        function isPlayerMotherName(motherName) {
-            return !motherName || motherName === '玩家' || motherName === gameState.playerName;
+        function ensureDowagerState() {
+            if (gameState.dowagerPersonality === '亲和') gameState.dowagerPersonality = '宽和';
+            if (!DOWAGER_PERSONALITIES[gameState.dowagerPersonality]) gameState.dowagerPersonality = '精敏';
+            const df = Number(gameState.dowagerFavor);
+            gameState.dowagerFavor = isFinite(df) ? Math.max(0, Math.min(100, Math.round(df))) : 20;
+            gameState.dowagerMeet = Math.max(0, Math.floor(Number(gameState.dowagerMeet) || 0));
+            if (!Array.isArray(gameState.dowagerLog)) gameState.dowagerLog = [];
+            return gameState;
+        }
+        function getDowagerAttitudeBand(favor) {
+            const f = Math.max(0, Math.min(100, Number(favor) || 0));
+            return DOWAGER_ATTITUDE_BANDS.find(b => f >= b.min) || DOWAGER_ATTITUDE_BANDS[DOWAGER_ATTITUDE_BANDS.length - 1];
+        }
+        function getDowagerAttitudeLabel(favor) { return getDowagerAttitudeBand(favor).label; }
+        function computeInitialDowagerFavor() {
+            const charm = Number(statsConfig.charm && statsConfig.charm.v) || 500;
+            const charisma = Number(statsConfig.charisma && statsConfig.charisma.v) || 500;
+            const family = getNpcFamilyLevel({ bg: gameState.playerBg || '' });
+            let base = 18 + Math.round((charm + charisma - 1000) / 80) - Math.max(0, family - 4);
+            if (gameState.dowagerPersonality === '宽和') base += 4;
+            if (gameState.dowagerPersonality === '擅权') base -= 2;
+            if (gameState.dowagerPersonality === '避世') base -= 1;
+            return Math.max(5, Math.min(45, Math.round(base)));
+        }
+        function initializeDowagerForNewGame() {
+            const uiVal = (document.getElementById('dowager-personality-val') && document.getElementById('dowager-personality-val').innerText || '精敏').trim();
+            gameState.dowagerPersonality = DOWAGER_PERSONALITIES[uiVal] ? uiVal : (uiVal === '亲和' ? '宽和' : '精敏');
+            gameState.dowagerMeet = 0;
+            gameState.dowagerLog = [];
+            gameState.dowagerFavor = computeInitialDowagerFavor();
+            updateDowagerStatsLine();
+            return gameState.dowagerFavor;
+        }
+        function updateDowagerStatsLine() {
+            const el = document.getElementById('player-dowager-val');
+            if (!el) return;
+            ensureDowagerState();
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            el.innerText = `${p.icon} ${p.key} · ${gameState.dowagerFavor}/100 · ${getDowagerAttitudeLabel(gameState.dowagerFavor)}`;
+        }
+        function adjustDowagerFavor(delta, reason, opts = {}) {
+            ensureDowagerState();
+            const oldFavor = gameState.dowagerFavor;
+            const oldBand = getDowagerAttitudeLabel(oldFavor);
+            const raw = Math.round(Number(delta) || 0);
+            const newFavor = Math.max(0, Math.min(100, oldFavor + raw));
+            const applied = newFavor - oldFavor;
+            if (applied === 0 && raw !== 0) {
+                return { delta: 0, oldFavor, newFavor, oldBand, newBand: oldBand };
+            }
+            gameState.dowagerFavor = newFavor;
+            gameState.dowagerMeet = (Number(gameState.dowagerMeet) || 0) + 1;
+            gameState.dowagerLog.push({
+                at: `入宫${gameState.year}年${gameState.month}月${periods[gameState.period]}`,
+                delta: applied, favor: newFavor,
+                reason: String(reason || '请安'),
+                text: String(opts.logText || opts.text || '')
+            });
+            if (gameState.dowagerLog.length > 30) gameState.dowagerLog.splice(0, gameState.dowagerLog.length - 30);
+            const newBand = getDowagerAttitudeLabel(newFavor);
+            if (opts.chronicle && applied !== 0) {
+                const sign = applied > 0 ? '+' : '';
+                logToChronicle(`【建章宫】${opts.chronicleText || (reason + '。')}太后好感 ${sign}${applied}（当前 ${newFavor}/100 · ${newBand}）。`);
+            }
+            if (!opts.silent && applied !== 0) {
+                showToast(`🏮 太后好感 ${applied > 0 ? '+' : ''}${applied}（当前 ${newFavor}/100 · ${newBand}）`);
+            }
+            updateDowagerStatsLine();
+            return { delta: applied, oldFavor, newFavor, oldBand, newBand };
+        }
+        function resolveDowagerDelta(rawDelta, narrativeText) {
+            let delta = Math.trunc(Number(rawDelta) || 0);
+            if (!delta) return 0;
+            if (delta > 0) return Math.min(delta, DOWAGER_GUARD.bigGainEvidence.test(narrativeText) ? DOWAGER_GUARD.bigGainMax : DOWAGER_GUARD.normalMax);
+            return Math.max(delta, DOWAGER_GUARD.severeEvidence.test(narrativeText) ? DOWAGER_GUARD.severeLoss : DOWAGER_GUARD.normalLoss);
+        }
+        function buildDowagerPromptText() {
+            ensureDowagerState();
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            const band = getDowagerAttitudeBand(gameState.dowagerFavor);
+            const recent = (gameState.dowagerLog || []).slice(-6).map(l => `- ${l.at}｜${l.reason}｜好感${l.delta > 0 ? '+' : ''}${l.delta}→${l.favor}`).join('\n');
+            return `\n【建章宫 · 太后档案（必须严格遵守，绝不能写成固定慈祥模板）】
+太后性格：【${p.key}】${p.summary}
+性格行为准则：${p.aiGuide}
+她喜欢：${p.likes}；她厌恶：${p.dislikes}
+太后对玩家的当前好感：${gameState.dowagerFavor}/100（${band.label}）。${band.aiHint}
+玩家与太后互动次数：${gameState.dowagerMeet || 0} 次。
+${recent ? `太后相关近事：\n${recent}\n` : ''}`;
+        }
+        function buildDowagerRuleText() {
+            ensureDowagerState();
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            const band = getDowagerAttitudeBand(gameState.dowagerFavor);
+            let s = `【太后性格与好感铁律】太后是【${p.key}】，不是固定和蔼的慈祥老太太。${p.aiGuide}\n她当前对玩家好感 ${gameState.dowagerFavor}/100（${band.label}）：${band.aiHint}\n`;
+            if (String(gameState.currentLoc || '').includes('太后')) {
+                s += `【当前场景：建章宫 / 太后寝宫】玩家正在太后面前。若写太后，她的每一句台词、每一个眼神、赏罚与是否留客，都必须让读者看出她是【${p.key}】而不是别人的复印件。\n`;
+            }
+            s += `只有太后本人出场且玩家言行/事件确实改变她的观感时，才在回复末尾输出 [太后好感:+N] 或 [太后好感:-N]（普通±1~2，投其所好或触怒±2~5，大事±6~10）；不要让一次平淡问安涨很多，也不要每见一次就无理由加满。\n`;
+            return s;
+        }
+        function openDowagerVisit() {
+            ensureDowagerState();
+            lastDowagerResult = '';
+            renderDowagerPanel();
+            showModal('dowager-modal');
+        }
+        function renderDowagerPanel() {
+            const box = document.getElementById('dowager-panel-content');
+            if (!box) return;
+            ensureDowagerState();
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            const band = getDowagerAttitudeBand(gameState.dowagerFavor);
+            const favor = Number(gameState.dowagerFavor) || 0;
+            const barW = Math.max(0, Math.min(100, favor));
+            const recent = (gameState.dowagerLog || []).slice(-3).reverse().map(l => `<li style="margin:3px 0;">${escapeHTML(l.at)} · ${escapeHTML(l.reason)} · 好感 ${l.delta > 0 ? '+' : ''}${l.delta}</li>`).join('');
+            const lastHtml = lastDowagerResult ? `<div style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:9px 11px;margin:10px 0;font-size:13px;line-height:1.65;">${escapeHTML(lastDowagerResult).replace(/\n/g, '<br>')}</div>` : '';
+            const noAp = (Number(gameState.ap) || 0) <= 0 ? 'disabled' : '';
+            box.innerHTML = `
+                <div style="text-align:center;padding:4px 0 8px;">
+                    <div style="font-size:46px;line-height:1;">${p.icon}</div>
+                    <h3 style="margin:6px 0 2px;color:#7c2d12;">建章宫 · ${p.key}太后</h3>
+                    <div style="font-size:12px;color:#78563a;">${escapeHTML(p.summary)}</div>
+                </div>
+                <div style="background:${p.bg};border-radius:12px;padding:10px 12px;color:${p.color};font-size:13px;line-height:1.65;">
+                    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <b>太后对你的好感：${favor}/100</b>
+                        <span style="font-weight:bold;color:${band.color};">${band.label}</span>
+                    </div>
+                    <div style="height:9px;background:rgba(255,255,255,.7);border-radius:9px;overflow:hidden;margin:7px 0;"><div style="height:9px;width:${barW}%;background:linear-gradient(90deg,#f59e0b,#dc2626);border-radius:9px;"></div></div>
+                    <div style="font-size:12px;">${escapeHTML(band.aiHint)}</div>
+                    <div style="margin-top:5px;font-size:12px;"><b>喜好：</b>${escapeHTML(p.likes)}</div>
+                    <div style="font-size:12px;"><b>厌恶：</b>${escapeHTML(p.dislikes)}</div>
+                </div>
+                ${lastHtml}
+                <div style="font-size:12px;color:#6b7280;margin:8px 0;">本旬剩余行动点：${Number(gameState.ap) || 0}/${BEDROOM_AP_MAX}（每次请安耗 1 点；也可直接去建章宫与太后自由对谈，让 AI 按她的性格回应）</div>
+                <div class="bed-grid">
+                    <div class="bed-card" style="border-color:#f3c677;background:#fffaf0;">
+                        <div class="bed-name">🙇 依礼问安</div>
+                        <div class="bed-desc">最稳妥的礼数。精敏太后会留意你的分寸，宽和太后更领情，避世太后未必有空见你。</div>
+                        <button class="bed-btn" style="margin-top:6px;background:#b45309;" onclick="dowagerPoliteness()" ${noAp}>入殿问安（1 行动点）</button>
+                    </div>
+                    <div class="bed-card" style="border-color:#f3c677;background:#fffaf0;">
+                        <div class="bed-name">🎯 ${escapeHTML(p.actionLabel)}</div>
+                        <div class="bed-desc">投其所好、投石问路。对了她的脾胃会明显增好感，不合脾性也可能惹她不快。</div>
+                        <button class="bed-btn" style="margin-top:6px;background:#b45309;" onclick="dowagerPleasing()" ${noAp}>${escapeHTML(p.actionLabel)}（1 行动点）</button>
+                    </div>
+                </div>
+                ${recent ? `<div style="margin-top:10px;font-size:12px;color:#6b7280;"><b>近况</b><ul style="margin:4px 0 0;padding-left:18px;">${recent}</ul></div>` : ''}
+            `;
+        }
+        function applyDowagerVisitResult(delta, text, actionLabel) {
+            const beforeBand = getDowagerAttitudeLabel(gameState.dowagerFavor);
+            const res = adjustDowagerFavor(delta, actionLabel, { silent: true, chronicle: true, chronicleText: text, logText: actionLabel });
+            let msg = text;
+            if (res.delta !== 0) msg += `\n太后好感 ${res.delta > 0 ? '+' : ''}${res.delta}（当前 ${gameState.dowagerFavor}/100 · ${getDowagerAttitudeLabel(gameState.dowagerFavor)}）`;
+            else msg += '\n（此次太后观感没有变化）';
+            if (beforeBand !== res.newBand) msg += `\n👉 太后对你的态度已转为：${res.newBand}`;
+            lastDowagerResult = msg;
+            showToast(`🏮 太后好感 ${res.delta > 0 ? '+' : ''}${res.delta}（当前 ${gameState.dowagerFavor}/100）`);
+            autoSave();
+            renderDowagerPanel();
+            const sceneModal = document.getElementById('scene-modal');
+            if (sceneModal && sceneModal.classList.contains('active')) renderSceneActivities();
+        }
+        function dowagerPoliteness() {
+            if (!spendBedroomAp(1)) return;
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            let delta = 1, text = '';
+            if (p.key === '精敏') {
+                text = '你依足礼数问安。精敏太后放下茶盏，不冷不热地问了几句起居与宫务，目光一直在打量你。';
+                if ((statsConfig.intel && statsConfig.intel.v) >= 700) { delta = 2; text += '你答话条理分明，她微微颔首：“还算周全。”'; }
+            } else if (p.key === '擅权') {
+                text = '你恭恭敬敬行礼，把姿态放得很低。擅权太后受了你这一礼，不咸不淡地提点两句，倒也没为难。';
+                delta = getRankIndex(gameState.rank) >= 4 ? 2 : 1;
+            } else if (p.key === '宽和') {
+                delta = 2;
+                text = '你才屈膝，宽和太后便叫了起，命人看茶，又问你近日吃得可好、睡得可安稳。';
+            } else {
+                delta = Math.random() < 0.6 ? 1 : 0;
+                text = delta ? '避世太后本在廊下逗鸟，见你安静行礼，只点了点头，同你说了几句经文，神情倒还平和。' : '你安静行了礼。避世太后正念着经，只摆摆手示意你自便，并未多谈。';
+            }
+            applyDowagerVisitResult(delta, text, '依礼问安');
+        }
+        function dowagerPleasing() {
+            if (!spendBedroomAp(1)) return;
+            const p = DOWAGER_PERSONALITIES[gameState.dowagerPersonality];
+            const c = (v, a, b) => Math.max(a, Math.min(b, v));
+            const favor = Number(gameState.dowagerFavor) || 0;
+            let score = 0, chance = 0, successText = '', failText = '', successDelta = 0, failDelta = 0;
+            if (p.key === '精敏') {
+                score = ((Number(statsConfig.intel && statsConfig.intel.v) || 500) + (Number(statsConfig.cunning && statsConfig.cunning.v) || 500)) / 20;
+                chance = c(0.32 + (score - 50) * 0.006 + (favor - 40) * 0.002, 0.15, 0.85);
+                successDelta = 2 + Math.floor(score / 50); failDelta = -2;
+                successText = '你只挑了几件宫务上的实务向她请教，说得有理有据。精敏太后眼底闪过一点赞许，难得多提点了你两句。';
+                failText = '你话还没说完，精敏太后便轻轻搁下茶盏：“這些场面话，不必拿到哀家面前说。”你只得低头告罪。';
+            } else if (p.key === '擅权') {
+                const rankIdx = Math.max(0, getRankIndex(gameState.rank));
+                score = ((Number(statsConfig.charisma && statsConfig.charisma.v) || 500) + rankIdx * 50) / 14;
+                chance = c(0.32 + (score - 50) * 0.006 + (favor - 40) * 0.002, 0.15, 0.85);
+                successDelta = 3 + (score >= 70 ? 1 : 0); failDelta = -2;
+                successText = '你言辞恭顺，处处把太后摆在皇帝之上，又恰到好处地透出“愿听太后提点”的意思。擅权太后唇边有了笑意，留你说了好一会儿话。';
+                failText = '你话说得漂亮，擅权太后却眯了眯眼：“你倒会拿哀家做筏子。”她没发大火，只让你碰了一鼻子灰。';
+            } else if (p.key === '宽和') {
+                score = (Number(statsConfig.charisma && statsConfig.charisma.v) || 500) / 10;
+                chance = c(0.55 + (score - 50) * 0.004 + (favor - 40) * 0.002, 0.3, 0.9);
+                successDelta = 3; failDelta = 1;
+                successText = '你陪宽和太后闲话家常，又说了一段宫里孩子闹出的趣事，逗得她眉开眼笑，亲手递了碟点心来。';
+                failText = '你坐在一旁陪着说了会儿话，宽和太后虽未特别热络，仍温声让你用了茶才走。';
+            } else {
+                score = (Number(statsConfig.intel && statsConfig.intel.v) || 500) / 10;
+                chance = c(0.42 + (score - 50) * 0.006 + (favor - 40) * 0.002, 0.15, 0.85);
+                successDelta = 3; failDelta = 0;
+                successText = '你不提后宫是非，只安静陪着避世太后抄了一页经，偶尔应一两句话。殿里很静，她反倒比平日多留了你片刻。';
+                failText = '你刻意寻了清净话题，避世太后只淡淡“嗯”了一声，没再多言。';
+            }
+            const success = Math.random() < chance;
+            applyDowagerVisitResult(success ? successDelta : failDelta, success ? successText : failText, p.actionLabel);
         }
 
-        // 取得某位生母名下的“子嗣名字数组”；生母既不是玩家也不是后宫成员时返回 null
+        /* ================= 👶 皇嗣玉牒 · 培养 · 过继系统 ================= */
+        const defaultBabyAvatar = "https://i.postimg.cc/zBybjBPX/ying-er.png";
+        const CHILD_PLANS = {
+            '顺其自然': { icon: '🌱', desc: '不逼不纵：每月随机温习文或武，进步平缓，身心与勤勉都较平稳。', ai: '按孩子自己的节奏读书习艺，进步较慢但均衡。' },
+            '勤学苦练': { icon: '📚', desc: '每月主攻文或武，进步最快；但体质、主见会缓降，陪伴也会少些，生病时应先养病。', ai: '课业繁重，进步明显，但容易累着，也可能少了些自己的主意。' },
+            '重在实践': { icon: '🏹', desc: '读书习艺进步较慢，但能力、主见与体质长得快；勤勉会略降，是最像“历练”的路子。', ai: '注重在实践中长本事，能力与主见突出，体力好，但案头功夫略慢。' },
+            '休息玩乐': { icon: '🎈', desc: '这一旬不排课业：体质和亲近感会涨，勤勉会明显下降；病后调养可以选它。', ai: '以歇息玩乐为主，身体与亲近感增长，但学业会荒废一段。' }
+        };
+        const CHILD_PLAN_ORDER = ['顺其自然', '勤学苦练', '重在实践', '休息玩乐'];
+        const CHILD_GROWTH_FIELDS = { '学识': 'literary', '才艺': 'martial', '武艺': 'martial', '能力': 'ability', '主见': 'independence', '勤勉': 'diligence', '体质': 'health', '亲厚': 'affection', '器重': 'favorOfEmperor', '天资': 'talent' };
+        let editingChildIndex = -1;
+        let lastChildResult = '';
+
+        function isPlayerMotherName(motherName) {
+            return !motherName || motherName === '玩家' || motherName === '我' || motherName === gameState.playerName;
+        }
+        function canonicalizeMotherName(rawName) {
+            if (isPlayerMotherName(rawName)) return gameState.playerName || '玩家';
+            return String(rawName == null ? '' : rawName).trim();
+        }
+        function isSameMotherName(a, b) { return canonicalizeMotherName(a) === canonicalizeMotherName(b); }
         function getMotherChildRefs(motherName) {
             if (isPlayerMotherName(motherName)) {
                 if (!Array.isArray(gameState.children)) gameState.children = [];
                 return gameState.children;
             }
-            const mother = (gameState.harem || []).find(h => h.name === motherName);
+            const mother = (gameState.harem || []).find(h => h && h.name === motherName);
             if (!mother) return null;
             if (!Array.isArray(mother.children)) mother.children = [];
             return mother.children;
         }
-
-        // 旧档兼容转换：把以前纯名字的子嗣无缝升级为拥有年龄、天资和小像的对象
-        function syncRoyalChildren() {
-            if (!gameState.royalChildren) gameState.royalChildren = [];
-            
-            // 扫描玩家旧子嗣
-            if (gameState.children && gameState.children.length > 0) {
-                gameState.children.forEach(cName => {
-                    let existing = gameState.royalChildren.find(rc => rc.name === cName);
-                    if (!existing) {
-                        gameState.royalChildren.push({
-                            name: cName,
-                            gender: (cName.includes("女") || cName.includes("公主")) ? "皇女" : "皇子",
-                            mother: gameState.playerName || "玩家",
-                            age: 1,
-                            talent: 85,
-                            personality: "聪颖内敛",
-                            image: defaultBabyAvatar
-                        });
-                    } else if (!existing.image) {
-                        existing.image = defaultBabyAvatar;
-                    }
-                });
+        function getChildPeriodKey() { return `${gameState.year}-${gameState.month}-${gameState.period}`; }
+        function clampRoyalNumber(n, min = 0, max = 100) {
+            const v = Number(n);
+            if (!isFinite(v)) return min;
+            return Math.max(min, Math.min(max, v));
+        }
+        function roundRoyalNumber(n, digits = 1) {
+            const p = Math.pow(10, digits);
+            return Math.round((Number(n) || 0) * p) / p;
+        }
+        function inferChildTemperamentType(personality) {
+            const s = String(personality || '');
+            if (/(内向|温润|内敛|深沉|内秀|娇憨|胆小|安静|敏感|怯生)/.test(s)) return '内向';
+            if (/(外向|活泼|灵动|骄纵|桀骜|爽朗|好动|张扬|争强|聪颖敏捷)/.test(s)) return '外向';
+            return '中庸';
+        }
+        function computeChildTemperamentNote(ch) {
+            const t = ch.temperamentType || inferChildTemperamentType(ch.personality);
+            const d = Number(ch.independence) || 0;
+            if (d > 70) return ({ '内向': '偏执', '中庸': '固执', '外向': '果断' })[t] || t;
+            if (d < 30) return ({ '内向': '孤僻', '中庸': '软弱', '外向': '幼稚' })[t] || t;
+            if ((Number(ch.diligence) || 0) < 30) return ({ '内向': '散漫', '中庸': '贪玩', '外向': '顽劣' })[t] || t;
+            if (d > 40 && d < 60) return ({ '内向': '温和', '中庸': '乐观', '外向': '开朗' })[t] || t;
+            return ({ '内向': '沉静内敛', '中庸': '端稳平和', '外向': '明朗爽直' })[t] || t;
+        }
+        function evaluateRoyalChild(ch) {
+            if (!ch || ch.isDead || ch.status === '殁') return '—';
+            if ((Number(ch.age) || 0) < 5) return '尚幼';
+            const sum = (Number(ch.literary) || 0) + (Number(ch.martial) || 0) + (Number(ch.talent) || 0);
+            if (sum > 250 && ch.talent > 80 && ch.ability > 80 && ch.independence > 30) return '不世奇才';
+            if (sum > 220 && ch.talent > 70 && ch.ability > 50) return '七窍玲珑';
+            if (sum > 150 && ch.talent > 60 && ch.ability > 50) return '未来可期';
+            if (ch.talent < 30 && ch.diligence < 30) return '冥顽不灵';
+            if (ch.talent < 50 && ch.diligence < 50) return '难成大器';
+            return '暂无';
+        }
+        function createRoyalChildRecord(base = {}, migrated = false) {
+            const b = base && typeof base === 'object' ? base : {};
+            const age = Math.max(0, parseInt(b.age, 10) || 0);
+            const talent = clampRoyalNumber(isFinite(Number(b.talent)) ? Number(b.talent) : 75, 0, 100);
+            const rawGender = String(b.gender || '').trim();
+            const gender = (rawGender === '皇女' || rawGender === '公主' || rawGender === '女') ? '皇女' : '皇子';
+            const rawName = String(b.name || '').trim() || '无名皇嗣';
+            const rawMom = b.mother || b.birthMother || gameState.playerName || '玩家';
+            const mother = canonicalizeMotherName(rawMom);
+            const birthMother = canonicalizeMotherName(b.birthMother || rawMom);
+            const personality = String(b.personality || '聪颖敏捷').trim() || '聪颖敏捷';
+            const hasGrowth = ['literary', 'martial', 'ability', 'health'].some(k => typeof b[k] === 'number' && isFinite(b[k]));
+            const hasHistory = migrated || (age > 0 && !hasGrowth);
+            const randInd = 30 + Math.floor(Math.random() * 41);
+            const randDil = 30 + Math.floor(Math.random() * 41);
+            const rec = Object.assign({}, b, {
+                name: rawName, gender,
+                mother, birthMother, age, talent, personality,
+                temperamentType: b.temperamentType || inferChildTemperamentType(personality),
+                image: b.image || defaultBabyAvatar,
+                isDead: !!b.isDead,
+                status: ['寻常', '抱恙', '病重'].includes(b.status) ? b.status : (b.isDead ? '殁' : '寻常'),
+                health: roundRoyalNumber(clampRoyalNumber(typeof b.health === 'number' ? b.health : (50 + talent * 0.2 + (Math.random() * 10 - 5) + (hasHistory ? Math.min(10, age * 0.8) : 0)), 0, 100), 1),
+                literary: roundRoyalNumber(clampRoyalNumber(typeof b.literary === 'number' ? b.literary : (hasHistory ? Math.max(0, age - 4) * 2 + talent * 0.08 : 0), 0, 100), 1),
+                martial: roundRoyalNumber(clampRoyalNumber(typeof b.martial === 'number' ? b.martial : (hasHistory ? Math.max(0, age - 4) * 1.5 + talent * 0.06 : 0), 0, 100), 1),
+                ability: roundRoyalNumber(clampRoyalNumber(typeof b.ability === 'number' ? b.ability : (hasHistory ? Math.max(0, age - 4) * 1.0 + 5 : 0), 0, 100), 1),
+                independence: roundRoyalNumber(clampRoyalNumber(typeof b.independence === 'number' ? b.independence : randInd, 0, 100), 1),
+                diligence: roundRoyalNumber(clampRoyalNumber(typeof b.diligence === 'number' ? b.diligence : randDil, 0, 100), 1),
+                affection: roundRoyalNumber(clampRoyalNumber(typeof b.affection === 'number' ? b.affection : (isPlayerMotherName(rawMom) ? 60 : 15), 0, 100), 1),
+                favorOfEmperor: roundRoyalNumber(clampRoyalNumber(typeof b.favorOfEmperor === 'number' ? b.favorOfEmperor : (Math.round(talent * 0.25) + (isPlayerMotherName(rawMom) ? 8 : 0)), 0, 100), 1),
+                influence: roundRoyalNumber(clampRoyalNumber(typeof b.influence === 'number' ? b.influence : 0, 0, 100), 1),
+                plan: CHILD_PLANS[b.plan] ? b.plan : '顺其自然',
+                lastTeachKey: b.lastTeachKey || '', lastCareKey: b.lastCareKey || '', lastSummonKey: b.lastSummonKey || '',
+                adoptionHistory: Array.isArray(b.adoptionHistory) ? b.adoptionHistory : [],
+                growthLog: Array.isArray(b.growthLog) ? b.growthLog : []
+            });
+            rec.temperamentNote = computeChildTemperamentNote(rec);
+            rec.evaluation = rec.isDead ? '—' : evaluateRoyalChild(rec);
+            rec.isAdopted = !isSameMotherName(rec.mother, rec.birthMother);
+            return rec;
+        }
+        function normalizeRoyalChildRecord(ch) {
+            const normalized = createRoyalChildRecord(ch);
+            Object.assign(ch, normalized);
+            return ch;
+        }
+        function recomputeRoyalChild(ch) {
+            if (!ch) return;
+            ch.temperamentType = ch.temperamentType || inferChildTemperamentType(ch.personality);
+            ch.temperamentNote = computeChildTemperamentNote(ch);
+            ch.isAdopted = !isSameMotherName(ch.mother, ch.birthMother);
+            ch.evaluation = ch.isDead ? '—' : evaluateRoyalChild(ch);
+            return ch;
+        }
+        function adjustChildStat(ch, key, delta) {
+            const allowed = ['talent', 'health', 'literary', 'martial', 'ability', 'independence', 'diligence', 'affection', 'favorOfEmperor', 'influence'];
+            if (!ch || !allowed.includes(key)) return;
+            const d = Number(delta) || 0;
+            ch[key] = roundRoyalNumber(clampRoyalNumber((Number(ch[key]) || 0) + d, 0, 100), 1);
+        }
+        function applyChildGrowthTag(ch, fieldName, rawDelta, source = '') {
+            const key = CHILD_GROWTH_FIELDS[String(fieldName || '').trim()];
+            if (!ch || !key) return null;
+            let delta = Number(rawDelta);
+            if (!isFinite(delta) || delta === 0) return null;
+            const cap = key === 'talent' ? 2 : 5;
+            const applied = roundRoyalNumber(Math.max(-cap, Math.min(cap, delta)), 1);
+            adjustChildStat(ch, key, applied);
+            recomputeRoyalChild(ch);
+            ch.growthLog.push({ at: getChildPeriodKey(), text: `${fieldName} ${applied > 0 ? '+' : ''}${applied}（${source}）` });
+            if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            return applied;
+        }
+        function findRoyalChildByName(rawName) {
+            const q = String(rawName == null ? '' : rawName).trim();
+            if (!q || !Array.isArray(gameState.royalChildren)) return null;
+            return gameState.royalChildren.find(ch => ch && ch.name === q) || gameState.royalChildren.find(ch => ch && ch.name && (ch.name.includes(q) || q.includes(ch.name))) || null;
+        }
+        function describeMotherName(name) {
+            const n = canonicalizeMotherName(name);
+            if (isPlayerMotherName(n)) return '你';
+            const h = (gameState.harem || []).find(h => h && h.name === n);
+            if (h) return `${h.name}${h.isDead ? '（已故）' : ''}`;
+            return n || '不详';
+        }
+        function isDisgracedRank(rank) {
+            const s = String(rank || '');
+            return /冷宫|庶人|废妃|废后|罪妾|已故|病逝|毒发|殁/.test(s);
+        }
+        function isPlayerEmpress() { return normalizeRankName(gameState.rank) === '皇后'; }
+        function removeRoyalChildFromAllMotherRefs(ch) {
+            if (!ch) return;
+            const name = ch.name;
+            if (Array.isArray(gameState.children)) gameState.children = gameState.children.filter(n => n !== name);
+            (gameState.harem || []).forEach(h => { if (h && Array.isArray(h.children)) h.children = h.children.filter(n => n !== name); });
+        }
+        function addRoyalChildToMotherRefs(ch) {
+            if (!ch) return;
+            const refs = getMotherChildRefs(canonicalizeMotherName(ch.mother));
+            if (refs && !refs.includes(ch.name)) refs.push(ch.name);
+        }
+        function renameRoyalChildInAllRefs(oldName, newName) {
+            if (!oldName || !newName || oldName === newName) return;
+            if (Array.isArray(gameState.children)) gameState.children = gameState.children.map(n => n === oldName ? newName : n);
+            (gameState.harem || []).forEach(h => { if (h && Array.isArray(h.children)) h.children = h.children.map(n => n === oldName ? newName : n); });
+        }
+        function resolveAdoptionMotherName(rawName) {
+            const s = String(rawName == null ? '' : rawName).trim();
+            if (!s) return null;
+            if (isPlayerMotherName(s)) return gameState.playerName || '玩家';
+            const h = (gameState.harem || []).find(h => h && !h.isDead && (h.name === s || h.name.includes(s) || s.includes(h.name)));
+            return h ? h.name : null;
+        }
+        function adoptChildTo(ch, newMother, memo = '') {
+            if (!ch) return false;
+            syncRoyalChildren();
+            const targetName = canonicalizeMotherName(newMother);
+            const oldMother = canonicalizeMotherName(ch.mother || '');
+            if (isSameMotherName(oldMother, targetName)) return false;
+            const newRefs = getMotherChildRefs(targetName);
+            if (!newRefs) return false;
+            const oldRefs = getMotherChildRefs(oldMother);
+            if (oldRefs) {
+                for (let i = oldRefs.length - 1; i >= 0; i--) if (oldRefs[i] === ch.name) oldRefs.splice(i, 1);
             }
-            // 扫描妃嫔旧子嗣
+            if (!newRefs.includes(ch.name)) newRefs.push(ch.name);
+            ch.mother = targetName;
+            if (!ch.birthMother) ch.birthMother = oldMother || targetName;
+            ch.birthMother = canonicalizeMotherName(ch.birthMother);
+            if (!Array.isArray(ch.adoptionHistory)) ch.adoptionHistory = [];
+            const isBackToBirth = isSameMotherName(ch.mother, ch.birthMother);
+            const kind = isBackToBirth ? '归宗' : '过继';
+            const at = `入宫${gameState.year}年${gameState.month}月${periods[gameState.period]}`;
+            ch.adoptionHistory.push({ at, from: oldMother, to: targetName, kind, memo: memo || '' });
+            if (ch.adoptionHistory.length > 30) ch.adoptionHistory.splice(0, ch.adoptionHistory.length - 30);
+            recomputeRoyalChild(ch);
+            const childTitle = ch.gender === '皇女' ? '公主' : '皇子';
+            const verb = isBackToBirth ? '归宗至生母' : '过继至';
+            logToChronicle(`【玉牒改记】${childTitle}${ch.name}自${oldMother || '不明'}名下${verb}${targetName}膝下${memo ? `（${memo}）` : ''}。`);
+            return true;
+        }
+        function syncRoyalChildren() {
+            if (!Array.isArray(gameState.royalChildren)) gameState.royalChildren = [];
+            const addMissing = (cName, mother, defaultTalent, defaultAge, defaultPersonality) => {
+                const name = String(cName || '').trim();
+                if (!name) return;
+                let existing = gameState.royalChildren.find(rc => rc && rc.name === name);
+                if (!existing) {
+                    existing = createRoyalChildRecord({
+                        name,
+                        gender: (name.includes('女') || name.includes('公主')) ? '皇女' : '皇子',
+                        mother, birthMother: mother, age: defaultAge, talent: defaultTalent,
+                        personality: defaultPersonality, image: defaultBabyAvatar
+                    }, false);
+                    gameState.royalChildren.push(existing);
+                } else if (!existing.birthMother) {
+                    existing.birthMother = canonicalizeMotherName(mother);
+                }
+            };
+            if (gameState.children && gameState.children.length > 0) {
+                gameState.children.forEach(cName => addMissing(cName, gameState.playerName || '玩家', 85, 1, '聪颖内敛'));
+            }
             if (gameState.harem && gameState.harem.length > 0) {
                 gameState.harem.forEach(h => {
-                    if (h.children && h.children.length > 0) {
-                        h.children.forEach(cName => {
-                            let existing = gameState.royalChildren.find(rc => rc.name === cName);
-                            if (!existing) {
-                                gameState.royalChildren.push({
-                                    name: cName,
-                                    gender: (cName.includes("女") || cName.includes("公主")) ? "皇女" : "皇子",
-                                    mother: h.name,
-                                    age: 1,
-                                    talent: 75,
-                                    personality: "性情温顺",
-                                    image: defaultBabyAvatar
-                                });
-                            } else if (!existing.image) {
-                                existing.image = defaultBabyAvatar;
-                            }
-                        });
+                    if (h && h.children && h.children.length > 0) {
+                        h.children.forEach(cName => addMissing(cName, h.name, 75, 1, '性情温顺'));
                     }
                 });
             }
+            gameState.royalChildren.forEach(ch => { if (ch) normalizeRoyalChildRecord(ch); });
         }
-
-        // 打开子嗣名册（图文并茂展示）
+        function canPlayerManageChild(ch) {
+            return !!ch && !ch.isDead && (isPlayerMotherName(ch.mother) || isPlayerEmpress());
+        }
+        function canPlayerAdoptChild(ch) {
+            return !!ch && !ch.isDead && (Number(ch.age) || 0) < 18 && !isPlayerMotherName(ch.mother);
+        }
+        function canReturnChildToBirthMother(ch) {
+            if (!ch || ch.isDead || (Number(ch.age) || 0) >= 18 || !ch.birthMother) return false;
+            if (isSameMotherName(ch.mother, ch.birthMother)) return false;
+            return !!resolveAdoptionMotherName(ch.birthMother);
+        }
+        function isEligibleConsortAdopter(h, ch) {
+            if (!h || h.isDead || !ch || h.name === ch.mother) return false;
+            if (/皇后|冷宫|庶人|废妃|废后|罪妾|已故|病逝/.test(String(h.rank || ''))) return false;
+            if ((Number(h.favor) || 0) < 10) return false;
+            if ((Number(h.pregnancy) || 0) > 0) return false;
+            if (Array.isArray(h.children) && h.children.length >= 5) return false;
+            return true;
+        }
+        function getEmperorAdoptionModifier() {
+            return ({ '温柔': 10, '天真': 6, '风流': 3, '刚正': 0, '冷漠': -12, '傲娇': -2, '腹黑': 0 })[gameState.empPersonality] || 0;
+        }
+        function getPlayerAdoptionChance(ch) {
+            if (!ch) return 0;
+            let score = 42 + Math.max(0, getRankIndex(gameState.rank)) * 4 + Math.round(((Number(gameState.favor) || 0) - 30) * 0.4) + Math.round(((Number(ch.affection) || 0) - 20) * 0.25) + getEmperorAdoptionModifier();
+            const mom = (gameState.harem || []).find(h => h && h.name === canonicalizeMotherName(ch.mother));
+            if (mom && !mom.isDead) {
+                score -= Math.round((Number(mom.favor) || 0) * 0.2 + Math.max(0, getRankIndex(mom.rank)) * 2);
+            } else {
+                score += 10;
+            }
+            score -= Math.min(30, (Array.isArray(gameState.children) ? gameState.children.length : 0) * 4);
+            return Math.max(0.15, Math.min(0.9, score / 100));
+        }
+        function getConsortAdoptionChance(ch, h) {
+            if (!ch || !h) return 0;
+            const kids = Array.isArray(h.children) ? h.children.length : 0;
+            let score = 35 + Math.round((Number(h.favor) || 0) * 0.35) + (5 - Math.min(5, kids)) * 5 + Math.round(((Number(h.affection) || 0) - 30) * 0.2) + getEmperorAdoptionModifier() + Math.max(0, getRankIndex(gameState.rank)) * 2;
+            score -= Math.min(15, Math.round((Number(gameState.favor) || 0) * 0.1));
+            return Math.max(0.15, Math.min(0.9, score / 100));
+        }
+        function getReturnToBirthMotherChance(ch) {
+            if (!ch || !ch.birthMother) return 0;
+            if (isPlayerMotherName(ch.birthMother)) return getPlayerAdoptionChance(ch);
+            const bm = (gameState.harem || []).find(h => h && h.name === ch.birthMother && !h.isDead);
+            if (!bm) return 0;
+            let score = 40 + (Number(bm.favor) || 0) * 0.3 + (Number(ch.affection) || 0) * 0.2 + (Number(bm.affection) || 0) * 0.15 + getEmperorAdoptionModifier() + (isPlayerEmpress() ? 10 : 0);
+            return Math.max(0.15, Math.min(0.9, score / 100));
+        }
+        function buildRoyalChildrenPromptText() {
+            syncRoyalChildren();
+            if (!gameState.royalChildren.length) return '\n【皇嗣玉牒】\n皇家玉牒尚空，膝下暂无皇嗣。\n';
+            const lines = gameState.royalChildren.map(ch => {
+                const state = ch.isDead ? '已殇' : (ch.status || '寻常');
+                const parentText = ch.isAdopted ? `生母:${ch.birthMother}，养母/当前抚养人:${ch.mother}` : `生母/母妃:${ch.mother}`;
+                return `- ${ch.gender} ${ch.name}（${ch.age}岁，${parentText}，性格:${ch.personality}，性情:${ch.temperamentNote || ch.temperamentType}，天资:${Math.round(ch.talent)}，体质:${Math.round(ch.health)}，学识:${Math.round(ch.literary)}，${ch.gender === '皇女' ? '才艺' : '武艺'}:${Math.round(ch.martial)}，能力:${Math.round(ch.ability)}，主见:${Math.round(ch.independence)}，勤勉:${Math.round(ch.diligence)}，亲厚:${Math.round(ch.affection)}，器重:${Math.round(ch.favorOfEmperor)}，评价:${ch.evaluation || '暂无'}，培养:${ch.plan}，状态:${state}）`;
+            }).join('\n');
+            return `\n【皇嗣玉牒（真实数据，必须遵守）】\n在世 ${gameState.royalChildren.filter(c => !c.isDead).length} 人，已殇 ${gameState.royalChildren.filter(c => c.isDead).length} 人。\n${lines}\n`;
+        }
+        function buildRoyalChildrenRuleText() {
+            return `【皇嗣相处与培养铁律】\n- 以上皇嗣是真实存在的人：年龄、性格、生母/养母、天资、学业与体质均以玉牒为准，不可凭空抹去、写错或换人。\n- 未满五岁尚未开蒙；皇子、皇女按年龄说话：0~3岁为襁褓婴孩，4~6岁稚语，7~12岁渐懂人事，13~17岁为少年。\n- 过继只改养母/抚养关系，生母血脉不变。过继后孩子称呼养母为母妃/母后，不可把生母写成养母。\n- 对未成年皇嗣严禁任何情爱、暧昧、性化或伴侣式描写；亲厚只是亲情。\n- 不要替玩家决定培养方案或过继。只有正文明确写出皇帝或中宫下旨时，才可输出 [过继: 皇嗣姓名|养母姓名] 或 [归宗: 皇嗣姓名]。\n- 如需写孩子确有成长或病恙，用 [皇嗣培养: 姓名|项目|+N]（项目：学识、才艺、武艺、能力、主见、勤勉、体质、亲厚、器重、天资；日常每次±1~5，天资±2）和 [皇嗣状态: 姓名|寻常/抱恙/病重]。不要用 [更新] 给孩子建档。\n`;
+        }
+        function openChildDetail(idx) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch) { showToast('这位皇嗣已不在玉牒中。'); return; }
+            lastChildResult = '';
+            renderChildDetail(idx);
+            showModal('child-detail-modal');
+        }
+        function renderChildDetail(idx) {
+            const box = document.getElementById('child-detail-content');
+            if (!box) return;
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch) { box.innerHTML = '<p>未找到这位皇嗣。</p>'; return; }
+            const key = getChildPeriodKey();
+            const alive = !ch.isDead;
+            const age = Number(ch.age) || 0;
+            const manage = canPlayerManageChild(ch);
+            const martialLabel = ch.gender === '皇女' ? '才艺' : '武艺';
+            const plan = CHILD_PLANS[ch.plan] || CHILD_PLANS['顺其自然'];
+            const tagColor = isPlayerMotherName(ch.mother) ? '#be185d' : '#1d4ed8';
+            const adopted = !isSameMotherName(ch.mother, ch.birthMother);
+            const last = lastChildResult ? `<div style="background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.65;">${escapeHTML(lastChildResult).replace(/\n/g, '<br>')}</div>` : '';
+            const statCell = (label, val) => `<div style="display:flex;justify-content:space-between;gap:6px;background:#fff;border:1px solid #f1dfb8;border-radius:8px;padding:5px 8px;font-size:12px;"><span>${label}</span><b>${Math.round(Number(val) || 0)}</b></div>`;
+            let planHtml = '';
+            if (!alive) planHtml = '<div style="font-size:12px;color:#9ca3af;">皇嗣已殇，不再开蒙读书。</div>';
+            else if (age < 5) planHtml = '<div style="font-size:12px;color:#6b7280;">未满五岁，尚未开蒙。当前只需照看身体与亲情，五岁后才可选择培养方案。</div>';
+            else if (manage) {
+                const opts = CHILD_PLAN_ORDER.map(p => `<option value="${p}" ${ch.plan === p ? 'selected' : ''}>${CHILD_PLANS[p].icon} ${p}</option>`).join('');
+                planHtml = `<select id="child-plan-select" onchange="setChildPlan(${idx},this.value)" style="width:100%;padding:8px;border:1px solid #d4a017;border-radius:8px;background:#fff;font-family:inherit;font-size:14px;color:#4a2505;">${opts}</select>
+                    <div style="margin-top:6px;font-size:12px;color:#78563a;line-height:1.6;"><b>${plan.icon} ${ch.plan}：</b>${plan.desc}</div>`;
+            } else {
+                planHtml = `<div style="font-size:12px;color:#9a3412;line-height:1.65;">这不是你名下的皇嗣，你也不是中宫皇后，不能替其更改培养方案。若想亲自栽培，可向皇上请求过继到膝下。</div>`;
+            }
+            const actionButtons = [];
+            if (alive) {
+                if (age >= 5 && manage) {
+                    const usedTeach = ch.lastTeachKey === key;
+                    actionButtons.push(`<div style="margin-top:10px;font-size:13px;font-weight:bold;color:#7c2d12;">📖 亲自教导 <span style="font-weight:normal;font-size:11px;color:#8b6b45;">（耗 1 行动点，每旬限一次）</span></div>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">
+                            <button class="btn-sm" style="background:#b45309;padding:5px 9px;" onclick="teachChild(${idx},'literary')" ${usedTeach ? 'disabled' : ''}>经义学问</button>
+                            <button class="btn-sm" style="background:#b45309;padding:5px 9px;" onclick="teachChild(${idx},'martial')" ${usedTeach ? 'disabled' : ''}>${ch.gender === '皇女' ? '琴棋才艺' : '骑射武艺'}</button>
+                            <button class="btn-sm" style="background:#b45309;padding:5px 9px;" onclick="teachChild(${idx},'world')" ${usedTeach ? 'disabled' : ''}>为人处世</button>
+                        </div>`);
+                    const usedSummon = ch.lastSummonKey === key;
+                    actionButtons.push(`<div style="margin-top:10px;font-size:13px;font-weight:bold;color:#7c2d12;">💬 召见互动 <span style="font-weight:normal;font-size:11px;color:#8b6b45;">（耗 1 行动点，每旬限一次）</span></div>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">
+                            <button class="btn-sm" style="background:#2563eb;padding:5px 9px;" onclick="interactWithChild(${idx},'praise')" ${usedSummon ? 'disabled' : ''}>表扬</button>
+                            <button class="btn-sm" style="background:#2563eb;padding:5px 9px;" onclick="interactWithChild(${idx},'encourage')" ${usedSummon ? 'disabled' : ''}>勉励</button>
+                            <button class="btn-sm" style="background:#2563eb;padding:5px 9px;" onclick="interactWithChild(${idx},'admonish')" ${usedSummon ? 'disabled' : ''}>训诫</button>
+                            <button class="btn-sm" style="background:#2563eb;padding:5px 9px;" onclick="interactWithChild(${idx},'scold')" ${usedSummon ? 'disabled' : ''}>责备</button>
+                        </div>`);
+                }
+                if (manage) {
+                    const usedCare = ch.lastCareKey === key;
+                    actionButtons.push(`<div style="margin-top:10px;"><button class="btn-sm" style="background:#db2777;padding:6px 11px;font-size:13px;" onclick="careForChild(${idx})" ${usedCare ? 'disabled' : ''}>${age < 5 ? '🤱 探视抱哄' : '🤍 关爱陪伴'}（1 行动点，每旬一次）</button></div>`);
+                }
+                if (canPlayerAdoptChild(ch)) {
+                    actionButtons.push(`<div style="margin-top:10px;"><button class="btn-sm" style="background:#8b4513;padding:6px 11px;font-size:13px;" onclick="requestAdoptChild(${idx})">🏛️ 请求过继到我的膝下（成算约 ${Math.round(getPlayerAdoptionChance(ch) * 100)}%，1 行动点）</button></div>`);
+                }
+                if (canReturnChildToBirthMother(ch) && !(canPlayerAdoptChild(ch) && isPlayerMotherName(ch.birthMother))) {
+                    actionButtons.push(`<div style="margin-top:10px;"><button class="btn-sm" style="background:#6d28d9;padding:6px 11px;font-size:13px;" onclick="requestReturnToBirthMother(${idx})">↩️ 送回生母 ${escapeHTML(describeMotherName(ch.birthMother))}（成算约 ${Math.round(getReturnToBirthMotherChance(ch) * 100)}%，1 行动点）</button></div>`);
+                }
+            }
+            const history = (ch.adoptionHistory || []).slice(-4).reverse().map(a => `<li>${escapeHTML(a.at || '')}：${escapeHTML(a.kind || '过继')}，${escapeHTML(describeMotherName(a.from))} → ${escapeHTML(describeMotherName(a.to))}${a.memo ? '（' + escapeHTML(a.memo) + '）' : ''}</li>`).join('');
+            const logs = (ch.growthLog || []).slice(-5).reverse().map(g => `<li>${escapeHTML(g.at || '')}：${escapeHTML(g.text || '')}</li>`).join('');
+            box.innerHTML = `
+                <div style="display:flex;gap:12px;align-items:center;padding-bottom:8px;border-bottom:1px dashed #d4a017;">
+                    <div style="width:70px;height:80px;border-radius:10px;overflow:hidden;border:2px solid ${tagColor};flex-shrink:0;background:#fff;"><img src="${escapeHTML(ch.image || defaultBabyAvatar)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.src='${defaultBabyAvatar}'"></div>
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-size:19px;font-weight:bold;color:#4a2505;">${ch.gender === '皇女' ? '🎀' : '👑'} ${escapeHTML(ch.name)}</div>
+                        <div style="font-size:12px;color:#78563a;margin-top:3px;">${ch.gender} · ${age}岁 · ${alive ? escapeHTML(ch.status) : '已殇'}${adopted ? ' · 过继' : ''}</div>
+                        <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;">
+                            <span style="font-size:11px;background:${tagColor};color:#fff;padding:2px 8px;border-radius:10px;">养母：${escapeHTML(describeMotherName(ch.mother))}</span>
+                            <span style="font-size:11px;background:#e5e7eb;color:#374151;padding:2px 8px;border-radius:10px;">生母：${escapeHTML(describeMotherName(ch.birthMother))}</span>
+                        </div>
+                    </div>
+                </div>
+                ${last}
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:5px;margin-top:9px;">
+                    ${statCell('天资', ch.talent)}${statCell('体质', ch.health)}${statCell('学识', ch.literary)}${statCell(martialLabel, ch.martial)}
+                    ${statCell('能力', ch.ability)}${statCell('主见', ch.independence)}${statCell('勤勉', ch.diligence)}${statCell('亲厚', ch.affection)}
+                    ${statCell('器重', ch.favorOfEmperor)}
+                </div>
+                <div style="font-size:12px;color:#5b4636;margin-top:7px;line-height:1.65;">
+                    <b>性格：</b>${escapeHTML(ch.personality)}　<b>性情：</b>${escapeHTML(ch.temperamentNote || ch.temperamentType || '')}<br>
+                    <b>评价：</b>${escapeHTML(ch.evaluation || '暂无')}　<b>当前培养：</b>${age < 5 ? '未开蒙' : escapeHTML(ch.plan)}
+                </div>
+                <div style="margin-top:10px;padding:9px 11px;background:#fffaf0;border:1px solid #f3d79b;border-radius:10px;">
+                    <div style="font-size:13px;font-weight:bold;color:#7c2d12;margin-bottom:5px;">🎓 培养方案${age >= 5 && manage && alive ? '（可修改）' : ''}</div>
+                    ${planHtml}
+                </div>
+                ${actionButtons.join('')}
+                ${alive ? `<div style="margin-top:10px;"><button class="btn-sm" style="background:#1e90ff;padding:6px 11px;font-size:12px;" onclick="editChild(${idx})">✏️ 修改档案/立绘/数值</button></div>` : `<div style="margin-top:10px;"><button class="btn-sm" style="background:#1e90ff;padding:6px 11px;font-size:12px;" onclick="editChild(${idx})">✏️ 修改档案</button></div>`}
+                ${history ? `<div style="margin-top:10px;font-size:12px;color:#5b4636;"><b>过继/归宗记录</b><ul style="margin:4px 0 0;padding-left:18px;">${history}</ul></div>` : ''}
+                ${logs ? `<div style="margin-top:8px;font-size:12px;color:#6b7280;"><b>近期成长</b><ul style="margin:4px 0 0;padding-left:18px;">${logs}</ul></div>` : ''}
+            `;
+        }
+        function setChildPlan(idx, plan) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch || !CHILD_PLANS[plan]) return;
+            if (!canPlayerManageChild(ch) || (Number(ch.age) || 0) < 5) { showToast('这位皇嗣尚未开蒙，或不由你抚养。'); renderChildDetail(idx); return; }
+            ch.plan = plan;
+            recomputeRoyalChild(ch);
+            lastChildResult = `已将${ch.name}的培养方案改为「${plan}」。${CHILD_PLANS[plan].ai}`;
+            showToast(`🎓 ${ch.name}：培养方案改为「${plan}」`);
+            autoSave();
+            renderChildDetail(idx);
+            if (document.getElementById('children-modal').classList.contains('active')) showChildrenList();
+            renderChildDetail(idx);
+        }
+        function teachChild(idx, kind) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch || ch.isDead) { showToast('这位皇嗣已经不在世了。'); return; }
+            if (!canPlayerManageChild(ch) || (Number(ch.age) || 0) < 5) { showToast('只有五岁以上、由你抚养的皇嗣（或中宫皇后）才能亲自教导。'); return; }
+            const key = getChildPeriodKey();
+            if (ch.lastTeachKey === key) { showToast('本旬已经亲自教导过这个孩子了，下个时段再来吧。'); return; }
+            if (!spendBedroomAp(1)) return;
+            let msg = '', label = '';
+            if (kind === 'literary') {
+                label = '经义学问';
+                const teacherScore = (Number(statsConfig.intel && statsConfig.intel.v) || 500) / 10;
+                const diff = teacherScore - (Number(ch.literary) || 0);
+                if (diff <= 0) msg = `你把${ch.name}叫到跟前考校学问。孩子应对得并不差，你的指点更多是陪着温习了一遍；亲厚 +1。`;
+                else {
+                    const gain = roundRoyalNumber(Math.max(0.4, Math.min(6, diff * 0.08)), 1);
+                    adjustChildStat(ch, 'literary', gain); adjustChildStat(ch, 'diligence', 0.5); msg = `你亲自为${ch.name}讲经义、改文章。孩子听得认真，学识 +${gain}，勤勉略增。`;
+                }
+            } else if (kind === 'martial') {
+                label = ch.gender === '皇女' ? '琴棋才艺' : '骑射武艺';
+                const teacherScore = ch.gender === '皇女' ? ((Number(statsConfig.dance && statsConfig.dance.v) || 500) / 10) : (((Number(statsConfig.health && statsConfig.health.v) || 500) + (Number(statsConfig.dance && statsConfig.dance.v) || 500)) / 20);
+                const diff = teacherScore - (Number(ch.martial) || 0);
+                if (diff <= 0) msg = `你陪着${ch.name}练了半日${ch.gender === '皇女' ? '琴棋书画' : '骑射'}。孩子已有自己的章法，你在旁指点姿势与气息，亲厚 +1。`;
+                else {
+                    const gain = roundRoyalNumber(Math.max(0.4, Math.min(6, diff * 0.08)), 1);
+                    adjustChildStat(ch, 'martial', gain); adjustChildStat(ch, 'diligence', 0.5); msg = `你亲自下场教${ch.name}${ch.gender === '皇女' ? '琴棋书画' : '骑射武艺'}。孩子进步很明显，${ch.gender === '皇女' ? '才艺' : '武艺'} +${gain}，勤勉略增。`;
+                }
+            } else if (kind === 'world') {
+                label = '为人处世';
+                const teacherScore = ((Number(statsConfig.cunning && statsConfig.cunning.v) || 500) + (Number(statsConfig.charisma && statsConfig.charisma.v) || 500)) / 20;
+                const gain = roundRoyalNumber(Math.max(0.5, Math.min(4, 1 + (teacherScore - 50) * 0.04)), 1);
+                adjustChildStat(ch, 'ability', gain); adjustChildStat(ch, 'independence', Math.min(1.5, 0.5 + gain * 0.25));
+                msg = `你把${ch.name}叫到身边，循循讲起人情世故与立身之道。孩子似懂非懂，却听得认真：能力 +${gain}，主见略增，亲厚 +1。`;
+            } else return;
+            adjustChildStat(ch, 'affection', 1);
+            ch.lastTeachKey = key;
+            ch.growthLog.push({ at: `入宫${gameState.year}年${gameState.month}月${periods[gameState.period]}`, text: `亲自教导·${label}。${msg}` });
+            if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            recomputeRoyalChild(ch);
+            lastChildResult = msg;
+            showToast(`📖 亲自教导：${label}完成（1 行动点）`);
+            autoSave();
+            if (document.getElementById('children-modal').classList.contains('active')) showChildrenList();
+            renderChildDetail(idx);
+        }
+        function careForChild(idx) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch || ch.isDead) { showToast('这位皇嗣已经不在世了。'); return; }
+            if (!canPlayerManageChild(ch)) { showToast('只有由你抚养的皇嗣（或中宫皇后）才能抱哄陪伴。'); return; }
+            const key = getChildPeriodKey();
+            if (ch.lastCareKey === key) { showToast('本旬已经陪过这个孩子了，下个时段再来吧。'); return; }
+            if (!spendBedroomAp(1)) return;
+            const beforeBand = ch.evaluation;
+            if ((Number(ch.age) || 0) < 5) {
+                adjustChildStat(ch, 'health', 1); adjustChildStat(ch, 'affection', 3);
+                lastChildResult = `你亲手抱了抱${ch.name}，又哄着喝了几口奶/吃了半碗粥。孩子在你怀里慢慢地安静下来：体质 +1，亲厚 +3。`;
+            } else {
+                adjustChildStat(ch, 'health', 0.6); adjustChildStat(ch, 'affection', 3);
+                lastChildResult = `你屏退左右，单独陪${ch.name}说了会儿体己话，又问了问近来吃穿与课业。孩子眼里的拘谨慢慢散了：亲厚 +3，体质略增。`;
+            }
+            ch.lastCareKey = key;
+            ch.growthLog.push({ at: `入宫${gameState.year}年${gameState.month}月${periods[gameState.period]}`, text: `关爱陪伴。${lastChildResult}` });
+            if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            recomputeRoyalChild(ch);
+            showToast('🤍 关爱陪伴完成（1 行动点）');
+            autoSave();
+            if (document.getElementById('children-modal').classList.contains('active')) showChildrenList();
+            renderChildDetail(idx);
+        }
+        function interactWithChild(idx, action) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch || ch.isDead) { showToast('这位皇嗣已经不在世了。'); return; }
+            if (!canPlayerManageChild(ch) || (Number(ch.age) || 0) < 5) { showToast('只有五岁以上、由你抚养的皇嗣（或中宫皇后）才能召见教导。'); return; }
+            const key = getChildPeriodKey();
+            if (ch.lastSummonKey === key) { showToast('本旬已经召见过这个孩子了，下个时段再来吧。'); return; }
+            const opts = {
+                praise: { label: '表扬', aff: 2, dil: -1, ind: -1, text: `你当着宫人的面夸了${ch.name}。孩子眼睛亮亮的，欢喜地行礼谢过；只是被夸之后，难免有些松懈。` },
+                encourage: { label: '勉励', aff: -1, dil: 1, ind: 1, text: `你勉励${ch.name}再接再厉。孩子认真应下，说会多用功些；话虽如此，神色里到底多了几分拘谨。` },
+                admonish: { label: '训诫', aff: -2, dil: 2, ind: -1, text: `你沉下脸训诫了${ch.name}几句。孩子垂首听训，恭声应下，不敢再多言。` },
+                scold: { label: '责备', aff: -4, dil: 5, ind: 2, text: `你严厉责备了${ch.name}。孩子又怕又愧，低头认错，肩头微微发抖。` }
+            };
+            const o = opts[action]; if (!o) return;
+            if (!spendBedroomAp(1)) return;
+            adjustChildStat(ch, 'affection', o.aff); adjustChildStat(ch, 'diligence', o.dil); adjustChildStat(ch, 'independence', o.ind);
+            ch.lastSummonKey = key;
+            ch.growthLog.push({ at: `入宫${gameState.year}年${gameState.month}月${periods[gameState.period]}`, text: `召见·${o.label}。${o.text}` });
+            if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            recomputeRoyalChild(ch);
+            lastChildResult = o.text;
+            showToast(`💬 召见互动：${o.label}（1 行动点）`);
+            autoSave();
+            if (document.getElementById('children-modal').classList.contains('active')) showChildrenList();
+            renderChildDetail(idx);
+        }
+        function setRoyalChildStatus(ch, status, source = '') {
+            if (!ch || !['寻常', '抱恙', '病重'].includes(status)) return;
+            ch.status = status;
+            if (status === '抱恙') ch.health = Math.min(Number(ch.health) || 0, 45);
+            else if (status === '病重') ch.health = Math.min(Number(ch.health) || 0, 20);
+            else if (status === '寻常') ch.health = Math.max(Number(ch.health) || 0, 30);
+            ch.growthLog.push({ at: getChildPeriodKey(), text: `状态记为：${status}${source ? `（${source}）` : ''}` });
+            if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            recomputeRoyalChild(ch);
+        }
+        function markRoyalChildDead(ch, cause) {
+            if (!ch || ch.isDead) return;
+            ch.isDead = true; ch.health = 0; ch.status = '殁'; ch.evaluation = '—';
+            ch.growthLog.push({ at: getChildPeriodKey(), text: `殇：${cause}` });
+            removeRoyalChildFromAllMotherRefs(ch);
+            const title = ch.gender === '皇女' ? '公主' : '皇子';
+            logToChronicle(`【玉牒·殇】${title}${ch.name}${cause}，年仅${ch.age}岁。`);
+            showToast(`🕯️ 玉牒传来噩耗：${title}${ch.name}${cause}。`);
+        }
+        function processRoyalOrphanAdoptions() {
+            const harem = gameState.harem || [];
+            const motherIsValid = (name) => {
+                const n = canonicalizeMotherName(name);
+                if (isPlayerMotherName(n)) return true;
+                const h = harem.find(h => h && h.name === n);
+                return !!(h && !h.isDead && !isDisgracedRank(h.rank));
+            };
+            gameState.royalChildren.forEach(ch => {
+                if (!ch || ch.isDead || (Number(ch.age) || 0) >= 18) return;
+                if (motherIsValid(ch.mother)) return;
+                const candidates = harem.filter(h => isEligibleConsortAdopter(h, ch));
+                let adopterName = '';
+                if (candidates.length > 0) adopterName = candidates[Math.floor(Math.random() * candidates.length)].name;
+                else if (!isPlayerInColdPalace()) adopterName = gameState.playerName || '玩家';
+                if (adopterName && adoptChildTo(ch, adopterName, '生母失恃，圣意指人抚养')) {
+                    recomputeRoyalChild(ch);
+                }
+            });
+        }
+        function settleRoyalChildrenMonthly() {
+            syncRoyalChildren();
+            const at = `入宫${gameState.year}年${gameState.month}月`;
+            gameState.royalChildren.forEach(ch => {
+                if (!ch || ch.isDead) return;
+                if (ch.status === '殁') { markRoyalChildDead(ch, '病故'); return; }
+                const beforeEval = ch.evaluation;
+                if (ch.status === '抱恙') {
+                    adjustChildStat(ch, 'health', -roundRoyalNumber(1 + Math.random() * 2, 1));
+                    if (ch.health <= 0) { markRoyalChildDead(ch, '久病不愈'); return; }
+                    if (Math.random() < 0.25 + ch.health / 200) {
+                        ch.status = '寻常';
+                        ch.growthLog.push({ at, text: '病势渐愈，恢复如常。' });
+                        logToChronicle(`【玉牒·康复】${ch.gender}${ch.name}病势渐愈，已能下地。`);
+                    }
+                } else if (ch.status === '病重') {
+                    adjustChildStat(ch, 'health', -roundRoyalNumber(2 + Math.random() * 2, 1));
+                    if (ch.health <= 0) { markRoyalChildDead(ch, '沉疴难起'); return; }
+                    if (Math.random() < 0.08 + ch.health / 400) {
+                        ch.status = '寻常';
+                        ch.growthLog.push({ at, text: '沉疴渐退，捡回一条命。' });
+                        logToChronicle(`【玉牒·康复】${ch.gender}${ch.name}大病初愈，太医嘱咐好生调养。`);
+                    }
+                } else {
+                    const sickChance = Math.max(0.01, (75 - ch.health) / 700 + 0.012);
+                    if (Math.random() < sickChance) {
+                        ch.status = (ch.health < 30 && Math.random() < 0.35) ? '病重' : '抱恙';
+                        ch.growthLog.push({ at, text: `染恙（${ch.status}）。` });
+                        logToChronicle(`【玉牒·染恙】${ch.gender}${ch.name}身体不适，太医诊为${ch.status}。`);
+                    }
+                }
+                if (ch.status !== '寻常') {
+                    if (isPlayerMotherName(ch.mother) || isPlayerEmpress()) adjustChildStat(ch, 'affection', 0.2);
+                } else if ((Number(ch.age) || 0) >= 5) {
+                    const plan = ch.plan || '顺其自然';
+                    const literaryChance = (ch.health > 75) ? 0.38 : ((ch.temperamentType === '内向') ? 0.68 : ((ch.temperamentType === '外向') ? 0.42 : 0.5));
+                    const subject = Math.random() < literaryChance ? 'literary' : 'martial';
+                    if (plan === '顺其自然') {
+                        const gain = roundRoyalNumber(ch.talent * 0.008 * (0.85 + Math.random() * 0.3), 1);
+                        adjustChildStat(ch, subject, gain);
+                        adjustChildStat(ch, 'diligence', Math.random() * 0.5 - 0.2);
+                        adjustChildStat(ch, 'independence', Math.random() * 0.5 - 0.2);
+                        adjustChildStat(ch, 'health', Math.random() * 0.3 - 0.1);
+                        if (isPlayerMotherName(ch.mother)) adjustChildStat(ch, 'affection', 0.25);
+                    } else if (plan === '勤学苦练') {
+                        const gain = roundRoyalNumber(ch.talent * 0.015 * (0.9 + Math.random() * 0.25), 1);
+                        adjustChildStat(ch, subject, gain);
+                        adjustChildStat(ch, 'health', -(0.15 + Math.random() * 0.25));
+                        adjustChildStat(ch, 'diligence', 0.15 + Math.random() * 0.2);
+                        adjustChildStat(ch, 'independence', -(0.05 + Math.random() * 0.15));
+                        adjustChildStat(ch, 'favorOfEmperor', 0.1);
+                        if (isPlayerMotherName(ch.mother)) adjustChildStat(ch, 'affection', Math.random() * 0.25 - 0.1);
+                    } else if (plan === '重在实践') {
+                        const gain = roundRoyalNumber(ch.talent * 0.003 * (0.8 + Math.random() * 0.4), 1);
+                        adjustChildStat(ch, subject, gain);
+                        const aGain = roundRoyalNumber(Math.max(0.25, ch.independence * 0.012 * (0.85 + Math.random() * 0.3)), 1);
+                        adjustChildStat(ch, 'ability', aGain);
+                        adjustChildStat(ch, 'independence', 0.25 + Math.random() * 0.35);
+                        adjustChildStat(ch, 'health', 0.25 + Math.random() * 0.35);
+                        adjustChildStat(ch, 'diligence', -(0.08 + Math.random() * 0.15));
+                        if (isPlayerMotherName(ch.mother)) adjustChildStat(ch, 'affection', 0.15);
+                    } else {
+                        adjustChildStat(ch, 'health', 0.8 + Math.random() * 0.4);
+                        adjustChildStat(ch, 'diligence', -(0.3 + Math.random() * 0.25));
+                        if (isPlayerMotherName(ch.mother)) adjustChildStat(ch, 'affection', 0.45);
+                    }
+                    if (ch.health <= 0) { markRoyalChildDead(ch, '苦读伤身，油尽灯枯'); return; }
+                    ch.lastGrowthNote = `${CHILD_PLANS[ch.plan] ? CHILD_PLANS[ch.plan].icon + ' ' + ch.plan : '🌱 顺其自然'}：学识 ${Math.floor(ch.literary)}，${ch.gender === '皇女' ? '才艺' : '武艺'} ${Math.floor(ch.martial)}，能力 ${Math.floor(ch.ability)}`;
+                } else {
+                    adjustChildStat(ch, 'health', Math.random() * 0.25 - 0.05);
+                    if (isPlayerMotherName(ch.mother)) adjustChildStat(ch, 'affection', 0.3);
+                }
+                if (!ch.isDead) {
+                    recomputeRoyalChild(ch);
+                    if (beforeEval !== ch.evaluation && ch.evaluation !== '暂无' && ch.evaluation !== '尚幼' && ch.evaluation !== '—') {
+                        logToChronicle(`【玉牒·考评】${ch.gender}${ch.name}：${ch.evaluation}。`);
+                    }
+                }
+                if (ch.growthLog.length > 24) ch.growthLog.splice(0, ch.growthLog.length - 24);
+            });
+            processRoyalOrphanAdoptions();
+        }
         function showChildrenList() {
             syncRoyalChildren();
             const container = document.getElementById('children-list-container');
             container.innerHTML = '';
-
             if (gameState.royalChildren.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color:#999; margin:30px 0;">膝下尚无皇嗣，深宫岁月悠长。</div>';
+                container.innerHTML = '<div style="text-align:center; color:#999; margin:24px 0; line-height:1.8;">膝下尚无皇嗣，深宫岁月悠长。<br><span style="font-size:12px;">可用下方“添入皇嗣”补录，或等 AI 叙事中的诞育剧情。</span></div>';
             } else {
+                const aliveCount = gameState.royalChildren.filter(c => !c.isDead).length;
+                const sonCount = gameState.royalChildren.filter(c => !c.isDead && c.gender === '皇子').length;
+                const daughterCount = gameState.royalChildren.filter(c => !c.isDead && c.gender === '皇女').length;
+                container.innerHTML += `<div style="background:#e0f2fe;border:1px solid #7dd3fc;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#075985;line-height:1.7;">在世皇嗣 <b>${aliveCount}</b> 人（皇子 ${sonCount} · 皇女 ${daughterCount}）｜已殇 ${gameState.royalChildren.length - aliveCount} 人<br>五岁开蒙后可定培养方案；亲自教导、召见互动都会耗行动点。点开皇嗣可查看详细成长与过继。</div>`;
                 gameState.royalChildren.forEach((ch, idx) => {
-                    let isPlayerChild = (ch.mother === gameState.playerName || ch.mother === "玩家");
-                    let tagColor = isPlayerChild ? "#ff1493" : "#4682b4";
-                    let talentColor = ch.talent >= 90 ? "#e91e63" : (ch.talent >= 75 ? "#ff8c00" : "#2e8b57");
-                    let avatarUrl = ch.image || defaultBabyAvatar;
-
+                    const isPlayerChild = isPlayerMotherName(ch.mother);
+                    const tagColor = ch.isDead ? '#6b7280' : (isPlayerChild ? '#be185d' : '#1d4ed8');
+                    const talentColor = ch.talent >= 90 ? '#e91e63' : (ch.talent >= 75 ? '#ff8c00' : '#2e8b57');
+                    const avatarUrl = ch.image || defaultBabyAvatar;
+                    const adopted = !isSameMotherName(ch.mother, ch.birthMother);
+                    const statusBadge = ch.isDead ? '已殇' : (ch.status || '寻常');
+                    const statusColor = ch.isDead ? '#6b7280' : (ch.status === '寻常' ? '#15803d' : '#b91c1c');
+                    const martialLabel = ch.gender === '皇女' ? '才艺' : '武艺';
                     container.innerHTML += `
-                        <div class="harem-card" style="border-left: 5px solid ${tagColor}; background:#fff; padding:12px; margin-bottom:12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+                        <div class="harem-card" style="border-left: 5px solid ${tagColor}; background:#fff; padding:12px; margin-bottom:12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor:default;">
                             <div style="display:flex; gap:12px; align-items:center;">
-                                <!-- 👶 婴儿小像框 -->
-                                <div style="width:75px; height:85px; border-radius:8px; overflow:hidden; border:2px solid ${tagColor}; flex-shrink:0; background:#fff8dc; display:flex; align-items:center; justify-content:center;">
-                                    <img src="${avatarUrl}" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='${defaultBabyAvatar}'">
+                                <div style="width:72px; height:82px; border-radius:8px; overflow:hidden; border:2px solid ${tagColor}; flex-shrink:0; background:#fff8dc; display:flex; align-items:center; justify-content:center;">
+                                    <img src="${escapeHTML(avatarUrl)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='${defaultBabyAvatar}'">
                                 </div>
-
-                                <!-- 📜 皇嗣详情信息 -->
-                                <div style="flex-grow:1;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div style="flex-grow:1; min-width:0;">
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:5px;">
                                         <strong style="font-size:16px; color:#333;">${ch.gender === '皇女' ? '🎀' : '👑'} ${escapeHTML(ch.name)}</strong>
-                                        <span style="font-size:11px; background:${tagColor}; color:white; padding:2px 8px; border-radius:10px;">生母：${escapeHTML(ch.mother)}</span>
+                                        <span style="font-size:11px; background:${tagColor}; color:white; padding:2px 8px; border-radius:10px; white-space:nowrap;">养母：${escapeHTML(isPlayerChild ? '你' : describeMotherName(ch.mother))}</span>
                                     </div>
+                                    <div style="font-size:11px; color:#78563a; margin-top:3px;">${adopted ? `生母：${escapeHTML(describeMotherName(ch.birthMother))} · ` : ''}<span style="color:${statusColor};font-weight:bold;">${statusBadge}</span>${adopted ? ' · <span style="color:#8b4513;font-weight:bold;">过继</span>' : ''}</div>
                                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-top:6px; font-size:12px; color:#555;">
                                         <span><b>年龄：</b>${ch.age} 岁</span>
-                                        <span><b>天资：</b><strong style="color:${talentColor}; font-size:13px;">${ch.talent}</strong>/100</span>
-                                        <span><b>身份：</b>${ch.gender}</span>
-                                        <span><b>性格：</b><span style="color:#d2691e; font-weight:bold;">${escapeHTML(ch.personality)}</span></span>
+                                        <span><b>天资：</b><strong style="color:${talentColor}; font-size:13px;">${Math.round(ch.talent)}</strong>/100</span>
+                                        <span><b>学识：</b>${Math.round(ch.literary)}</span>
+                                        <span><b>${martialLabel}：</b>${Math.round(ch.martial)}</span>
+                                        <span><b>能力：</b>${Math.round(ch.ability)}</span>
+                                        <span><b>体质：</b>${Math.round(ch.health)}</span>
+                                        <span><b>亲厚：</b>${Math.round(ch.affection)}</span>
+                                        <span><b>评价：</b><span style="color:#b45309;font-weight:bold;">${escapeHTML(ch.evaluation || '暂无')}</span></span>
                                     </div>
                                 </div>
                             </div>
-
-                            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px; padding-top:6px; border-top:1px dashed #eee;">
-                                <button class="btn-sm" style="background:#1e90ff; padding:3px 10px; font-size:12px;" onclick="editChild(${idx})">✏️ 修改档案/立绘</button>
-                                <button class="btn-sm" style="background:#e91e63; padding:3px 10px; font-size:12px;" onclick="deleteChild(${idx})">🗑️ 移出玉牒</button>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; padding-top:6px; border-top:1px dashed #eee; flex-wrap:wrap;">
+                                <span style="font-size:12px; color:#78563a;">${ch.isDead ? '已殇，不再开蒙' : ((Number(ch.age) || 0) < 5 ? '未开蒙' : `培养：${escapeHTML(ch.plan)}`)}</span>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button class="btn-sm" style="background:#d97706; padding:4px 9px; font-size:12px;" onclick="openChildDetail(${idx})">🎓 培养/详情</button>
+                                    <button class="btn-sm" style="background:#1e90ff; padding:4px 9px; font-size:12px;" onclick="editChild(${idx})">✏️ 修改</button>
+                                    <button class="btn-sm" style="background:#e91e63; padding:4px 9px; font-size:12px;" onclick="deleteChild(${idx})">🗑️ 移出</button>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -5479,96 +6444,268 @@ ${historyText}
             }
             showModal('children-modal');
         }
-
-        // 修改单个皇嗣的所有数据（包含小像链接）
         function editChild(idx) {
-            let ch = gameState.royalChildren[idx];
-            const oldName = ch.name;
-            const oldMother = ch.mother;
-            let newName = prompt(`【皇嗣姓名】：${ch.name}\n请输入新姓名：`, ch.name);
-            if (newName !== null && newName.trim()) ch.name = newName.trim();
-
-            let newAge = prompt(`【当前年龄】：${ch.age} 岁\n请输入新年龄：`, ch.age);
-            if (newAge !== null && !isNaN(parseInt(newAge))) ch.age = Math.max(0, parseInt(newAge));
-
-            let newTalent = prompt(`【当前天资】：${ch.talent} (0-100)\n请输入新天资：`, ch.talent);
-            if (newTalent !== null && !isNaN(parseInt(newTalent))) ch.talent = Math.max(0, Math.min(100, parseInt(newTalent)));
-
-            let newPersonality = prompt(`【当前性格】：${ch.personality}\n请输入新性格：`, ch.personality);
-            if (newPersonality !== null && newPersonality.trim()) ch.personality = newPersonality.trim();
-
-            let newMother = prompt(`【当前生母】：${ch.mother}\n请输入生母姓名：`, ch.mother);
-            if (newMother !== null && newMother.trim()) ch.mother = newMother.trim();
-
-            let newGender = prompt(`【皇嗣身份】：${ch.gender} (皇子 / 皇女)\n请输入身份：`, ch.gender);
-            if (newGender !== null && newGender.trim()) ch.gender = newGender.trim();
-
-            let newImg = prompt(`【立绘图片链接】：\n若后续找到长大的立绘可直接粘贴新链接：`, ch.image || defaultBabyAvatar);
-            if (newImg !== null && newImg.trim()) ch.image = newImg.trim();
-
-            // 🔗 同步生母名下的子嗣名单：改名就换掉旧名，换生母就旧名单删、新名单添。
-            // 不这样做，下次 showChildrenList() 里的 syncRoyalChildren() 会按旧名单把旧名字重新“复活”。
-            const oldRefs = getMotherChildRefs(oldMother);
-            const newRefs = getMotherChildRefs(ch.mother);
-            if (oldRefs === newRefs) {
-                if (newRefs) {
-                    const i = newRefs.indexOf(oldName);
-                    if (i >= 0) newRefs[i] = ch.name;
-                    else if (!newRefs.includes(ch.name)) newRefs.push(ch.name);
-                }
-            } else {
-                if (oldRefs) { const i = oldRefs.indexOf(oldName); if (i >= 0) oldRefs.splice(i, 1); }
-                if (newRefs && !newRefs.includes(ch.name)) newRefs.push(ch.name);
-            }
-
-            autoSave();
-            showChildrenList();
-            showToast(`✨ ${ch.name} 的玉牒档案已修改！`);
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch) return;
+            editingChildIndex = idx;
+            const statusOptions = ['寻常', '抱恙', '病重'].map(s => `<option value="${s}" ${ch.status === s ? 'selected' : ''}>${s}</option>`).join('');
+            document.getElementById('edit-modal-body').innerHTML = `
+              <div class="edit-hero">
+                <div class="edit-hero-icon">${ch.image ? `<img src="${escapeHTML(ch.image)}" alt="">` : '👑'}</div>
+                <div><div class="edit-title">皇嗣档案 · 神仙修改</div><div class="edit-sub">修改会同步玉牒、生母/养母名册和 AI 记忆</div></div>
+              </div>
+              <div class="edit-section">
+                <div class="edit-section-title">📜 身份与关系</div>
+                <div class="edit-grid">
+                  <div class="edit-field"><label>姓名</label><input id="ec-name" type="text" value="${escapeHTML(ch.name)}"></div>
+                  <div class="edit-field"><label>身份</label><select id="ec-gender"><option value="皇子" ${ch.gender === '皇子' ? 'selected' : ''}>皇子</option><option value="皇女" ${ch.gender === '皇女' ? 'selected' : ''}>皇女</option></select></div>
+                  <div class="edit-field"><label>年龄</label><input id="ec-age" type="number" min="0" step="1" value="${Number(ch.age) || 0}"></div>
+                  <div class="edit-field"><label>天资（0~100）</label><input id="ec-talent" type="number" min="0" max="100" step="1" value="${Math.round(ch.talent)}"></div>
+                  <div class="edit-field" style="grid-column: span 2;"><label>性格</label><input id="ec-personality" type="text" value="${escapeHTML(ch.personality)}"></div>
+                  <div class="edit-field"><label>在世状态</label><select id="ec-alive"><option value="1" ${!ch.isDead ? 'selected' : ''}>在世</option><option value="0" ${ch.isDead ? 'selected' : ''}>已殇</option></select></div>
+                  <div class="edit-field"><label>健康状态</label><select id="ec-status">${statusOptions}</select></div>
+                  <div class="edit-field" style="grid-column: span 2;"><label>生母（血脉）</label><input id="ec-birth-mother" type="text" value="${escapeHTML(describeMotherName(ch.birthMother) === '你' ? (gameState.playerName || '玩家') : ch.birthMother)}"></div>
+                  <div class="edit-field" style="grid-column: span 2;"><label>当前抚养人（养母/母妃）</label><input id="ec-mother" type="text" value="${escapeHTML(describeMotherName(ch.mother) === '你' ? (gameState.playerName || '玩家') : ch.mother)}"></div>
+                  <div class="edit-field" style="grid-column: span 2;"><label>小像链接</label><input id="ec-image" type="text" value="${escapeHTML(ch.image || defaultBabyAvatar)}"></div>
+                </div>
+                <div class="edit-note">生母/抚养人可写“玩家”或后宫在世妃嫔姓名；改抚养人等于手动改玉牒归属。生母与抚养人不同即视为过继。</div>
+              </div>
+              <div class="edit-section">
+                <div class="edit-section-title">🌱 培养数值（0~100）</div>
+                <div class="edit-grid">
+                  <div class="edit-field"><label>体质</label><input id="ec-health" type="number" min="0" max="100" step="0.1" value="${ch.health}"></div>
+                  <div class="edit-field"><label>学识</label><input id="ec-literary" type="number" min="0" max="100" step="0.1" value="${ch.literary}"></div>
+                  <div class="edit-field"><label>武艺/才艺</label><input id="ec-martial" type="number" min="0" max="100" step="0.1" value="${ch.martial}"></div>
+                  <div class="edit-field"><label>能力</label><input id="ec-ability" type="number" min="0" max="100" step="0.1" value="${ch.ability}"></div>
+                  <div class="edit-field"><label>主见</label><input id="ec-independence" type="number" min="0" max="100" step="0.1" value="${ch.independence}"></div>
+                  <div class="edit-field"><label>勤勉</label><input id="ec-diligence" type="number" min="0" max="100" step="0.1" value="${ch.diligence}"></div>
+                  <div class="edit-field"><label>亲厚</label><input id="ec-affection" type="number" min="0" max="100" step="0.1" value="${ch.affection}"></div>
+                  <div class="edit-field"><label>器重</label><input id="ec-favor" type="number" min="0" max="100" step="0.1" value="${ch.favorOfEmperor}"></div>
+                </div>
+              </div>
+              <div class="edit-actions">
+                <button class="close-btn edit-cancel" onclick="closeEditModal()">取消</button>
+                <button class="close-btn edit-save" onclick="saveChildEditForm()">💾 保存玉牒</button>
+              </div>`;
+            showModal('edit-modal');
         }
-
-        // 移出玉牒
+        function saveChildEditForm() {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[editingChildIndex];
+            if (!ch) { closeEditModal(); return; }
+            const gv = id => { const el = document.getElementById(id); return el ? String(el.value == null ? '' : el.value).trim() : ''; };
+            const oldName = ch.name, oldMother = canonicalizeMotherName(ch.mother), oldBirth = canonicalizeMotherName(ch.birthMother);
+            const newName = gv('ec-name') || oldName;
+            if (newName !== oldName && gameState.royalChildren.some((c, i) => i !== editingChildIndex && c.name === newName)) {
+                showToast('玉牒中已有同名皇嗣，请换一个名字。'); return;
+            }
+            renameRoyalChildInAllRefs(oldName, newName);
+            ch.name = newName;
+            ch.gender = gv('ec-gender') === '皇女' ? '皇女' : '皇子';
+            const ageNum = parseInt(gv('ec-age'), 10); if (!isNaN(ageNum)) ch.age = Math.max(0, ageNum);
+            const talentNum = parseFloat(gv('ec-talent')); if (!isNaN(talentNum)) ch.talent = clampRoyalNumber(talentNum, 0, 100);
+            ch.personality = gv('ec-personality') || ch.personality || '聪颖敏捷';
+            ch.temperamentType = inferChildTemperamentType(ch.personality);
+            ch.image = gv('ec-image') || defaultBabyAvatar;
+            const birthRaw = gv('ec-birth-mother'); if (birthRaw) ch.birthMother = canonicalizeMotherName(birthRaw);
+            const motherRaw = gv('ec-mother'); if (motherRaw) ch.mother = canonicalizeMotherName(motherRaw);
+            if (canonicalizeMotherName(ch.mother) !== oldMother) {
+                if (Array.isArray(gameState.children)) gameState.children = gameState.children.filter(n => n !== ch.name);
+                (gameState.harem || []).forEach(h => { if (h && Array.isArray(h.children)) h.children = h.children.filter(n => n !== ch.name); });
+                if (ch.mother !== ch.name) addRoyalChildToMotherRefs(ch);
+            }
+            const mapFields = { 'ec-health': 'health', 'ec-literary': 'literary', 'ec-martial': 'martial', 'ec-ability': 'ability', 'ec-independence': 'independence', 'ec-diligence': 'diligence', 'ec-affection': 'affection', 'ec-favor': 'favorOfEmperor' };
+            Object.keys(mapFields).forEach(id => { const v = parseFloat(gv(id)); if (!isNaN(v)) ch[mapFields[id]] = clampRoyalNumber(v, 0, 100); });
+            const wasDead = !!ch.isDead;
+            const nowDead = gv('ec-alive') === '0';
+            ch.isDead = nowDead;
+            if (nowDead) { ch.status = '殁'; ch.evaluation = '—'; removeRoyalChildFromAllMotherRefs(ch); }
+            else {
+                ch.status = ['寻常', '抱恙', '病重'].includes(gv('ec-status')) ? gv('ec-status') : '寻常';
+                if (wasDead) ch.health = Math.max(Number(ch.health) || 0, 30);
+                addRoyalChildToMotherRefs(ch);
+            }
+            recomputeRoyalChild(ch);
+            autoSave(); closeEditModal();
+            const detailOpen = document.getElementById('child-detail-modal').classList.contains('active');
+            showChildrenList();
+            if (detailOpen) renderChildDetail(editingChildIndex);
+            editingChildIndex = -1;
+            showToast(`✨ ${ch.name} 的玉牒档案已更新！`);
+        }
         function deleteChild(idx) {
-            let ch = gameState.royalChildren[idx];
-            if (confirm(`确定要将【${ch.name}】移出皇家玉牒吗？`)) {
-                // 🧹 先从生母的子嗣名单里移除，否则下一轮 syncRoyalChildren() 又会把它捞回玉牒
-                const refs = getMotherChildRefs(ch.mother);
-                if (refs) { for (let i = refs.length - 1; i >= 0; i--) if (refs[i] === ch.name) refs.splice(i, 1); }
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!ch) return;
+            if (confirm(`确定要将【${ch.name}】移出皇家玉牒吗？\n这会从所有母妃的子嗣名单中移除。`)) {
+                removeRoyalChildFromAllMotherRefs(ch);
                 gameState.royalChildren.splice(idx, 1);
                 autoSave();
+                document.getElementById('child-detail-modal').classList.remove('active');
                 showChildrenList();
-                showToast("已成功移出玉牒！");
+                showToast('已成功移出玉牒！');
             }
         }
-
-        // 上帝模式：手动添入新皇嗣
         function addCustomChild() {
-            let name = prompt("【添入皇嗣】\n请输入皇嗣姓名（如：大阿哥·永璜）：");
+            let name = prompt('【添入皇嗣】\n请输入皇嗣姓名（如：大阿哥·永璜）：');
             if (!name || !name.trim()) return;
-
-            let gender = prompt(`请输入【${name}】的身份（皇子 / 皇女）：`, name.includes("女") ? "皇女" : "皇子") || "皇子";
-            let mother = prompt(`请输入【${name}】的生母：`, gameState.playerName) || gameState.playerName;
-            let age = parseInt(prompt(`请输入【${name}】的年龄：`, "0")) || 0;
-            let talent = parseInt(prompt(`请输入【${name}】的天资 (0-100)：`, "85")) || 85;
-            let personality = prompt(`请输入【${name}】的性格：`, "聪颖敏捷") || "聪颖敏捷";
-
+            name = name.trim();
+            let gender = prompt(`请输入【${name}】的身份（皇子 / 皇女）：`, name.includes('女') ? '皇女' : '皇子') || '皇子';
+            let birthMother = prompt(`请输入【${name}】的生母（可写“玩家”或妃嫔姓名）：`, gameState.playerName || '玩家') || (gameState.playerName || '玩家');
+            let mother = prompt(`请输入【${name}】的当前抚养人（留空则与生母相同）：`, birthMother) || birthMother;
+            let age = parseInt(prompt(`请输入【${name}】的年龄：`, '0'), 10) || 0;
+            let talent = parseInt(prompt(`请输入【${name}】的天资 (0-100)：`, '85'), 10); if (isNaN(talent)) talent = 85;
+            let personality = prompt(`请输入【${name}】的性格：`, '聪颖敏捷') || '聪颖敏捷';
+            const initialFather = mother;
+            const rec = createRoyalChildRecord({
+                name, gender: gender.includes('女') || gender.includes('公主') ? '皇女' : '皇子',
+                mother: initialFather, birthMother, age: Math.max(0, age), talent: clampRoyalNumber(talent, 0, 100),
+                personality: personality.trim() || '聪颖敏捷', image: defaultBabyAvatar
+            }, false);
             if (!gameState.royalChildren) gameState.royalChildren = [];
-            gameState.royalChildren.push({
-                name: name.trim(),
-                gender: gender.trim(),
-                mother: mother.trim(),
-                age: Math.max(0, age),
-                talent: Math.max(0, Math.min(100, talent)),
-                personality: personality.trim(),
-                image: defaultBabyAvatar
-            });
-
-            // 同步进生母名下的子嗣名单，让“我的档案”和旧档迁移也能看到这个孩子
-            const refs = getMotherChildRefs(mother.trim());
-            if (refs && !refs.includes(name.trim())) refs.push(name.trim());
-
+            gameState.royalChildren.push(rec);
+            addRoyalChildToMotherRefs(rec);
             autoSave();
             showChildrenList();
-            showToast(`✨ 【${name}】已正式载入皇家玉牒！`);
+            showToast(`✨ 【${rec.name}】已正式载入皇家玉牒！`);
+        }
+        function openAdoptionModal() {
+            syncRoyalChildren();
+            renderAdoptionPanel();
+            showModal('adoption-modal');
+        }
+        function renderAdoptionPanel() {
+            const box = document.getElementById('adoption-panel-content');
+            if (!box) return;
+            syncRoyalChildren();
+            const noAp = (Number(gameState.ap) || 0) <= 0;
+            const empress = isPlayerEmpress();
+            const playerCandidates = gameState.royalChildren.map((ch, idx) => ({ ch, idx })).filter(x => canPlayerAdoptChild(x.ch));
+            const returnCandidates = gameState.royalChildren.map((ch, idx) => ({ ch, idx })).filter(x => canReturnChildToBirthMother(x.ch) && !isPlayerMotherName(x.ch.birthMother));
+            let html = `<div style="font-size:12px;color:#78563a;line-height:1.75;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:8px 10px;margin-bottom:10px;">
+                过继只改变<b>养母/当前抚养人</b>，<b>生母血脉不变</b>，孩子会改口称养母为母妃/母后。<br>
+                每次向皇上请求耗 <b>1 行动点</b>，成算由你的位份、圣宠、孩子亲厚、生母分量与皇帝性格共同决定。本旬余 <b>${Number(gameState.ap) || 0}/${BEDROOM_AP_MAX}</b> 行动点。
+            </div>`;
+            html += `<div style="font-size:14px;font-weight:bold;color:#7c2d12;margin:10px 0 6px;">👑 过继到自己膝下</div>`;
+            if (playerCandidates.length === 0) {
+                html += '<div style="font-size:12px;color:#9ca3af;padding:8px 2px;">当前没有可过继的皇嗣：已故、成年或已经在你名下的孩子不在其列。</div>';
+            } else {
+                playerCandidates.forEach(({ ch, idx }) => {
+                    const chance = Math.round(getPlayerAdoptionChance(ch) * 100);
+                    html += `<div style="background:#fff;border:1px solid #ead7b5;border-radius:10px;padding:9px 11px;margin-bottom:8px;">
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <div><b>${ch.gender === '皇女' ? '🎀' : '👑'} ${escapeHTML(ch.name)}</b> <span style="font-size:12px;color:#6b7280;">${Number(ch.age) || 0}岁 · 现在 ${escapeHTML(describeMotherName(ch.mother))} 膝下</span></div>
+                            <button class="btn-sm" style="background:#8b4513;padding:5px 10px;font-size:12px;" onclick="requestAdoptChild(${idx})" ${noAp ? 'disabled' : ''}>请求过继（约 ${chance}%）</button>
+                        </div>
+                        <div style="font-size:11px;color:#78563a;margin-top:3px;">生母：${escapeHTML(describeMotherName(ch.birthMother))} · 性格：${escapeHTML(ch.personality)} · 天资：${Math.round(ch.talent)} · 亲厚：${Math.round(ch.affection)}</div>
+                    </div>`;
+                });
+            }
+            if (returnCandidates.length > 0) {
+                html += `<div style="font-size:14px;font-weight:bold;color:#6d28d9;margin:14px 0 6px;">↩️ 送回生母（归宗）</div>`;
+                returnCandidates.forEach(({ ch, idx }) => {
+                    const chance = Math.round(getReturnToBirthMotherChance(ch) * 100);
+                    html += `<div style="background:#faf5ff;border:1px solid #c4b5fd;border-radius:10px;padding:9px 11px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <div><b>${escapeHTML(ch.name)}</b> <span style="font-size:12px;color:#6b7280;">${Number(ch.age) || 0}岁 · 生母 ${escapeHTML(describeMotherName(ch.birthMother))}</span></div>
+                        <button class="btn-sm" style="background:#6d28d9;padding:5px 10px;font-size:12px;" onclick="requestReturnToBirthMother(${idx})" ${noAp ? 'disabled' : ''}>请求归宗（约 ${chance}%）</button>
+                    </div>`;
+                });
+            }
+            if (empress) {
+                html += `<div style="font-size:14px;font-weight:bold;color:#7c2d12;margin:14px 0 6px;">👑 中宫安排：令妃嫔抚养皇嗣</div>`;
+                html += '<div style="font-size:12px;color:#78563a;line-height:1.65;margin-bottom:7px;">你是皇后，可以代皇上为皇嗣择一位合适的养母。被选妃嫔对你的好感会大涨；已有身孕、位份过低、圣宠太薄或膝下已满五子者，不宜托付。</div>';
+                let anyConsortCase = false;
+                gameState.royalChildren.forEach((ch, idx) => {
+                    if (!ch || ch.isDead || (Number(ch.age) || 0) >= 18 || isPlayerMotherName(ch.mother)) return;
+                    const adopters = (gameState.harem || []).filter(h => isEligibleConsortAdopter(h, ch));
+                    if (!adopters.length) return;
+                    anyConsortCase = true;
+                    const opts = adopters.map(h => `<option value="${escapeHTML(h.name)}">${escapeHTML((h.title || '') + h.rank + h.name)}（好感 ${Math.round(Number(h.affection) || 0)} · 子嗣 ${(h.children || []).length}）</option>`).join('');
+                    html += `<div style="background:#fff;border:1px solid #ead7b5;border-radius:10px;padding:9px 11px;margin-bottom:8px;">
+                        <div style="font-size:13px;font-weight:bold;margin-bottom:5px;">${ch.gender === '皇女' ? '🎀' : '👑'} ${escapeHTML(ch.name)}（${Number(ch.age) || 0}岁）</div>
+                        <div style="font-size:11px;color:#78563a;margin-bottom:5px;">现由 ${escapeHTML(describeMotherName(ch.mother))} 抚养。你代选养母时，被成全的妃嫔会感激你。</div>
+                        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            <select id="adopt-consort-${idx}" style="flex:1;min-width:150px;padding:5px;border:1px solid #d4a017;border-radius:7px;font-family:inherit;font-size:12px;background:#fffdf7;">${opts}</select>
+                            <button class="btn-sm" style="background:#7c2d12;padding:5px 9px;font-size:12px;" onclick="arrangeConsortAdoption(${idx})" ${noAp ? 'disabled' : ''}>请旨安排（1 行动点）</button>
+                        </div>
+                    </div>`;
+                });
+                if (!anyConsortCase) html += '<div style="font-size:12px;color:#9ca3af;padding:5px 2px;">目前没有适合托付的妃嫔或皇嗣。</div>';
+            } else {
+                html += `<div style="font-size:12px;color:#9ca3af;margin-top:12px;">成为中宫皇后之后，还可在此为皇嗣择养母、成全妃嫔。</div>`;
+            }
+            box.innerHTML = html;
+        }
+        function refreshChildViewsAfterChange(idx, keepAdoption = false) {
+            autoSave();
+            if (document.getElementById('children-modal').classList.contains('active')) showChildrenList();
+            if (keepAdoption && document.getElementById('adoption-modal').classList.contains('active')) renderAdoptionPanel();
+            if (document.getElementById('child-detail-modal').classList.contains('active')) renderChildDetail(idx);
+        }
+        function requestAdoptChild(idx) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!canPlayerAdoptChild(ch)) { showToast('这位皇嗣不能过继到你膝下。'); return; }
+            if (!spendBedroomAp(1)) return;
+            const chance = getPlayerAdoptionChance(ch);
+            if (Math.random() < chance) {
+                if (adoptChildTo(ch, gameState.playerName || '玩家', '你向皇上请求过继')) {
+                    adjustChildStat(ch, 'affection', 5); adjustChildStat(ch, 'favorOfEmperor', 2); recomputeRoyalChild(ch);
+                    lastChildResult = `圣旨下：${ch.name}即日起过继到你膝下抚养。孩子向你行了一礼，往后要唤你母妃/母后了。亲厚 +5，器重 +2。`;
+                    showToast(`🏛️ 玉牒已改：${ch.name}过继到你的膝下！`);
+                }
+            } else {
+                lastChildResult = `你去求皇上将${ch.name}过继膝下，皇上沉吟片刻，只说此事还需从长计议。`;
+                showToast('皇上认为此事还需从长计议。');
+                logToChronicle(`【玉牒】你向皇上请求将${ch.name}过继膝下，皇上未允。`);
+            }
+            refreshChildViewsAfterChange(idx, true);
+        }
+        function arrangeConsortAdoption(idx) {
+            if (!isPlayerEmpress()) { showToast('只有中宫皇后才能代妃嫔安排抚养皇嗣。'); return; }
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            const sel = document.getElementById('adopt-consort-' + idx);
+            const h = sel ? (gameState.harem || []).find(x => x.name === sel.value) : null;
+            if (!ch || !h || !isEligibleConsortAdopter(h, ch)) { showToast('所选妃嫔目前不宜抚养这位皇嗣。'); renderAdoptionPanel(); return; }
+            if (!spendBedroomAp(1)) return;
+            const chance = getConsortAdoptionChance(ch, h);
+            if (Math.random() < chance) {
+                if (adoptChildTo(ch, h.name, '皇后代请圣旨，交其抚养')) {
+                    h.affection = Math.min(100, (Number(h.affection) || 0) + 20);
+                    adjustChildStat(ch, 'affection', 2); recomputeRoyalChild(ch);
+                    lastChildResult = `皇上准了你的请旨：${ch.name}即日起交由${h.name}抚养。${h.name}感激你的成全，对你好感 +20。`;
+                    showToast(`🏛️ ${ch.name}已交 ${h.name} 抚养，${h.name}对你好感 +20。`);
+                    logToChronicle(`【中宫懿旨】皇后为${ch.name}择${h.name}为养母，${h.name}感恩戴德。`);
+                }
+            } else {
+                lastChildResult = `你请皇上将${ch.name}交给${h.name}抚养，皇上觉得此事还需斟酌，未即时应允。`;
+                showToast('皇上觉得此事还需斟酌，未即时应允。');
+                logToChronicle(`【玉牒】皇后请旨让${h.name}抚养${ch.name}，皇上未允。`);
+            }
+            refreshChildViewsAfterChange(idx, true);
+        }
+        function requestReturnToBirthMother(idx) {
+            syncRoyalChildren();
+            const ch = gameState.royalChildren[idx];
+            if (!canReturnChildToBirthMother(ch)) { showToast('这位皇嗣目前无法归宗。'); return; }
+            const birthMom = resolveAdoptionMotherName(ch.birthMother);
+            if (!birthMom) { showToast('生母目前不在世或不在宫中，无法归宗。'); return; }
+            if (!spendBedroomAp(1)) return;
+            const chance = getReturnToBirthMotherChance(ch);
+            if (Math.random() < chance) {
+                if (adoptChildTo(ch, birthMom, '你为皇嗣请求归宗')) {
+                    adjustChildStat(ch, 'affection', 2); recomputeRoyalChild(ch);
+                    lastChildResult = `皇上准了：${ch.name}即日起归宗，仍由生母${describeMotherName(birthMom)}抚养。`;
+                    showToast(`↩️ ${ch.name}已归宗到生母${describeMotherName(birthMom)}名下。`);
+                }
+            } else {
+                lastChildResult = `你为${ch.name}请求归宗，皇上沉吟片刻，未即时应允。`;
+                showToast('皇上未即时应允。');
+                logToChronicle(`【玉牒】你为${ch.name}请求归宗生母${birthMom}，皇上未允。`);
+            }
+            refreshChildViewsAfterChange(idx, true);
         }
 
 /* ================= 🌸 浮生孽缘系统逻辑 ================= */
@@ -5724,7 +6861,7 @@ ${recentPlot}
                     const legacyRankSystem = loadedState.rankSystem === undefined;
                     const legacyStatScale = loadedState.statScale === undefined || loadedState.statScale !== 1000;
                     const legacyApMax = loadedState.apMaxVersion === undefined;
-                    gameState = Object.assign({}, defaultState, loadedState);
+                    gameState = Object.assign(JSON.parse(JSON.stringify(defaultState)), loadedState);
                     gameState.isGenerating = false;
                     if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
                     if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
@@ -5734,6 +6871,8 @@ ${recentPlot}
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
                     migrateStatScale(legacyStatScale);
+                    ensureDowagerState();
+                    syncRoyalChildren();
                     
                     if(gameState.playerName) { 
                         if(gameState.playerStats) {
