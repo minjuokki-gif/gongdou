@@ -2639,6 +2639,19 @@
             g.image = gameState.guoshiBlack ? GUOSHI_OUTFITS.black : GUOSHI_OUTFITS.white;
             return g;
         }
+        function setNightScene(loc) {
+            gameState.visiting = null;
+            gameState.currentLoc = loc;
+            document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[loc]}')`;
+            document.getElementById('loc-display').innerText = `当前位置：${loc}`;
+            if (loc === '宫宴') markQueenRed();
+        }
+        function periodKey() { return `${gameState.year}-${gameState.month}-${gameState.period}`; }
+        // 重要场合：本旬皇后固定红衣
+        function markQueenRed() {
+            gameState.queenRedKey = periodKey();
+            ensureQueenOutfitForPeriod();
+        }
         function ensureQueenOutfitForPeriod() {
             const queen = (gameState.harem || []).find(h => h && h.name === '朴敏珠');
             if (!queen) return null;
@@ -2649,8 +2662,12 @@
                 gameState.queenOutfitKey = key;
                 gameState.queenOutfitIndex = idx;
             }
-            queen.image = QUEEN_OUTFITS[gameState.queenOutfitIndex].url;
-            return QUEEN_OUTFITS[gameState.queenOutfitIndex];
+            const important = gameState.queenRedKey === periodKey()
+                || gameState.currentLoc === '宫宴' || gameState.currentLoc === '储秀宫'
+                || (gameState.month === 12 && gameState.period === 2);
+            const outfit = important ? QUEEN_OUTFITS.find(o => o.name === '红衣') : QUEEN_OUTFITS[gameState.queenOutfitIndex];
+            queen.image = outfit.url;
+            return outfit;
         }
 
         const bgMap = {
@@ -3943,29 +3960,36 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.currentLoc = '储秀宫';
                 nightEventText = `系统提示：三年一度的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
             } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
-                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["宫宴"]}')`;
-                document.getElementById('loc-display').innerText = "当前位置：宫宴";
+                setNightScene('宫宴');
                 nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
             } else {
                 // 🆕 按原版《深宫曲》思路：玩家和妃嫔都在同一候选池里，按宠爱排序后按不同随机规则抽人；
                 // 禁足/疑罪未名/失心成疯的妃嫔不在候选池里；被抽中的人只加 1~2 点，其余人按宠爱档自然衰减。
                 const chosen = chooseNightPartner();
                 if (!chosen) {
-                    document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
+                    setNightScene('女主卧室');
                     nightEventText = `系统提示：皇上今夜政务繁忙，独寝。`;
                 } else if (chosen.kind === 'player') {
-                    document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["浴池"]}')`; document.getElementById('loc-display').innerText = "当前位置：浴池";
+                    const here = gameState.currentLoc;
+                    const pregnant = (Number(gameState.pregnancy) || 0) > 0;
+                    let nightLoc;
+                    if (pregnant) nightLoc = '女主卧室';
+                    else if (here === '女主卧室' || here === '皇帝寝宫') nightLoc = here;
+                    else nightLoc = Math.random() < 0.2 ? '浴池' : (Math.random() < 0.5 ? '女主卧室' : '皇帝寝宫');
+                    setNightScene(nightLoc);
+                    const nightPlace = pregnant ? '玩家有孕在身，皇上亲自到女主卧室来陪她安歇，不去别处。'
+                        : (nightLoc === '浴池' ? '浴池准备中。' : (nightLoc === '皇帝寝宫' ? '地点在皇帝寝宫，不去浴池。' : '皇上驾临女主卧室，不去浴池。'));
                     const gotPlayerShiqinNow = registerPlayerShiqin();
                     const nightGain = 1 + (gameState.empPersonality === '风流' ? 1 : 0);
                     gameState.favor = Math.min(100, (Number(gameState.favor) || 0) + nightGain);
                     if (document.getElementById('favor-val')) document.getElementById('favor-val').innerText = gameState.favor;
                     decayFavorAfterNight('player', null);
                     nightEventText = gotPlayerShiqinNow
-                        ? `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（系统结算：侍寝次数+1，威望+4，圣宠+${nightGain}；其余妃嫔的宠爱按原版规则自然衰减）`
-                        : `系统提示：敬事房通报翻了玩家的牌子！浴池准备中。（本旬已经记过一次侍寝，不再重复加；圣宠+${nightGain}）`;
+                        ? `系统提示：敬事房通报翻了玩家的牌子！${nightPlace}（系统结算：侍寝次数+1，威望+4，圣宠+${nightGain}；其余妃嫔的宠爱按原版规则自然衰减）`
+                        : `系统提示：敬事房通报翻了玩家的牌子！${nightPlace}（本旬已经记过一次侍寝，不再重复加；圣宠+${nightGain}）`;
                 } else {
                     const luckyNpc = chosen.npc;
-                    document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["女主卧室"]}')`; document.getElementById('loc-display').innerText = "当前位置：寝宫";
+                    setNightScene('女主卧室');
                     const nightGain = 1 + (gameState.empPersonality === '风流' ? 1 : 0);
                     luckyNpc.favor = Math.min(100, (Number(luckyNpc.favor) || 0) + nightGain);
                     registerNpcShiqin(luckyNpc);
@@ -4079,6 +4103,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if (gameState.friendName) extraRules += `【入宫交好】${gameState.friendName}自入宫起就与玩家要好，好感很高，会护着玩家。\n`;
             const vt = getVisitTarget();
             if (vt) extraRules += `【当前拜访】玩家正在${gameState.currentLoc}当面拜访【${(vt.title || '') + vt.rank + ' ' + vt.name}】（性格：${vt.personality || '未知'}，对玩家好感：${Number(vt.affection) || 0}）。玩家的话默认是对她说的，请让她按性格自然回应；若这句话让她好感有变化，在末尾输出 [更新: ${vt.name}|好感变动|0|]（一般±1~±5）。\n`;
+            extraRules += '【侍寝地点】不要每次侍寝都写浴池，浴池只是偶尔。若玩家已在女主卧室或皇帝寝宫，就留在原地；若玩家有孕，由皇上到女主卧室陪伴。\n';
+            extraRules += '【皇后礼服】宫宴、年末、选秀、大典等重要场合，皇后必定穿红衣。\n';
             ensureGuoshi();
             extraRules += `【国师司星沉】年二十三，双腿健全，行走如常（此前剧情里的轮椅、残疾、阴湿病娇设定一律作废）。他出身观星世家，自己并不信天象神佛，是被迫进宫做国师的。见人说人话、见鬼说鬼话，为了活命处处谨慎；私下也有七情六欲，会动心、会犹豫。他不偏执、不掌控、不囚禁任何人。\n`;
             extraRules += `【国师衣着】他本旬穿${gameState.guoshiBlack ? '黑衣，垂眸低首' : '白衣'}。平时穿白衣；只有他心情很差或出了大事时，才单独输出一行 [国师黑衣] 换装，换后本旬不再换回。\n`;
@@ -4231,6 +4257,13 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
             if(/去|前往|回|到|离开|移步/.test(text)) {
                 contentText += " 【系统强制指令：检测到玩家发生移动，请根据语境，务必在回复的最后单独一行加上对应的 [背景: 场景名] 标签！】";
             }
+
+            if (/宫宴|年宴|除夕|大典|选秀/.test(text)) markQueenRed();
+            const vt = getVisitTarget();
+            const scene = vt
+                ? `【发话前所在：${gameState.currentLoc}。若下面的话里玩家要离开或前往别处，以玩家的动作为准，并输出 [背景: 场景名]。否则玩家正在当面拜访${vt.title || ''}${vt.rank} ${vt.name}，下面的话是对她说或做给她看的，由她回应。好感若有变化，末尾输出 [更新: ${vt.name}|好感变动|0|]】`
+                : `【发话前所在：${gameState.currentLoc || '勤政殿'}。若下面的话里玩家要离开或前往别处，以玩家的动作为准，并输出 [背景: 场景名]】`;
+            contentText = scene + '\n' + contentText;
 
             displayDialogue(gameState.playerName, text);
             
@@ -4495,6 +4528,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                 updatePrestigeDisplay();
             }
             
+            if (/\[背景\s*[：:]\s*(宫宴|储秀宫)/.test(cleanText)) markQueenRed();
             const bgMatch = cleanText.match(/\[背景\s*[：:]\s*(.*?)\]/);
             if(bgMatch) { 
                 let targetBg = bgMatch[1].trim();
@@ -4508,6 +4542,7 @@ ${summaryText}${haremText}${loversText}${chronicleText}${encounterHints}${wbText
                     gameState.currentLoc = targetBg;
                     document.getElementById('loc-display').innerText = `当前位置：${targetBg}`; 
                 }
+                if (gameState.visiting && gameState.visiting.loc !== gameState.currentLoc) gameState.visiting = null; // 离开了就结束拜访
                 updateBedroomPanelButton();
             }
             // 冷宫优先级最高：AI 就算写了别的 [背景]，也还是被关在冷宫
