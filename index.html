@@ -58,7 +58,9 @@
         /* ✨ 正式游玩界面 ✨ */
         #gameplay-screen { padding: 0; background-size: cover; background-position: center; position: relative; transition: background-image 1s ease-in-out; overflow: hidden; } 
         
-        .game-time-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); color: white; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #ffd700; box-shadow: 0 0 10px rgba(255,215,0,0.5); z-index: 50;}
+        .game-time-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); color: white; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #ffd700; box-shadow: 0 0 10px rgba(255,215,0,0.5); z-index: 50; white-space: nowrap;}
+        #gameplay-screen.story-playing .game-input-bar { opacity: .45; pointer-events: none; }
+        #gameplay-screen.story-playing .back-btn, #gameplay-screen.story-playing .bedroom-fab { opacity: .35; pointer-events: none; }
         .game-money-display { position: absolute; top: 60px; right: 20px; background: rgba(0,0,0,0.6); color: #98fb98; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #3cb371; box-shadow: 0 0 10px rgba(60,179,113,0.5); z-index: 50;}
         .game-prestige-display { position: absolute; top: 100px; right: 20px; background: rgba(0,0,0,0.6); color: #d8b4fe; padding: 6px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; border: 2px solid #a855f7; box-shadow: 0 0 10px rgba(168,85,247,0.45); z-index: 50;}
         .loc-display { position: absolute; top: 115px; left: 20px; color: white; text-shadow: 1px 1px 3px black; font-weight: bold; font-size: 15px; z-index: 50; background: rgba(0,0,0,0.4); padding: 4px 10px; border-radius: 15px; }
@@ -296,7 +298,7 @@
         <div class="loc-display" id="loc-display">当前位置：储秀宫</div>
         <button class="bedroom-fab" id="bedroom-panel-btn" onclick="openBedroomPanel()">🛏 寝居行动</button>
         <button class="bedroom-fab" id="scene-action-btn" style="background:linear-gradient(135deg,#fbbf24,#d97706); color:#4a2505;" onclick="openSceneActivities()">✨ 场景活动</button>
-        <div class="game-time-display" id="game-time">入宫1年1月 上旬</div>
+        <div class="game-time-display" id="game-time">入宫1年1月 上旬 · 清晨</div>
         <div class="game-money-display" id="game-money">银两：0</div>
         <div class="game-prestige-display" id="game-ap" style="border-color:#f59e0b; color:#fde68a; box-shadow:0 0 10px rgba(245,158,11,0.45);">行动点：0/5</div>
         
@@ -319,8 +321,8 @@
                 <button class="map-btn" onclick="startVisit()">拜访妃嫔</button>
                 <button class="map-btn" onclick="startColdPalaceVisit()" style="background:#e5e7eb;border-color:#6b7280;color:#374151;">探视冷宫</button>
                 <button class="map-btn" onclick="enterLocation('女主卧室')">回自己寝宫</button>
-                <button class="map-btn" onclick="enterLocation('金銮殿外')" style="background:#fff7cc; border-color:#d4a017; color:#8a5a00;">金銮殿外 · 散朝处</button>
-                <button class="map-btn" onclick="enterLocation('勤政殿')">勤政殿</button>
+                <button class="map-btn" onclick="enterLocation('宣政殿外')" style="background:#fff7cc; border-color:#d4a017; color:#8a5a00;">宣政殿外 · 散朝处</button>
+                <button class="map-btn" onclick="enterLocation('宣政殿')">宣政殿</button>
                 <button class="map-btn" onclick="enterLocation('上书房')">上书房</button>
                 <button class="map-btn" onclick="enterLocation('教坊司')">教坊司</button>
                 <button class="map-btn" onclick="enterLocation('奉天楼')">奉天楼</button>
@@ -2378,7 +2380,8 @@
         }
 
         function updateTimeDisplay() { 
-            document.getElementById('game-time').innerText = `入宫${gameState.year}年${gameState.month}月 ${periods[gameState.period]}`; 
+            const timeOfDay = (typeof window.getTimeSlotLabel === 'function') ? ` · ${window.getTimeSlotLabel()}` : '';
+            document.getElementById('game-time').innerText = `入宫${gameState.year}年${gameState.month}月 ${periods[gameState.period]}${timeOfDay}`; 
             if (typeof updateBedroomPanelButton === 'function') updateBedroomPanelButton();
             if (typeof updateApDisplay === 'function') updateApDisplay();
         }
@@ -2447,10 +2450,10 @@
                     const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign(JSON.parse(JSON.stringify(defaultState)), loadedState);
                     gameState.isGenerating = false;
-                    if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
+                    if (gameState.currentLoc === '皇帝正殿' || gameState.currentLoc === '勤政殿') gameState.currentLoc = '宣政殿';
                     if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
                     if (gameState.currentLoc === '祈福殿') gameState.currentLoc = '奉天楼';
-                    if (gameState.currentLoc === '金銮殿') gameState.currentLoc = '金銮殿外';
+                    if (gameState.currentLoc === '金銮殿' || gameState.currentLoc === '金銮殿外') gameState.currentLoc = '宣政殿外';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
@@ -2473,7 +2476,7 @@
                     updateTimeDisplay(); 
                     updatePrestigeDisplay();
                     document.getElementById('game-money').innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
-                    document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '勤政殿'}`; 
+                    document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '宣政殿'}`; 
                     document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap['女主卧室']}')`; 
                     
                     if(gameState.playerAvatar) {
@@ -2724,7 +2727,7 @@
         }
 
         const bgMap = {
-            "勤政殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
+            "宣政殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
             "皇帝寝宫": "https://i.postimg.cc/yNb10rXt/huang-di-qin-gong-bai-tian-ban-ben.jpg", "后宫闲聊处": "https://i.postimg.cc/6p4Y98bZ/后宫闲聊处.jpg",
             "太医院": "https://i.postimg.cc/c4GqXWkw/tai-yi-yuan.png", "嫔妃豪华内殿1": "https://i.postimg.cc/qM51Vswk/嫔妃豪华内殿1.jpg",
             "御花园夜晚": "https://i.postimg.cc/3Jct5X13/室内庭园.jpg", "宫女房间": "https://i.postimg.cc/0yKc8zXC/宫女房间.jpg",
@@ -2753,7 +2756,7 @@
             "瑞雪坛": "https://i.postimg.cc/65xsYKbB/nian-mo-qi-fu-de-de-fang-you-xue.png",
             "太液池": "https://i.postimg.cc/hPRFpnZg/ying-gai-shi-yu-hua-yuan-de-hu.png",
             "沁芳亭": "https://i.postimg.cc/bNx7554H/yu-hua-yuan-de-ting-zi.png",
-            "金銮殿外": "https://i.postimg.cc/65rkPPFn/zao-chao-jie-shu-neng-yu-dao-huang-shang-he-guan-yuan-de-de-fang.png",
+            "宣政殿外": "https://i.postimg.cc/65rkPPFn/zao-chao-jie-shu-neng-yu-dao-huang-shang-he-guan-yuan-de-de-fang.png",
             "清芷轩": "https://i.postimg.cc/FFL5yzpF/pin-fei-zhu-chu-hen-pu-shi.png",
             "桃夭宫": "https://i.postimg.cc/dVJbcBKf/fen-se-de-zhu-chu.png",
             "紫宸宫": "https://i.postimg.cc/CLG322Wp/zi-zong-chen-wen-de-pin-fei-zhu-chu.png",
@@ -4289,7 +4292,7 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
 [发言] 旁白：夜幕降临，殿内的烛火摇曳不定，气氛显得格外压抑。
 [发言] 皇帝：（大怒）她竟敢如此放肆！传旨，降林旻恩为官女子，褫夺封号，禁足一月！
 [发言] 苏培盛：（躬身）奴才遵旨。
-[天宠+2] [背景: 勤政殿] [更新: 林旻恩|0|-50|官女子]
+[天宠+2] [背景: 宣政殿] [更新: 林旻恩|0|-50|官女子]
 
 【完美输出示例 2：日常闲聊（位分必须留空）】
 [发言] 晏洵：（摇晃着粉色狐尾，眼巴巴望着你）姐姐今天带了什么好吃的？
@@ -4370,7 +4373,7 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
             const vt = getVisitTarget();
             const scene = vt
                 ? `【发话前所在：${gameState.currentLoc}。若下面的话里玩家要离开或前往别处，以玩家的动作为准，并输出 [背景: 场景名]。否则玩家正在当面拜访${vt.title || ''}${vt.rank} ${vt.name}，下面的话是对她说或做给她看的，由她回应。好感若有变化，末尾输出 [更新: ${vt.name}|好感变动|0|]】`
-                : `【发话前所在：${gameState.currentLoc || '勤政殿'}。若下面的话里玩家要离开或前往别处，以玩家的动作为准，并输出 [背景: 场景名]】`;
+                : `【发话前所在：${gameState.currentLoc || '宣政殿'}。若下面的话里玩家要离开或前往别处，以玩家的动作为准，并输出 [背景: 场景名]】`;
             contentText = scene + '\n' + contentText;
 
             displayDialogue(gameState.playerName, text);
@@ -4707,7 +4710,7 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
             const bgMatch = cleanText.match(/\[背景\s*[：:]\s*(.*?)\]/);
             if(bgMatch) { 
                 let targetBg = bgMatch[1].trim();
-                let exactKey = Object.keys(bgMap).find(k => k === targetBg || targetBg.includes(k) || k.includes(targetBg));
+                let exactKey = Object.keys(bgMap).find(k => k === targetBg) || Object.keys(bgMap).filter(k => targetBg.includes(k) || k.includes(targetBg)).sort((a, b) => b.length - a.length)[0];
                 
                 if (exactKey) {
                     gameState.currentLoc = exactKey; 
@@ -4982,15 +4985,8 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
             }
             return [...aliases].filter(a => a && a.length >= 2);
         }
-        function showNextDialogue() {
-            if(isTyping) { 
-                if(typeTimer) { clearInterval(typeTimer); isTyping = false; }
-                const b = document.getElementById('dialogue-text'); b.textContent = b.getAttribute('data-fulltext');
-                return;
-            }
-            if(dialogueQueue.length === 0) { document.getElementById('click-hint').style.display='none'; return; }
-            let msg = dialogueQueue.shift();
-            
+        // 把「这句台词由谁来说、配哪张立绘」单独抽出来：普通 AI 对话和固定剧情共用同一套显示逻辑。
+        function presentDialogueLine(msg) {
             clearNpcAvatar();
             let currentSpeaker = msg.speaker;
             
@@ -5061,6 +5057,27 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
                 }
             }
 
+            // 固定剧情的旁白可以指定“此刻画面聚焦的人物”：只显示立绘，不改变旁白署名
+            if (msg.portrait && msg.portrait.src) {
+                document.getElementById('npc-trans-ingame').style.display = 'none';
+                document.getElementById('npc-framed-ingame').style.display = 'none';
+                const p = document.getElementById(msg.portrait.trans === false ? 'npc-framed-ingame' : 'npc-trans-ingame');
+                p.src = msg.portrait.src;
+                p.style.display = 'block';
+            }
+            return currentSpeaker;
+        }
+
+        function showNextDialogue() {
+            if(isTyping) { 
+                if(typeTimer) { clearInterval(typeTimer); }
+                isTyping = false;
+                const b = document.getElementById('dialogue-text'); b.textContent = b.getAttribute('data-fulltext');
+                return;
+            }
+            if(dialogueQueue.length === 0) { document.getElementById('click-hint').style.display='none'; return; }
+            let msg = dialogueQueue.shift();
+            const currentSpeaker = presentDialogueLine(msg);
             if(dialogueQueue.length > 0) document.getElementById('click-hint').style.display='block'; else document.getElementById('click-hint').style.display='none';
             displayDialogue(currentSpeaker, msg.text, true);
         }
@@ -5520,7 +5537,7 @@ ${historyText}
                 const bgMatch = newText.match(/\[背景\s*[：:]\s*(.*?)\]/);
                 if(bgMatch) { 
                     let targetBg = bgMatch[1].trim();
-                    let exactKey = Object.keys(bgMap).find(k => k === targetBg || targetBg.includes(k) || k.includes(targetBg));
+                    let exactKey = Object.keys(bgMap).find(k => k === targetBg) || Object.keys(bgMap).filter(k => targetBg.includes(k) || k.includes(targetBg)).sort((a, b) => b.length - a.length)[0];
                     if (exactKey) {
                         gameState.currentLoc = exactKey; 
                         document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[exactKey]}')`;
@@ -6916,10 +6933,10 @@ ${recentPlot}
                     const legacyApMax = loadedState.apMaxVersion === undefined;
                     gameState = Object.assign(JSON.parse(JSON.stringify(defaultState)), loadedState);
                     gameState.isGenerating = false;
-                    if (gameState.currentLoc === '皇帝正殿') gameState.currentLoc = '勤政殿';
+                    if (gameState.currentLoc === '皇帝正殿' || gameState.currentLoc === '勤政殿') gameState.currentLoc = '宣政殿';
                     if (gameState.currentLoc === '承恩殿') gameState.currentLoc = '观星台';
                     if (gameState.currentLoc === '祈福殿') gameState.currentLoc = '奉天楼';
-                    if (gameState.currentLoc === '金銮殿') gameState.currentLoc = '金銮殿外';
+                    if (gameState.currentLoc === '金銮殿' || gameState.currentLoc === '金銮殿外') gameState.currentLoc = '宣政殿外';
                     migratePrestigeSystem(legacyRankSystem);
                     ensureBedroomState();
                     if (legacyApMax) { gameState.ap = BEDROOM_AP_MAX; gameState.apMaxVersion = 2; }
@@ -6944,8 +6961,8 @@ ${recentPlot}
                         updatePrestigeDisplay();
                         const moneyEl = document.getElementById('game-money');
                         if (moneyEl) moneyEl.innerText = `银两：${gameState.money !== undefined ? gameState.money : 0}`;
-                        document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '勤政殿'}`;
-                        document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap["勤政殿"]}')`;
+                        document.getElementById('loc-display').innerText = `当前位置：${gameState.currentLoc || '宣政殿'}`;
+                        document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap[gameState.currentLoc] || bgMap["宣政殿"]}')`;
                         
                         if(gameState.playerAvatar) {
                             const pid = gameState.isPlayerTransparent ? 'player-trans-ingame' : 'player-framed-ingame';
@@ -6987,22 +7004,15 @@ ${recentPlot}
         else if (title === '陪伴阿檀') key = 'w' + (st().acc + 1);
         else if (title === '初见楚欢') key = st().done.chu === 1 ? 'c1a' : 'c1b';
         else if (title === '为阿檀开口') key = gameState.currentLoc === '太后寝宫' ? 'q1' : 'q2';
-        const full = FULL[key || KEYMAP[title]];
-        if (full) text = (text.startsWith('<img') ? text.slice(0, text.indexOf('>') + 1) : '') + full.t;
-        const box = document.createElement('div');
-        box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
-        const card = document.createElement('div');
-        card.style.cssText = 'background:#fffaf3;color:#4a3426;border-radius:14px;padding:18px;max-width:420px;max-height:80vh;overflow:auto;line-height:1.8;';
-        card.innerHTML = `<b>${title}</b><p>${text}</p>`;
-        (choices || [['知道了']]).forEach(([label, fn], n) => {
-            const b = document.createElement('button');
-            b.className = 'map-btn'; b.textContent = label; b.style.cssText = 'display:block;width:100%;margin-top:8px;';
-            b.onclick = () => { box.remove(); st().log.push(`${title}（${card.querySelector('p').textContent.slice(0, 120)}…）玩家选择：${label}`); if (fn) fn();
-                const after = full && full.o[n];
-                if (after) scene(title + ' · 后续', after); logToChronicle(`【剧情】${title}`); autoSave(); };
-            card.appendChild(b);
+        const resolvedKey = key || KEYMAP[title];
+        const full = FULL[resolvedKey];
+        if (full) text = (String(text).startsWith('<img') ? String(text).slice(0, String(text).indexOf('>') + 1) : '') + full.t;
+        // 不再弹整块剧情窗：交给 storyUI 在主对话框里一页一页演出；同一时刻触发的多段剧情会排队依次播放。
+        storyUI.queue.push({
+            title: title, html: text, choices: choices, key: resolvedKey, full: full,
+            inheritedFocus: storyUI.active ? (storyUI.focus || storyUI.primary || null) : null
         });
-        box.appendChild(card); document.body.appendChild(box);
+        if (!storyUI.active) { storyUI.deferred = []; playNextStory(); }
     }
 
     function enterStory(loc) {
@@ -7069,7 +7079,9 @@ ${recentPlot}
     const parse0 = parseAndDisplayAI;
     parseAndDisplayAI = function () {
         const before = gameState.currentLoc;
-        arguments[0] = Object.entries(NAMES).reduce((t, [o, n]) => t.replace(new RegExp(`(\\[背景\\s*[：:]\\s*)${n}`, 'g'), `$1${o}`), arguments[0]);
+        // 把 AI 写的新地名换回内部旧键，方便匹配 bgMap；但「宣政殿／宣政殿外」现在本身就是 bgMap 的键，不能再换回旧名。
+        arguments[0] = arguments[0].replace(/\[背景\s*[：:]\s*金銮殿外?/g, '[背景: 宣政殿外');
+        arguments[0] = Object.entries(NAMES).reduce((t, [o, n]) => bgMap[n] ? t : t.replace(new RegExp(`(\\[背景\\s*[：:]\\s*)${n}`, 'g'), `$1${o}`), arguments[0]);
         const r = parse0.apply(this, arguments);
         if (before !== '御花园夜晚' && gameState.currentLoc === '御花园夜晚') enterStory('御花园夜晚');
         return r;
@@ -7094,27 +7106,26 @@ ${recentPlot}
     const P = 'https://i.postimg.cc/';
     const SLOTS = ['清晨', '中午', '傍晚', '夜晚'];
     const slot = () => gameState.timeSlot || 0;
+    window.getTimeSlotLabel = () => SLOTS[slot()];
+    // 时辰不再另挂一个「时间徽章」，直接并入右上角的日期条：入宫1年1月 上旬 · 清晨
     function badge() {
-        let t = document.getElementById('time-badge');
-        if (!t) {
-            t = document.createElement('div'); t.id = 'time-badge';
-            t.style.cssText = 'position:absolute;top:148px;right:20px;z-index:56;padding:6px 16px;border-radius:999px;border:2px solid #d4a017;background:linear-gradient(135deg,#fffaf0,#f7e7c1);color:#6b4a12;font-weight:bold;font-size:14px;letter-spacing:2px;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;';
-            document.getElementById('gameplay-screen').appendChild(t);
-        }
-        t.textContent = `${periods[gameState.period]} · ${SLOTS[slot()]}`;
+        const old = document.getElementById('time-badge');
+        if (old) old.remove();
+        const t = document.getElementById('game-time');
+        if (t) t.innerText = `入宫${gameState.year}年${gameState.month}月 ${periods[gameState.period]} · ${SLOTS[slot()]}`;
     }
     // 一旬：清晨、中午、傍晚各去一处；之后翻牌子；没翻到自己，夜里还能去一处
     function tick(loc) {
         const close = msg => { document.getElementById('map-overlay').classList.remove('active'); document.getElementById('out-map-overlay').classList.remove('active'); if (msg) showToast(msg); return false; };
         if (gameState.dayStep === 'locked') return close('今夜侍寝，不能走动了。歇息后进入下一旬。');
         if (gameState.dayStep === 'night') {
-            if (loc === '金銮殿外') return close('宣政殿外只有清晨能去。');
+            if (loc === '宣政殿外') return close('宣政殿外只有清晨能去。');
             if (gameState.nightUsed) { close(); nextDay(); return false; }
             gameState.nightUsed = true; gameState.timeSlot = 3; return true;
         }
         const used = gameState.used || 0;
         if (used >= 3) { close(); nightSettle(); return false; }
-        if (loc === '金銮殿外' && used > 0) return close('宣政殿外只有清晨能去。');
+        if (loc === '宣政殿外' && used > 0) return close('宣政殿外只有清晨能去。');
         gameState.timeSlot = used; gameState.used = used + 1; return true;
     }
     function applyTimeBg() {
@@ -7330,6 +7341,288 @@ ${recentPlot}
     const stressText = () => {
         const list = (gameState.harem || []).filter(h => !h.isDead && press(h) >= 60).map(h => `${h.name}（${press(h) >= 80 ? '濒临崩溃' : '郁结焦虑'}）`);
         return list.length ? `【隐藏心境】${list.join('、')}。只通过神态言行含蓄表现，不要说出数值或“压力”二字。\n` : '';
+    };
+
+    // ===== 固定剧情：用主对话框演出（人物立绘、逐页对话、选项小窗） =====
+    const storyUI = {
+        active: false, queue: [], current: null, lines: [], index: -1, phase: '',
+        waitingChoice: false, deferred: [], focus: null, primary: null, primaryImage: null
+    };
+    const storyCastList = [
+        { name: '江海镜', aliases: ['江海镜'] },
+        { name: '息蕊', aliases: ['息蕊'] },
+        { name: '楚欢', aliases: ['楚欢'] },
+        { name: '郑思檀', aliases: ['郑思檀', '阿檀'] },
+        { name: '皇帝', aliases: ['皇帝', '皇上', '圣上', '陛下', '天子'] },
+        { name: '太后', aliases: ['太后'] }
+    ];
+    const storyKeyCast = { j: '江海镜', d: '江海镜', x: '息蕊', c: '楚欢', t: '郑思檀', w: '郑思檀', q: '郑思檀' };
+    const storyRoleSpeakers = ['太监', '李公公', '赵公公', '宁公公', '宁总管', '宫女', '小宫女', '侍女', '嬷嬷', '姑姑', '道童', '小道童', '舞师', '太医', '侍卫', '皇后'];
+
+    function storyCastOf(name) {
+        for (let i = 0; i < storyCastList.length; i++) {
+            if (storyCastList[i].name === name || storyCastList[i].aliases.indexOf(name) >= 0) return storyCastList[i].name;
+        }
+        return null;
+    }
+    function storyNormalizeSpeaker(prefix) {
+        const p = String(prefix || '').trim();
+        if (!p) return null;
+        if (p === '你') return '我';
+        if (storyCastOf(p)) return p;
+        if (storyRoleSpeakers.indexOf(p) >= 0) return p;
+        if (/^(?:小?太监|.{1,2}公公|小?宫女|宫女们?|小?道童|舞师|太医|侍卫|妃子)$/.test(p)) return p;
+        return null;
+    }
+    function storyPortraitFor(canonical) {
+        if (!canonical) return null;
+        if (canonical === '皇帝') return gameState.empAvatar ? { src: gameState.empAvatar, trans: gameState.isEmpTransparent === true } : null;
+        if (canonical === '太后') return { src: 'https://i.postimg.cc/G2FYHQkT/tai-hou.png', trans: true };
+        if (canonical === storyUI.primary && storyUI.primaryImage) return { src: storyUI.primaryImage, trans: true };
+        const h = (gameState.harem || []).find(x => x && x.name === canonical && !x.isDead);
+        if (h && h.image) return { src: h.image, trans: h.isTransparent === true };
+        if (FACE[canonical]) return { src: P + FACE[canonical] + '.png', trans: true };
+        return null;
+    }
+    function storyPlainFromHtml(html) {
+        const src = String(html == null ? '' : html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n');
+        const doc = new DOMParser().parseFromString('<body>' + src + '</body>', 'text/html');
+        return (doc.body.textContent || '').replace(/\u00a0/g, ' ');
+    }
+    function storyDetectPrimary(html) {
+        const plain = storyPlainFromHtml(html);
+        let best = null, bestScore = 0;
+        storyCastList.forEach(c => {
+            let score = 0;
+            c.aliases.forEach(a => { score += plain.split(a).length - 1; });
+            if (score > bestScore) { bestScore = score; best = c.name; }
+        });
+        return best;
+    }
+    function storyTitleCast(title) {
+        const t = String(title || '');
+        if (/圣心烦忧/.test(t)) return '皇帝';
+        if (/为阿檀开口/.test(t)) return gameState.currentLoc === '太后寝宫' ? '太后' : '皇帝';
+        if (/建章宫态度/.test(t)) return '太后';
+        if (/江海镜|月下对饮|画中人|清晨之约|宫外来信|最后一面|选秀入宫|留下|噩耗/.test(t)) return '江海镜';
+        if (/息蕊|掖庭|太乐坊|宫人议论|妃子议论|宴会献舞|反杀|中毒|景点同游|圣宸宫外/.test(t)) return '息蕊';
+        if (/楚欢|御前|水边旧约|中秋惊宴/.test(t)) return '楚欢';
+        if (/阿檀|奉天楼|观仙|观星|远行/.test(t)) return '郑思檀';
+        return null;
+    }
+    function storyMentionFocus(text, primary) {
+        const pc = primary ? storyCastList.find(c => c.name === primary) : null;
+        if (pc && pc.aliases.some(a => text.indexOf(a) >= 0)) return primary;
+        let best = null, bestPos = Infinity;
+        storyCastList.forEach(c => c.aliases.forEach(a => {
+            const p = text.indexOf(a);
+            if (p >= 0 && p < bestPos) { bestPos = p; best = c.name; }
+        }));
+        return best;
+    }
+    function storySplitLong(text, max) {
+        if (text.length <= max) return [text];
+        const sents = text.match(/[^。！？!?…]*[。！？!?…]+[”’」』）)]*|[^。！？!?…]+$/g) || [text];
+        const out = []; let cur = '';
+        sents.forEach(s => {
+            if (cur && cur.length + s.length > max) { out.push(cur); cur = ''; }
+            if (s.length > max) {
+                (s.match(/[^，,；;：:]*[，,；;：:]?/g) || [s]).forEach(u => {
+                    if (cur && cur.length + u.length > max) { out.push(cur); cur = ''; }
+                    cur += u;
+                    if (cur.length >= max) { out.push(cur); cur = ''; }
+                });
+            } else cur += s;
+        });
+        if (cur) out.push(cur);
+        return out.map(x => x.trim()).filter(Boolean);
+    }
+    function storyParseLines(html, primary) {
+        const raw = storyPlainFromHtml(html);
+        let lastFocus = storyUI.focus || primary || null;
+        const lines = [];
+        raw.split(/\n+/).forEach(rawLine => {
+            let t = rawLine.trim();
+            if (!t) return;
+            let isHeading = false;
+            if (/^#{2,6}\s*/.test(t)) { isHeading = true; t = t.replace(/^#{2,6}\s*/, '').trim(); }
+            let speaker = '旁白', body = t;
+            if (!isHeading) {
+                const m = t.match(/^([^：:]{1,10})[：:]\s*([\s\S]+)$/);
+                if (m) {
+                    const sp = storyNormalizeSpeaker(m[1]);
+                    if (sp) { speaker = sp; body = m[2].trim(); }
+                }
+            }
+            let focus = null;
+            if (speaker !== '旁白' && speaker !== '我') focus = storyCastOf(speaker);
+            if (!focus && primary) focus = primary;
+            if (!focus) focus = storyMentionFocus(body, null);
+            if (!focus) focus = lastFocus || null;
+            lastFocus = focus || lastFocus;
+            const portrait = storyPortraitFor(focus);
+            storySplitLong(body, 118).forEach(chunk => {
+                lines.push({ speaker: speaker, text: chunk, portrait: portrait });
+            });
+        });
+        storyUI.focus = lastFocus;
+        return lines;
+    }
+    function storyHideChoices() {
+        const layer = document.getElementById('story-choice-layer');
+        if (layer) layer.style.display = 'none';
+    }
+    function storyRecordChoice(cur, label) {
+        const s = st();
+        if (!Array.isArray(s.log)) s.log = [];
+        s.log.push(`${cur.title}（${String(cur.plain || '').slice(0, 120)}…）玩家选择：${label}`);
+    }
+    function storyShowChoices() {
+        const cur = storyUI.current;
+        if (!cur) return;
+        storyUI.waitingChoice = true;
+        const hint = document.getElementById('click-hint'); if (hint) hint.style.display = 'none';
+        let layer = document.getElementById('story-choice-layer');
+        if (!layer) {
+            layer = document.createElement('div');
+            layer.id = 'story-choice-layer';
+            layer.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;';
+            document.body.appendChild(layer);
+        }
+        layer.innerHTML = '';
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#fffaf3;color:#4a3426;border-radius:14px;padding:18px;max-width:420px;width:100%;max-height:80vh;overflow:auto;line-height:1.8;box-shadow:0 10px 35px rgba(0,0,0,.35);border:2px solid #d4a017;box-sizing:border-box;';
+        const head = document.createElement('div');
+        head.textContent = `✦ ${cur.title} ✦`;
+        head.style.cssText = 'font-weight:bold;text-align:center;color:#8a5a00;margin-bottom:6px;';
+        const sub = document.createElement('div');
+        sub.textContent = '此刻，你要怎么做？';
+        sub.style.cssText = 'text-align:center;font-size:13px;color:#8a7350;margin-bottom:6px;';
+        card.appendChild(head); card.appendChild(sub);
+        cur.choices.forEach((choice, n) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'map-btn story-choice-btn'; b.textContent = choice[0];
+            b.style.cssText = 'display:block;width:100%;margin-top:8px;text-align:center;';
+            b.onclick = (ev) => { if (ev) ev.stopPropagation(); storyChoose(n); };
+            card.appendChild(b);
+        });
+        layer.appendChild(card);
+        layer.style.display = 'flex';
+    }
+    function storyRenderLine(i) {
+        storyUI.index = i;
+        const line = storyUI.lines[i];
+        const shownSpeaker = presentDialogueLine(line);
+        displayDialogueBeforeStory(shownSpeaker, line.text, true);
+        const hint = document.getElementById('click-hint');
+        if (hint) { hint.textContent = '▼ 点击继续 ▼'; hint.style.display = 'block'; }
+    }
+    function storyStartPhase(phase, html) {
+        storyUI.phase = phase;
+        storyUI.index = -1;
+        storyUI.waitingChoice = false;
+        storyUI.lines = storyParseLines(html, storyUI.primary);
+        if (!storyUI.lines.length) { storyPhaseEnd(); return; }
+        storyRenderLine(0);
+    }
+    function storyPhaseEnd() {
+        if (!storyUI.active) return;
+        if (storyUI.phase === 'narr') {
+            const cur = storyUI.current;
+            if (cur && cur.explicit) storyShowChoices();
+            else { if (cur) storyRecordChoice(cur, '知道了'); storyFinishScene(); }
+        } else storyFinishScene();
+    }
+    function storyAdvance() {
+        if (!storyUI.active || storyUI.waitingChoice) return;
+        if (isTyping) {
+            if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+            isTyping = false;
+            const b = document.getElementById('dialogue-text');
+            if (b) b.textContent = b.getAttribute('data-fulltext') || b.textContent;
+            return;
+        }
+        if (storyUI.index < storyUI.lines.length - 1) { storyRenderLine(storyUI.index + 1); return; }
+        storyPhaseEnd();
+    }
+    function storyChoose(n) {
+        if (!storyUI.active || !storyUI.waitingChoice) return;
+        const cur = storyUI.current;
+        const chosen = cur && cur.choices[n];
+        if (!chosen) return;
+        storyUI.waitingChoice = false;
+        storyHideChoices();
+        storyRecordChoice(cur, chosen[0]);
+        try { if (typeof chosen[1] === 'function') chosen[1](); } catch (err) { console.error('固定剧情选项执行出错', err); }
+        const after = (cur.full && cur.full.o) ? cur.full.o[n] : null;
+        if (after) storyStartPhase('aftermath', after); else storyFinishScene();
+    }
+    function storyFinishScene() {
+        const cur = storyUI.current;
+        if (!cur) { storyUI.active = false; return; }
+        storyUI.waitingChoice = false;
+        storyHideChoices();
+        try { logToChronicle(`【剧情】${cur.title}`); } catch (err) { console.error(err); }
+        try { autoSave(); } catch (err) { console.error(err); }
+        storyUI.current = null; storyUI.lines = []; storyUI.index = -1; storyUI.phase = '';
+        storyUI.active = false;
+        if (storyUI.queue.length) { playNextStory(); return; }
+        document.getElementById('gameplay-screen').classList.remove('story-playing');
+        const hint = document.getElementById('click-hint');
+        if (hint) {
+            if (dialogueQueue.length > 0 || storyUI.deferred.length > 0) { hint.textContent = '▼ 点击继续 ▼'; hint.style.display = 'block'; }
+            else hint.style.display = 'none';
+        }
+    }
+    function playNextStory() {
+        if (storyUI.active) return;
+        const item = storyUI.queue.shift();
+        if (!item) return;
+        const hasChoices = Array.isArray(item.choices) && item.choices.length > 0;
+        storyUI.current = {
+            title: item.title, html: item.html, key: item.key, full: item.full, explicit: hasChoices,
+            choices: hasChoices ? item.choices : [['知道了']],
+            plain: storyPlainFromHtml(item.html).replace(/\s+/g, ' ').trim()
+        };
+        storyUI.active = true;
+        storyUI.waitingChoice = false;
+        storyUI.index = -1; storyUI.lines = []; storyUI.phase = 'narr';
+        const keyPrefix = item.key ? String(item.key).charAt(0) : '';
+        storyUI.primary = storyTitleCast(item.title) || (keyPrefix && storyKeyCast[keyPrefix]) || storyDetectPrimary(item.html) || item.inheritedFocus || null;
+        const im = String(item.html || '').match(/<img[^>]+src=["']([^"']+)["']/i);
+        storyUI.primaryImage = im ? im[1] : null;
+        storyUI.focus = storyUI.primary;
+        document.getElementById('gameplay-screen').classList.add('story-playing');
+        if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+        isTyping = false;
+        dialogueQueue = [];
+        storyHideChoices();
+        storyStartPhase('narr', item.html);
+    }
+
+    // 剧情演出期间，普通对话（例如后台 AI 回复、换地点提示）先排队，等剧情结束后再显示，避免互相覆盖。
+    const displayDialogueBeforeStory = displayDialogue;
+    const showNextDialogueBeforeStory = showNextDialogue;
+    displayDialogue = function (s, t, tw) {
+        if (storyUI.active) { storyUI.deferred.push({ s: s, t: t, tw: !!tw }); return; }
+        return displayDialogueBeforeStory(s, t, tw);
+    };
+    showNextDialogue = function () {
+        if (storyUI.active) { storyAdvance(); return; }
+        if (isTyping) { return showNextDialogueBeforeStory(); }
+        if (dialogueQueue.length === 0 && storyUI.deferred.length > 0) {
+            const d = storyUI.deferred.shift();
+            displayDialogueBeforeStory(d.s, d.t, d.tw);
+            const hint = document.getElementById('click-hint');
+            if (hint) hint.style.display = (dialogueQueue.length > 0 || storyUI.deferred.length > 0) ? 'block' : 'none';
+            return;
+        }
+        const r = showNextDialogueBeforeStory();
+        if (!storyUI.active && dialogueQueue.length === 0 && storyUI.deferred.length > 0) {
+            const hint = document.getElementById('click-hint');
+            if (hint) hint.style.display = 'block';
+        }
+        return r;
     };
 
     window.storyPromptText = () => {
