@@ -7100,7 +7100,7 @@ ${recentPlot}
 
     const enter0 = enterLocation;
     enterLocation = function (loc) {
-        if (!isPlayerInColdPalace() && loc !== '女主卧室' && !tick(loc)) return;
+        if (!isPlayerInColdPalace()) { if (loc === '女主卧室') { if (leaveScene() === 'settled') return; } else if (!tick(loc)) return; }
         const r = enter0.apply(this, arguments);
         if (gameState.currentLoc !== '冷宫') { applyTimeBg(); enterStory(loc); newStory(loc); branch(loc); moreScenes(loc); }
         return r;
@@ -7171,11 +7171,24 @@ ${recentPlot}
             if (gameState.nightUsed) { close(); nextDay(); return false; }
             gameState.nightUsed = true; gameState.timeSlot = 3; return true;
         }
-        const used = gameState.used || 0;
-        if (used >= 3) { close(); nightSettle(); return false; }
-        if (loc === '宣政殿外' && used > 0) return slot() === 0 ? true : close('宣政殿外只有清晨能去。'); // 右上角还是清晨就能进，不另耗时段
-        gameState.timeSlot = used; gameState.used = used + 1; return true;
+        if (loc === gameState.currentLoc && gameState.pending) return true; // 还在原地
+        const afterLeave = Math.min(2, slot() + (gameState.pending && gameState.pending.defer ? 1 : 0));
+        if (loc === '宣政殿外' && afterLeave !== 0) return close('宣政殿外只有清晨能去。');
+        if (leaveScene() === 'settled') { close(); return false; }
+        const late = slot() >= 2; // 进去时已经傍晚：离开时结算
+        if (loc === '宣政殿外' || loc === gameState.myPalace) gameState.pending = { defer: true, settle: late };
+        else if (late) gameState.pending = { settle: true };
+        else gameState.timeSlot = slot() + 1;
+        return true;
     }
+    function leaveScene() {
+        const p = gameState.pending;
+        gameState.pending = null;
+        if (!p || gameState.dayStep === 'night' || gameState.dayStep === 'locked' || isPlayerInColdPalace()) return;
+        if (p.settle) { nightSettle(); return 'settled'; }
+        if (p.defer) { gameState.timeSlot = Math.min(2, slot() + 1); badge(); updateBedroomPanelButton(); }
+    }
+    window.leaveScene = leaveScene;
     function applyTimeBg() {
         const i = slot(), loc = gameState.currentLoc, winter = gameState.month >= 10;
         let url = null;
@@ -7275,6 +7288,7 @@ ${recentPlot}
             document.getElementById('map-overlay').classList.remove('active');
             return scene('择一处宫殿', '往后你就住在这里（只选一次）。', CONCUBINE_PALACES.map(p => [p, () => { gameState.myPalace = p; goHome(); }]));
         }
+        if (!tick(gameState.myPalace)) return;
         moveTo(gameState.myPalace, bgMap[gameState.myPalace]);
     }
     function banquet() {
@@ -7298,6 +7312,7 @@ ${recentPlot}
     const rest = document.createElement('button');
     rest.className = 'bedroom-fab'; rest.textContent = '🌅 歇息到清晨'; rest.style.cssText = 'display:none;top:204px;left:20px;'; rest.onclick = () => nextDay();
     act.after(rest);
+    window.hostBanquet = () => { document.getElementById('scene-modal').classList.remove('active'); banquet(); };
     const group0 = getSceneActivityGroup;
     getSceneActivityGroup = function () {
         const g = group0(), a = ACTS[gameState.currentLoc];
@@ -7316,7 +7331,7 @@ ${recentPlot}
         rest.textContent = locked ? '🌅 侍寝结束，到清晨' : '🌅 歇息到清晨';
         rest.style.display = night && (locked || inRoom) ? 'block' : 'none';
         const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = null;
-        act.style.display = home || a ? 'block' : 'none';
+        act.style.display = 'none';
         act.textContent = home ? '🏮 举办宴会' : a ? `✨ ${a[0]}` : '';
         act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：${statsConfig[a[1]].name} +10`); autoSave(); } };
     };
@@ -7381,9 +7396,10 @@ ${recentPlot}
     };
     window.waitHere = () => {
         document.getElementById('scene-modal').classList.remove('active');
-        const next = Math.max(gameState.used || 0, slot() + 1), loc = gameState.currentLoc;
+        const next = slot() + 1, loc = gameState.currentLoc;
+        gameState.pending = null;
         if (next >= 3) return nightSettle();
-        gameState.timeSlot = next; gameState.used = next + 1;
+        gameState.timeSlot = next;
         applyTimeBg(); updateBedroomPanelButton();
         narrate(`你在此停留了一阵，转眼已是${SLOTS[next]}。`);
         enterStory(loc); newStory(loc); branch(loc); moreScenes(loc); autoSave();
@@ -7786,6 +7802,67 @@ ${recentPlot}
         const rec = h.pop();
         await regen0.apply(this, arguments);
         gameState.history.push(rec); autoSave();
+    };
+})();
+</script>
+<script>
+(function () {
+    // ===== 左侧按钮统一竖排，永远不重叠 =====
+    const css = document.createElement('style');
+    css.textContent = '#fab-stack{position:absolute;top:152px;left:20px;z-index:55;display:flex;flex-direction:column;align-items:flex-start;gap:8px}#fab-stack .bedroom-fab{position:static!important;transform:none!important}';
+    document.head.appendChild(css);
+    const stack = document.createElement('div'); stack.id = 'fab-stack';
+    document.getElementById('gameplay-screen').appendChild(stack);
+    document.querySelectorAll('.bedroom-fab').forEach(b => stack.appendChild(b));
+
+    // ===== 点“离开当前场景”时结算时间 =====
+    document.getElementById('leave-scene-btn').onclick = () => { if (leaveScene() !== 'settled') showMap(); };
+    const settle0 = nightSettle;
+    nightSettle = function () { gameState.pending = null; return settle0.apply(this, arguments); };
+
+    // ===== 本宫正殿的活动面板里办宴会 =====
+    const render0 = renderSceneActivities;
+    renderSceneActivities = function () {
+        render0.apply(this, arguments);
+        if (gameState.myPalace && gameState.currentLoc === gameState.myPalace)
+            document.getElementById('scene-panel-content').insertAdjacentHTML('beforeend', '<button class="bed-btn" style="width:100%;margin-top:8px;" onclick="hostBanquet()">🏮 举办宴会（200 两，1 行动点）</button>');
+    };
+
+    // ===== 月度晋位：宁公公到寝宫宣旨 =====
+    const monthly0 = settleMonthlyPrestigeAndRanks;
+    settleMonthlyPrestigeAndRanks = function () {
+        const from = gameState.rank;
+        const r = monthly0.apply(this, arguments);
+        if (getRankIndex(gameState.rank) > getRankIndex(from)) gameState.pendingDecree = { from, to: gameState.rank };
+        return r;
+    };
+    const screen = document.getElementById('gameplay-screen');
+    function readDecree() {
+        const d = gameState.pendingDecree;
+        if (!d || isPlayerInColdPalace()) return;
+        gameState.pendingDecree = null;
+        setNightScene(gameState.myPalace || '女主卧室');
+        updateBedroomPanelButton();
+        dialogueQueue = [
+            { speaker: '宁公公', text: `圣旨到——奉天承运皇帝，诏曰：${gameState.playerName}温恭淑慎，深得朕心，着即由${d.from}晋为${d.to}。钦此。` },
+            { speaker: '宁公公', text: '奴才给您道喜了。往后的份例，内务府会照新位份送来。' },
+            { speaker: gameState.playerName, text: '谢皇上恩典。' }
+        ];
+        recordToReplay(`宁公公到寝宫宣旨，晋封${gameState.playerName}为${d.to}。`);
+        showNextDialogue();
+        autoSave();
+    }
+    const day0 = nextDay;
+    nextDay = async function () {
+        gameState.pending = null;
+        await day0.apply(this, arguments);
+        // 这一旬另有宫宴、选秀或剧情时，等那段看完再宣旨
+        if (!['储秀宫', '宫宴'].includes(gameState.currentLoc) && !screen.classList.contains('story-playing')) readDecree();
+    };
+    const next0 = showNextDialogue;
+    showNextDialogue = function () {
+        if (gameState.pendingDecree && !isTyping && !gameState.isGenerating && !dialogueQueue.length && !screen.classList.contains('story-playing')) return readDecree();
+        return next0.apply(this, arguments);
     };
 })();
 </script>
