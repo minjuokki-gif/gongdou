@@ -2220,11 +2220,21 @@
             return pairs;
         }
 
+        const MORE_EVENTS = {'默认': ['认错了人|一个小太监迎面行礼，叫出的却是别人的封号。', '掉落的手帕|地上有一方绣帕，角上绣着半个“安”字。', '突来的急雨|一阵急雨打下来，檐下另一个避雨的宫女欲言又止。'], '御花园': ['秋千上的人|无人的秋千还在轻轻晃着，坐板上留着一朵刚摘的花。', '折断的花枝|一株名贵的牡丹被人折断，花匠吓得跪在地上。'], '御膳房': ['加急的甜汤|不知哪宫深夜要甜汤，还特意嘱咐不许记档。', '偷师的小厨娘|一个小厨娘躲在灶后练雕花，见了你慌忙藏起萝卜。'], '御书房': ['打翻的砚台|屋里传来一声脆响，小太监捧着碎砚台面如土色。', '候见的大人|一位老臣在廊下等了许久，手里的折子攥得发皱。'], '太医院': ['改过的药方|案上的药方有一味药被涂改过。', '讨药的宫女|一个宫女红着眼求药，却不肯说是给谁的。'], '观星台': ['流星|一颗流星划过，值守的小吏脸色忽然变了。', '遗下的铜钱|石案上摆着三枚铜钱，像一卦只算到一半。'], '普陀山': ['签筒落签|你经过签筒时，一支签自己掉了出来。', '扫阶的老僧|老僧扫着落叶，忽然说你眼下有一桩心事。'], '私密宅院': ['冷掉的茶|屋里摆着两盏茶，一盏还没动过。', '墙外脚步|墙外的脚步声停在门前，过了很久才离开。'], '宣政殿外': ['争执的大人|两位官员为边关粮饷争得面红耳赤。', '迷路的公子|一位随父进宫的年轻公子向你问路。'], '宣政殿': ['御座旁的纸条|洒扫宫人从地上拾起一张揉皱的纸条。', '失手的宫人|擦拭香炉的小宫人打翻了香灰，急得快哭了。'], '储秀宫': ['夜里的脂粉|两名秀女为一盒脂粉起了口角。', '嬷嬷的名册|嬷嬷的名册摊着，有个名字被朱笔圈了两遍。'], '掖庭': ['藏起的馒头|一个瘦小宫女把半个馒头藏进袖中。', '旧宫人的歌|洗衣的老宫人哼着一支早已没人唱的曲子。'], '圣宸宫': ['打盹的内侍|守门内侍靠着柱子打盹，殿门虚掩着。', '旧香囊|榻边落着一只褪色的香囊，内侍说谁也不许动。'], '京城学堂': ['被罚的学子|一个学子顶着书站在门外，偷偷朝你眨眼。', '墙上的诗|墙上新题了半首诗，众人围着猜是谁写的。'], '京城酒楼': ['赖账的书生|书生掏遍衣袖，只摸出一枚旧印章。', '雅间琴声|楼上雅间传来琴声，弹到一半忽然断了。'], '布坊': ['争布的夫人|两位夫人同时看中最后一匹烟霞纱。', '夹层里的信|布匹夹层里掉出一张字条。'], '珠宝店': ['当掉的金簪|一个蒙面女子匆匆当掉一支宫制金簪。', '打眼的玉镯|掌柜对着一只玉镯叹气，说怕是收了假货。'], '香料铺': ['打翻的香粉|香粉撒了一地，一位客人连打喷嚏。', '不署名的订单|掌柜念叨着一张只写了时辰的订单。'], '太乐坊': ['偷练的舞伎|一个舞伎在偏院反复练同一个旋身。', '换掉的舞衣|领舞的衣裳不知被谁剪了一道口子。'], '重华宫': ['逃学的皇嗣|书案下藏着个小身影，冲你比了个噤声。', '太傅的戒尺|太傅的戒尺不见了，满屋学童一脸无辜。'], '奉天楼': ['熄灭的长明灯|一盏长明灯忽然灭了，守楼人慌忙去点。', '台阶上的药渣|台阶角落倒着一小堆药渣。'], '太液池': ['惊起的水鸟|水鸟扑棱棱飞起，芦苇后似乎有条小船。', '钓鱼的内侍|一个内侍偷偷垂钓，见了你差点掉进水里。'], '沁芳亭': ['未下完的棋|石桌上摆着残局，黑子只差一步。', '亭柱刻字|亭柱内侧刻着两个小字，被人刮去了一半。']};
+        const VAGUE_EVENTS = {'默认': ['有人唤你|身后有人轻轻唤了你一声。', '半开的门|旁边一扇门虚掩着，里面似乎有动静。'], '御花园': ['花丛轻响|花丛深处窸窣响了一阵。', '远处的笛声|不知何处传来断断续续的笛声。'], '灯会': ['人群中的背影|灯影里闪过一个有些眼熟的背影。', '递来的灯|有人把一盏灯塞进你手里，转身就走。'], '御膳房': ['多出的食盒|门边放着一只没人认领的食盒。', '忽然安静|你一进门，里头的说笑声停了。'], '御书房': ['屏风之后|屏风后传来一声轻咳。', '压着的信|书册下露出信笺的一角。'], '太医院': ['帘后人影|药帘后坐着一个看不清脸的人。', '深夜的药炉|角落一只药炉还温着。'], '观星台': ['台上有人|石阶尽头早已站着一个人。', '异样的天色|天边的颜色有些说不出的古怪。'], '普陀山': ['钟声之后|钟声刚停，有人从殿后走了出来。', '岔路口|山路分作两条，一条上留着新脚印。'], '私密宅院': ['一盏亮灯|本该无人的屋里亮着灯。', '桌上的匣子|桌上多了一只上锁的小匣。'], '宣政殿外': ['欲言又止|有人在阶下看了你许久，似乎有话要说。', '匆匆的脚步|一个内侍抱着什么从你身边快步走过。'], '宣政殿': ['空殿回声|空荡的大殿里响起另一个脚步声。', '帷幔微动|没有风，帷幔却动了一下。'], '储秀宫': ['窗下细语|窗下有人低声说着什么。', '多出的包袱|廊下放着一个没有名牌的包袱。'], '掖庭': ['招手的人|墙角有人朝你招了招手。', '紧闭的屋子|最里间的屋子传来一声响动。'], '圣宸宫': ['传话的内侍|一个内侍走来，神色有些为难。', '案上的物件|案上放着一件不像皇上会用的东西。'], '京城学堂': ['空座位|最后排留着一张摊开书的空座。', '先生相请|先生忽然请你到后堂说话。'], '京城酒楼': ['送来的酒|小二端来一壶你没有点的酒。', '楼梯上的人|楼梯上有人停下脚步，回头看你。'], '布坊': ['里间有请|掌柜悄声说里间有人想见你。', '熟悉的花样|一匹布上的绣样让你觉得眼熟。'], '珠宝店': ['盯着你看|一位客人的目光落在你身上很久。', '匣中之物|掌柜神秘地推来一只锦匣。'], '香料铺': ['似曾相识的香|一缕香气让你想起了什么。', '后院动静|后院传来瓷器碎裂的声音。'], '太乐坊': ['无人的乐声|空屋里传出琵琶声。', '幕后的人|帘幕下露出一截衣角。'], '重华宫': ['拉住衣角|一只小手忽然拉住了你的衣角。', '门内的哭声|偏室里传来低低的哭声。'], '奉天楼': ['楼上脚步|本该无人的楼上传来脚步声。', '系错的红绸|一条红绸上写着你认得的字。'], '太液池': ['水面倒影|水中倒影里，你身后似乎多了一个人。', '靠岸的小船|一条空船慢慢漂到岸边。'], '沁芳亭': ['亭中背影|亭里有人背对着你坐着。', '石下之物|石凳下露出一角东西。']};
         function buildRandomLocationEvent() {
             const group = getSceneActivityGroup();
             const locName = group ? group.name : (gameState.currentLoc || '宫里');
             const hostile = getHaremHostilePairs(-20);
             const roll = Math.random();
+            const pickPair = () => {
+                const key = x => x.a.name + '|' + x.b.name;
+                const others = hostile.filter(x => key(x) !== gameState.lastPair);
+                const list = others.length ? others : hostile;
+                const chosen = list[Math.floor(Math.random() * list.length)];
+                gameState.lastPair = key(chosen);
+                return chosen;
+            };
 
             // 剧情妃是“闲逛时概率撞见”，不是菜单选项。
             if (false && locName === '掖庭' && !(gameState.harem || []).some(h => h && h.name === '息蕊') && roll < 0.30) {
@@ -2245,8 +2255,8 @@
             }
 
             // 御花园·太液池：只有真正有旧怨的妃嫔对才可能触发“落水”事件
-            if (locName === '御花园' && hostile.length > 0 && roll < 0.55) {
-                const p = hostile[Math.floor(Math.random() * hostile.length)];
+            if (locName === '御花园' && hostile.length > 0 && roll < 0.06) {
+                const p = pickPair();
                 const a = p.a, b = p.b;
                 const nameA = `${a.title || ''}${a.rank || ''} ${a.name}`;
                 const nameB = `${b.title || ''}${b.rank || ''} ${b.name}`;
@@ -2258,8 +2268,8 @@
             }
 
             // 其他地点也能撞见有旧怨的妃嫔当众龃龉（同样必须有后台负关系才触发）
-            if (hostile.length > 0 && roll < 0.30) {
-                const p = hostile[Math.floor(Math.random() * hostile.length)];
+            if (hostile.length > 0 && roll < 0.12) {
+                const p = pickPair();
                 const a = p.a, b = p.b;
                 return {
                     icon: '💢', title: '狭路相逢', tag: `积怨 · ${a.name} ↔ ${b.name}（关系 ${p.score}）`,
@@ -2326,8 +2336,15 @@
                 { icon: '👂', title: '风里的碎语', text: '你在廊下停脚，听见远远有人压低了嗓音说话。等你走近，说话声却忽然停了，只剩风吹过花叶的沙沙声。' },
                 { icon: '🍂', title: '无端落下的叶子', text: '一片叶子打着旋落在你肩头，你抬头望去，树荫后似有一个熟悉的身影一闪而过。' }
             ];
-            const pick = pool[Math.floor(Math.random() * pool.length)];
-            return { icon: pick.icon, title: pick.title, tag: '随机见闻', text: pick.text, aiHint: '' };
+            const all = pool.concat((MORE_EVENTS[locName] || MORE_EVENTS['默认']).map(x => { const [title, text] = x.split('|'); return { icon: pool[0].icon, title, text }; }), (VAGUE_EVENTS[locName] || VAGUE_EVENTS['默认']).map(x => { const [title, text] = x.split('|'); return { icon: '❔', title, text,
+                aiHint: '这是一个开放式开头。请即兴决定来的是谁、发生了什么，每次走向都要不同：可以是任何在场合理的人物、器物或意外，不要默认写成妃嫔结怨或交好。' }; }));
+            gameState.seenEvents = gameState.seenEvents || {};
+            let seen = gameState.seenEvents[locName] || [];
+            let fresh = all.filter(e => !seen.includes(e.title));
+            if (!fresh.length) { fresh = all.filter(e => e.title !== seen[seen.length - 1]); seen = []; }
+            const pick = fresh[Math.floor(Math.random() * fresh.length)];
+            gameState.seenEvents[locName] = [...seen, pick.title];
+            return { icon: pick.icon, title: pick.title, tag: '随机见闻', text: pick.text, aiHint: pick.aiHint || '' };
         }
 
         function triggerLocationEvent() {
@@ -7269,10 +7286,10 @@ ${recentPlot}
     getSceneActivityGroup = function () {
         const g = group0(), a = ACTS[gameState.currentLoc];
         if (!a) return g;
-        const extra = { icon: '✨', name: a[0], desc: '1 行动点：属性 +10。', action: 'doPlaceAct()' };
+        const extra = { icon: '✨', name: a[0], desc: `1 行动点：${statsConfig[a[1]].name} +10。`, action: 'doPlaceAct()' };
         return g ? { ...g, activities: [...g.activities, extra] } : { match: '', name: toNew(gameState.currentLoc).replace(/\d+/g, ''), icon: '✨', activities: [extra] };
     };
-    window.doPlaceAct = () => { const a = ACTS[gameState.currentLoc]; if (a && spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：+10`); renderSceneActivities(); autoSave(); } };
+    window.doPlaceAct = () => { const a = ACTS[gameState.currentLoc]; if (a && spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：${statsConfig[a[1]].name} +10`); renderSceneActivities(); autoSave(); } };
     const fab0 = updateBedroomPanelButton;
     updateBedroomPanelButton = function () {
         fab0.apply(this, arguments);
@@ -7285,7 +7302,7 @@ ${recentPlot}
         const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = null;
         act.style.display = home || a ? 'block' : 'none';
         act.textContent = home ? '🏮 举办宴会' : a ? `✨ ${a[0]}` : '';
-        act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：+10`); autoSave(); } };
+        act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：${statsConfig[a[1]].name} +10`); autoSave(); } };
     };
     const homeBtn = document.createElement('button');
     homeBtn.className = 'map-btn'; homeBtn.textContent = '回本宫正殿'; homeBtn.onclick = goHome;
@@ -7330,7 +7347,7 @@ ${recentPlot}
         const a = ACTS[gameState.currentLoc];
         if (!a || !spendBedroomAp(1)) return;
         gain(a[1], 10);
-        finishSceneActivity(`${a[2] || `你在这里${a[0]}了好一会儿。`}（${a[0]} +10）`);
+        finishSceneActivity(`${a[2] || `你在这里${a[0]}了好一会儿。`}（${statsConfig[a[1]].name} +10）`);
     };
     const group1 = getSceneActivityGroup;
     getSceneActivityGroup = function () {
