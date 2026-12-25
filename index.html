@@ -24,6 +24,8 @@
         .menu-btn span { display: block; width: 20px; height: 2px; background-color: white; border-radius: 2px; }
         .menu-dropdown { position: fixed; top: 75px; left: 20px; background: white; border: 2px solid var(--main-color); border-radius: 12px; padding: 8px 0; width: 130px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: none; z-index: 4999; }
         .menu-dropdown.active { display: block; }
+        #menu-more { left: 158px; width: 175px; }
+        #menu-dropdown:not(.active) ~ #menu-more { display: none; }
         .menu-item { padding: 10px 15px; font-size: 14px; cursor: pointer; text-align: center; border-bottom: 1px dashed var(--light-color); }
         .menu-item:hover { background-color: var(--light-color); color: var(--dark-color); font-weight: bold; }
 
@@ -182,23 +184,27 @@
         <span></span><span></span><span></span>
     </div>
     <div class="menu-dropdown" id="menu-dropdown">
-        <div class="menu-item" onclick="clearSaveAndRestart()" style="color: #ff4500; font-weight:bold;">☠️ 重启入宫 (删档重来)</div>
-        <div class="menu-item" onclick="forceRestoreSave()" style="color: #00bcd4; font-weight:bold;">🚑 修复/回到上次进度</div>
+<div class="menu-item" onclick="event.stopPropagation(); document.getElementById('menu-more').classList.toggle('active')">⚙️ 其他功能 ▸</div>
         <div class="menu-item" id="menu-stats-btn" style="display:none;" onclick="showPlayerStats()">查看我的档案</div>
         <div class="menu-item" id="menu-harem-btn" style="display:none; color: #d02090;" onclick="showHaremList()">后宫花名册</div>
-            <div class="menu-item" id="menu-draft-btn" onclick="toggleDraftEvery()">🌸 选秀频率（点击查看/切换）</div>
         <div class="menu-item" id="menu-children-btn" style="display:none; color: #1e90ff; font-weight:bold;" onclick="showChildrenList()">👶 皇嗣玉牒 (子嗣名册)</div>
         <div class="menu-item" id="menu-wb-btn" style="display:none; color: #4682b4;" onclick="openWorldbook()">世界书设定</div>
         <div class="menu-item" id="menu-lovers-btn" style="display:none; color: #c71585; font-weight:bold;" onclick="showLoversList()">💌 浮生孽缘 (私密)</div>
         <div class="menu-item" id="menu-history-btn" style="display:none; color: #8b4513; font-weight:bold;" onclick="showHistory()">📜 剧情回放 (编辑)</div>
         <div class="menu-item" id="menu-chronicle-btn" style="display:none; color: #2e8b57; font-weight:bold;" onclick="showChronicle()">📖 后宫记事簿</div>
         <div class="menu-item" id="menu-regen-btn" style="display:none; color: #e91e63;" onclick="regenerateLastResponse()">回溯(重塑)</div>
-        <div class="menu-item" onclick="exportSave()">💾 导出存档</div>
-        <div class="menu-item" onclick="document.getElementById('import-file').click()">📂 导入存档</div>
-        <div class="menu-item" onclick="switchScreen('api-screen')">API设置</div>
         <input type="file" id="import-file" hidden accept=".json" onchange="importSave(event)">
         <a id="downloadAnchorElem" style="display:none"></a>
     </div>
+<div class="menu-dropdown" id="menu-more">
+        <div class="menu-item" onclick="clearSaveAndRestart()" style="color: #ff4500; font-weight:bold;">☠️ 重启入宫 (删档重来)</div>
+        <div class="menu-item" onclick="forceRestoreSave()" style="color: #00bcd4; font-weight:bold;">🚑 修复/回到上次进度</div>
+            <div class="menu-item" onclick="startDraft(true)">👘 开始/补办本年选秀</div>
+<div class="menu-item" id="menu-draft-btn" onclick="toggleDraftEvery()">🌸 选秀频率（点击查看/切换）</div>
+        <div class="menu-item" onclick="exportSave()">💾 导出存档</div>
+        <div class="menu-item" onclick="document.getElementById('import-file').click()">📂 导入存档</div>
+        <div class="menu-item" onclick="switchScreen('api-screen')">API设置</div>
+</div>
 
     <div id="start-screen" class="screen active" style="overflow-y:auto;">
         <div class="draft-container">
@@ -2424,7 +2430,7 @@
         const menuToggle = document.getElementById('menu-toggle');
         const menuDropdown = document.getElementById('menu-dropdown');
         menuToggle.addEventListener('click', (e) => { e.stopPropagation(); menuDropdown.classList.toggle('active'); });
-        document.body.addEventListener('click', () => { menuDropdown.classList.remove('active'); });
+        document.body.addEventListener('click', () => { menuDropdown.classList.remove('active'); document.getElementById('menu-more').classList.remove('active'); });
 
         function switchScreen(screenId) {
             let current = document.querySelector('.screen.active');
@@ -3324,7 +3330,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.empAge = parseInt(document.getElementById('emp-age-val').innerText);
                 gameState.empPersonality = document.getElementById('emp-personality-val').innerText;
                 gameState.playerBg = document.getElementById('bg-val').innerText; gameState.playerStats = JSON.parse(JSON.stringify(statsConfig));
-                gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.title = ''; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
+                gameState.draft = null; gameState.lastDraftYear = 0; gameState.favor = 0; gameState.year = 1; gameState.month = 1; gameState.period = 0; gameState.rank = '待定'; gameState.title = ''; gameState.prestige = 0; gameState.shiqin = 0; gameState.shiqinMarks = {}; gameState.rankSystem = 2; gameState.pregnancy = 0; gameState.worldbook = '';
                 gameState.history = []; gameState.children = []; gameState.royalChildren = []; gameState.customItems = []; gameState.actionLog = [];
                 gameState.dowagerPersonality = (document.getElementById('dowager-personality-val').innerText || '精敏').trim();
                 gameState.queenOutfitKey = ''; gameState.queenOutfitIndex = -1;
@@ -4115,14 +4121,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
 
             let nightEventText = "";
-            let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % (gameState.draftEvery || 3) === 0 && gameState.month === 1 && gameState.period === 0);
-            
-            if (isDraftTime) {
-                unlockStoryConcubine('江海镜'); // 江海镜随这次选秀入宫
-                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
-                document.getElementById('loc-display').innerText = "当前位置：储秀宫";
-                gameState.currentLoc = '储秀宫';
-                nightEventText = `系统提示：${gameState.draftEvery === 1 ? '一年一度' : '三年一度'}的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
+            if (draftDue()) { startDraft(); return; }
+
+            if (false) {
             } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
                 setNightScene('宫宴');
                 nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
@@ -4390,6 +4391,7 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
                     // 让沙盒引擎在后台狂奔
                     for(let i = 0; i < loops; i++) {
                         advanceTimeAndRunSandbox();
+                        if (draftDue()) break; // 不能跳过选秀
                     }
                     
                     contentText = `[系统强制指令：光阴似箭，已直接跳过 ${skipMonths} 个月。现为入宫${gameState.year}年${gameState.month}月。请在开头用一两句话简要带过这几个月里的岁月流逝（如季节更替、或安稳度日），然后顺接玩家现在的动作！] 玩家：` + text;
@@ -4400,6 +4402,7 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
                 contentText = `[系统：时间流转，现为${periods[gameState.period]}] 玩家：` + text;
             } 
             // --- 👆 全新：支持大规模时间跨度跳跃引擎 👆 --- 
+            if (draftDue()) { displayDialogue(gameState.playerName, text); startDraft(); return; }
             
             if(/去|前往|回|到|离开|移步/.test(text)) {
                 contentText += " 【系统强制指令：检测到玩家发生移动，请根据语境，务必在回复的最后单独一行加上对应的 [背景: 场景名] 标签！】";
@@ -7865,6 +7868,106 @@ ${recentPlot}
         return next0.apply(this, arguments);
     };
 })();
+</script>
+<script>
+/* ===== 大选：名单、结果、入册全部由代码决定，不经过 AI ===== */
+// 每次大选现场随机生成；本次名单存进存档，读档不会变
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function rollGirls(count) {
+    const used = new Set((gameState.harem || []).map(h => h.name)), usedImg = new Set((gameState.harem || []).map(h => h.image));
+    const faces = ['level3_4','level5_6','level7_8'].flatMap(k => portraitPools[k]).filter(u => !usedImg.has(u)).sort(() => Math.random() - 0.5);
+    const out = [];
+    while (out.length < count) {
+        const name = pickOne('沈顾苏陆谢柳温裴林秦许叶宋唐姜周萧崔卢韩魏薛程孟') + pickOne(['知微','南枝','挽晴','清欢','云舒','如烟','若棠','明珠','疏月','昭华','安宁','灵犀','锦书','婉仪','芷兰','令仪','听雪','含章','静姝','月瑶','书意','采薇','初棠','映雪']);
+        if (used.has(name)) continue;
+        used.add(name);
+        const bg = Math.random() < 0.15 ? pickOne(['江南富商之女','皇商世家嫡女','太医院院判之女','翰林院编修之女','将军府嫡长女','没落侯府庶女'])
+            : pickOne(['从一品提督','正二品尚书','正二品总督','从二品巡抚','正三品大理寺卿','正四品知府','从五品知州','从六品州判','正八品县丞']) + pickOne(['嫡长女','嫡次女','庶女','独女']);
+        out.push({ name, bg, img: faces[out.length % faces.length] });
+    }
+    return out;
+}
+const draftInfo = n => n === '江海镜'
+    ? { name: n, bg: '二品文官义女', img: 'https://i.postimg.cc/KzCW5DR7/jiang-hai-jing.png' }
+    : gameState.draft.girls.find(g => g.name === n);
+const inHarem = n => (gameState.harem || []).some(h => h && h.name === n);
+function draftDue() {
+    return gameState.year > 1 && (gameState.year - 1) % (gameState.draftEvery || 3) === 0
+        && gameState.month === 1 && gameState.lastDraftYear !== gameState.year && !isPlayerInColdPalace();
+}
+function startDraft(manual) {
+    if (manual) {
+        if (!document.getElementById('gameplay-screen').classList.contains('active')) return showToast('请先进入游戏。');
+        if (isPlayerInColdPalace()) return showToast('身在冷宫，无法参与选秀。');
+        if (!gameState.draft && gameState.lastDraftYear === gameState.year && !confirm('今年已经选过了，要再办一次吗？')) return;
+    }
+    if (!gameState.draft || !gameState.draft.girls || gameState.draft.year !== gameState.year) {
+        const story = inHarem('江海镜') ? [] : ['江海镜'];
+        const girls = rollGirls(15 - story.length), list = girls.map(g => g.name);
+        list.splice(Math.min(2, list.length), 0, ...story); // 剧情妃排在第一批
+        gameState.draft = { year: gameState.year, girls, list, batch: 0, kept: [], result: null };
+    }
+    setNightScene('储秀宫'); markQueenRed(); autoSave();
+    renderDraft();
+}
+function draftBox() {
+    let el = document.getElementById('draft-panel');
+    if (!el) {
+        el = document.createElement('div'); el.id = 'draft-panel';
+        el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(30,15,20,.94);color:#fff;overflow:auto;padding:16px;text-align:center;';
+        document.body.appendChild(el);
+    }
+    return el;
+}
+function renderDraft() {
+    const d = gameState.draft, names = d.list.slice(d.batch * 5, d.batch * 5 + 5), done = d.result;
+    const cards = names.map(n => { const g = draftInfo(n);
+        return `<label style="display:inline-block;width:130px;margin:6px;padding:6px;border:1px solid #d9a;border-radius:10px;vertical-align:top;">
+        <img src="${g.img}" alt="" style="width:100%;height:170px;object-fit:contain;"><div><b>${g.name}</b></div><div style="font-size:12px;">${g.bg}</div>
+        ${done ? `<div>${done.includes(n) ? '🌸 留牌子' : '撂牌子'}</div>` : `<input type="checkbox" value="${g.name}"> 我看她好`}</label>`; }).join('');
+    const last = (d.batch + 1) * 5 >= d.list.length;
+    draftBox().innerHTML = `<h3>大选 · 第 ${d.batch + 1} 批</h3>
+        <p>${done ? '皇上已有决断。' : '皇上侧首问道：“这几个，你瞧着谁好？”（可不选；天宠越高，皇上越听你的。当前天宠 ' + (Number(gameState.favor) || 0) + '）'}</p>
+        ${cards}<div><button class="map-btn" onclick="${done ? 'nextDraftBatch()' : 'judgeDraft()'}">${done ? (last ? '大选结束' : '下一批') : '回话'}</button></div>`;
+}
+function judgeDraft() {
+    const d = gameState.draft;
+    const picks = [...draftBox().querySelectorAll('input:checked')].map(i => i.value);
+    const w = Math.min(100, Number(gameState.favor) || 0) / 100;
+    d.result = d.list.slice(d.batch * 5, d.batch * 5 + 5).filter(n => {
+        if (n === '江海镜') return true; // 剧情妃百分百入选
+        let p = 0.3; // 天宠很低时基本就是皇帝随意
+        if (picks.length) p += picks.includes(n) ? 0.65 * w : -0.2 * w;
+        return Math.random() < p;
+    });
+    d.result.forEach(n => { if (n !== '江海镜') admitGirl(n); d.kept.push(n); }); // 江海镜在结束时走她自己的剧情
+    autoSave(); renderDraft();
+}
+function admitGirl(n) {
+    if (inHarem(n)) return;
+    const first = Math.random() < 0.3 ? '常在' : '答应';
+    let i = RANK_TABLE.findIndex(r => r.name === first);
+    while (i > 0 && countRankHolders(RANK_TABLE[i].name) >= RANK_TABLE[i].quota) i--;
+    const rank = RANK_TABLE[i].name, g = draftInfo(n), stats = {};
+    ['charm','intel','cunning','dance','needle','health','luck','charisma'].forEach(k => stats[k] = (Math.floor(Math.random() * 5) + 4) * 100);
+    const per = ['温婉可人','心思深沉','天真烂漫','胆小懦弱','娇纵做作','清高孤傲','笑面虎'];
+    gameState.harem.push({ title: '', rank, name: n, bg: g.bg, age: 17 + Math.floor(Math.random() * 3), favor: 0, affection: 0,
+        personality: per[Math.floor(Math.random() * per.length)], stats, image: g.img, isTransparent: true,
+        pregnancy: 0, children: [], relations: {}, prestige: getRankNeed(rank), shiqin: 0 });
+    logToChronicle(`【大选】${g.bg}${n}入选，初封${rank}。`);
+}
+function nextDraftBatch() {
+    const d = gameState.draft;
+    d.batch++; d.result = null;
+    if (d.batch * 5 < d.list.length) { autoSave(); return renderDraft(); }
+    gameState.lastDraftYear = d.year; gameState.draft = null;
+    draftBox().remove();
+    const text = `本年大选已结束，入选者：${d.kept.join('、') || '无'}。花名册已登记完毕。`;
+    gameState.history.push({ role: 'user', content: '系统记录：' + text }, { role: 'assistant', content: '（已知悉）' });
+    narrate(text);
+    if (d.kept.includes('江海镜')) unlockStoryConcubine('江海镜');
+    autoSave();
+}
 </script>
 </body>
 </html>
