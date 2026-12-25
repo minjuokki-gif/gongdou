@@ -5057,11 +5057,23 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
                     let pm = msg.speaker.includes(gameState.playerMaids[0].name) ? gameState.playerMaids[0] : gameState.playerMaids[1];
                     maidImg = pm.image;
                     currentSpeaker = pm.risen ? `【${pm.risen}】${pm.name}` : `【贴身宫女】${pm.name}`;
-                } else if (msg.speaker.includes("宫女") || msg.speaker.includes("侍女") || msg.speaker.includes("丫鬟") || msg.speaker.includes("嬷嬷") || msg.speaker.includes("姑姑")) {
-                    isMaid = true;
-                    currentSpeaker = msg.speaker.includes("【") ? msg.speaker : `【宫女】${msg.speaker.replace(/宫女|侍女|丫鬟|嬷嬷|姑姑/, '').trim()}`;
-                    let otherMaids = allMaidPortraits.filter(img => !gameState.playerMaids.some(pm => pm.image === img));
-                    maidImg = otherMaids[Math.floor(Math.random() * otherMaids.length)];
+                } else {
+                    // 其他宫人：按名字固定立绘，第一次出场时分配，存进存档
+                    gameState.maidFaces = gameState.maidFaces || {};
+                    let key = msg.speaker.replace(/[（(][^）)]*[）)]/g, '').replace(/[【】\[\]\s]|宫女|侍女|丫鬟/g, '');
+                    if (!key || /^(嬷嬷|姑姑|小)$/.test(key)) key = `${key}@${gameState.currentLoc}`; // 没名字的：同一地点算同一个人
+                    if (/宫女|侍女|丫鬟|嬷嬷|姑姑/.test(msg.speaker) || gameState.maidFaces[key]) {
+                        isMaid = true;
+                        const bare = key.split('@')[0];
+                        currentSpeaker = msg.speaker.includes("【") ? msg.speaker : /嬷嬷|姑姑/.test(msg.speaker) ? msg.speaker : `【宫女】${bare}`;
+                        if (!gameState.maidFaces[key]) {
+                            const taken = [...Object.values(gameState.maidFaces), ...(gameState.playerMaids || []).map(pm => pm.image)];
+                            let pool = allMaidPortraits.filter(img => !taken.includes(img));
+                            if (!pool.length) pool = allMaidPortraits;
+                            gameState.maidFaces[key] = pool[Math.floor(Math.random() * pool.length)];
+                        }
+                        maidImg = gameState.maidFaces[key];
+                    }
                 }
 
                 if (isMaid) {
