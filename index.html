@@ -7616,7 +7616,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     function storyRecordChoice(cur, label) {
         const s = st();
         if (!Array.isArray(s.log)) s.log = [];
-        recordToReplay(`剧情「${cur.title}」：${String(cur.plain || '').slice(0, 120)}　玩家选择：${label}`);
+        recordToReplay(`剧情「${cur.title}」玩家选择：${label}`);
         s.log.push(`${cur.title}（${String(cur.plain || '').slice(0, 120)}…）玩家选择：${label}`);
     }
     function storyShowChoices() {
@@ -8196,7 +8196,6 @@ parseAndDisplayAI = function (text) {
         if (willAsk()) { d.stage = 'ask'; text += '\n皇上侧首看你：“你觉得她如何？”'; }
         else { d.stage = 'idle'; const kept = decide('none'); text += `\n皇上没有问你，只淡淡道：“${kept ? '留牌子。' : '赐花。'}”`; }
         show(g.name, text, g.img);
-        recordToReplay(`选秀觐见：${g.name}（${g.bg}）。${hint}`);
         renderDraft(); autoSave();
     };
     window.endDraft = function () {
@@ -8231,6 +8230,41 @@ parseAndDisplayAI = function (text) {
     };
     const fab = updateBedroomPanelButton;
     updateBedroomPanelButton = function () { fab.apply(this, arguments); renderDraft(); };
+})();
+</script>
+<script>
+/* ===== 凡是对话框里显示过的文字，都记进剧情回放 ===== */
+(function () {
+    const box = document.getElementById('dialogue-text');
+    const norm = t => window.placeName(String(t || '').replace(/<[^>]+>/g, '')).replace(/[^\p{L}\p{N}]/gu, '');
+    const setAttr = box.setAttribute;
+    box.setAttribute = function (name, value) {
+        setAttr.call(this, name, value);
+        if (name !== 'data-fulltext') return;
+        const speaker = document.getElementById('speaker-name').innerText.trim();
+        const key = norm(value);
+        if (!key || speaker === '系统') return;
+        // AI 写的和玩家自己打的本来就在回放里
+        const already = (gameState.history || []).some(m => !String(m.content).startsWith('【行动记录') && norm(m.content).includes(key) && (m.role === 'assistant' || norm(m.content) === key));
+        if (!already) recordToReplay(!speaker || speaker === '旁白' ? value : `${speaker}：${value}`);
+    };
+    // 随机事件弹窗里的文字
+    const build = buildRandomLocationEvent;
+    buildRandomLocationEvent = function () {
+        const e = build.apply(this, arguments);
+        if (e && e.text) recordToReplay(`遇到事件「${e.title}」：${e.text}`);
+        return e;
+    };
+    // 旧存档：把之前过完的剧情补一次（只有当时留下的摘要和选择）
+    const send = sendGameMessage;
+    sendGameMessage = function () {
+        const log = (gameState.story && gameState.story.log) || [];
+        if (!gameState.storyBackfilled) {
+            gameState.storyBackfilled = true;
+            if (log.length) recordToReplay(`此前已经发生过的剧情：\n${log.join('\n')}`);
+        }
+        return send.apply(this, arguments);
+    };
 })();
 </script>
 </body>
