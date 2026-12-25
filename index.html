@@ -2225,7 +2225,9 @@
         function buildRandomLocationEvent() {
             const group = getSceneActivityGroup();
             const locName = group ? group.name : (gameState.currentLoc || '宫里');
-            const hostile = getHaremHostilePairs(-20);
+            const month = `${gameState.year}-${gameState.month}`;
+            gameState.feudSeen = gameState.feudSeen || {};
+            const hostile = getHaremHostilePairs(-20).filter(x => gameState.feudSeen[x.a.name + '|' + x.b.name] !== month);
             const roll = Math.random();
             const pickPair = () => {
                 const key = x => x.a.name + '|' + x.b.name;
@@ -2233,6 +2235,7 @@
                 const list = others.length ? others : hostile;
                 const chosen = list[Math.floor(Math.random() * list.length)];
                 gameState.lastPair = key(chosen);
+                gameState.feudSeen[key(chosen)] = month;
                 return chosen;
             };
 
@@ -7281,7 +7284,7 @@ ${recentPlot}
     act.className = 'bedroom-fab'; act.style.display = 'none'; act.style.transform = 'translateY(-60px)';
     document.getElementById('visit-gift-btn').after(act);
     const rest = document.createElement('button');
-    rest.className = 'bedroom-fab'; rest.textContent = '🌅 歇息到清晨'; rest.style.cssText = 'display:none;top:auto;bottom:220px;left:20px;'; rest.onclick = () => nextDay();
+    rest.className = 'bedroom-fab'; rest.textContent = '🌅 歇息到清晨'; rest.style.cssText = 'display:none;top:204px;left:20px;'; rest.onclick = () => nextDay();
     act.after(rest);
     const group0 = getSceneActivityGroup;
     getSceneActivityGroup = function () {
@@ -7315,7 +7318,8 @@ ${recentPlot}
         const m = screenEl.style.backgroundImage.match(/url\([^)]*\)/);
         if (!m) return;
         const t = slot(), hasArt = /ye-wan|wan-shang|3Jct5X13/.test(m[0]) || (t === 2 && /bang-wan/.test(m[0]));
-        const c = hasArt ? '' : t === 3 ? 'rgba(8,16,52,.58)' : t === 2 ? 'rgba(255,125,40,.2)' : '';
+        const lit = ['浴池', '皇帝寝宫', '宫宴'].includes(gameState.currentLoc) || gameState.dayStep === 'locked'; // 屋里点着灯
+        const c = hasArt || lit ? '' : t === 3 ? 'rgba(8,16,52,.58)' : t === 2 ? 'rgba(255,125,40,.2)' : '';
         const key = m[0] + c;
         if (screenEl.dataset.tint === key && screenEl.style.backgroundImage.includes('gradient') === !!c) return;
         screenEl.dataset.tint = key;
@@ -7353,6 +7357,8 @@ ${recentPlot}
     const group1 = getSceneActivityGroup;
     getSceneActivityGroup = function () {
         const loc = gameState.currentLoc;
+        const onMap = ['太液池', '沁芳亭', '御花园夜晚', '御花园白天2', gameState.myPalace].includes(loc) || !!document.querySelector(`button.map-btn[onclick="enterLocation('${loc}')"]`);
+        if (!onMap) return null; // 浴池、宫宴这类地图上点不到的场景没有行动
         return group1() || (loc && !['女主卧室', '冷宫'].includes(loc) ? { match: '', name: toNew(loc), icon: '✨', activities: [] } : null);
     };
     const render1 = renderSceneActivities;
@@ -7754,8 +7760,6 @@ ${recentPlot}
         autoSave();
     };
     window.narrate = t => { displayDialogue('旁白', t); recordToReplay(t); };
-    const log0 = logToChronicle;
-    logToChronicle = function (msg) { recordToReplay(msg); return log0.apply(this, arguments); };
     const act0 = recordPlayerAction;
     recordPlayerAction = function (msg) { recordToReplay(msg); return act0.apply(this, arguments); };
     const scene0 = finishSceneActivity;
