@@ -3425,7 +3425,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 return;
             }
 
-            displayDialogue('旁白', `你来到了${locName}。`);
+            displayDialogue('旁白', `你来到了${window.placeName(locName)}。`);
             autoSave();
         }
 
@@ -4005,35 +4005,14 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         }
 
 
-        async function endDay() {
-            advanceTimeAndRunSandbox(); 
+        // 傍晚过后翻牌子（此时还没过旬）
+        async function nightSettle() {
+            gameState.visiting = null; gameState.timeSlot = 3;
             document.getElementById('map-overlay').classList.remove('active');
             document.getElementById('out-map-overlay').classList.remove('active');
             clearNpcAvatar();
-
-            // 冷宫没有翻牌子、没有宫宴、没有选秀：下一旬仍然只能待在冷宫
-            if (isPlayerInColdPalace()) {
-                lockPlayerInColdPalace();
-                gameState.history.push({ role: 'user', content: `系统提示：玩家如今身在冷宫，四壁清冷，宫门紧锁。新的一旬开始，安排冷宫里的清苦日常：冷掉的饭食、漏风的窗、看守的嬷嬷，或偶然来访的旧人。玩家不能自行离开冷宫，除非皇上下旨赦免/复位。` });
-                updateBedroomPanelButton();
-                autoSave();
-                await requestAI();
-                return;
-            }
-
+            if (isPlayerInColdPalace()) return nextDay();
             let nightEventText = "";
-            let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % (gameState.draftEvery || 3) === 0 && gameState.month === 1 && gameState.period === 0);
-            
-            if (isDraftTime) {
-                unlockStoryConcubine('江海镜'); // 江海镜随这次选秀入宫
-                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
-                document.getElementById('loc-display').innerText = "当前位置：储秀宫";
-                gameState.currentLoc = '储秀宫';
-                nightEventText = `系统提示：${gameState.draftEvery === 1 ? '一年一度' : '三年一度'}的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
-            } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
-                setNightScene('宫宴');
-                nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
-            } else {
                 // 🆕 按原版《深宫曲》思路：玩家和妃嫔都在同一候选池里，按宠爱排序后按不同随机规则抽人；
                 // 禁足/疑罪未名/失心成疯的妃嫔不在候选池里；被抽中的人只加 1~2 点，其余人按宠爱档自然衰减。
                 const chosen = chooseNightPartner();
@@ -4067,6 +4046,54 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     decayFavorAfterNight('npc', luckyNpc);
                     nightEventText = `系统提示：皇上今夜翻了【${luckyNpc.title||""}${luckyNpc.rank} ${luckyNpc.name}】的牌子（系统结算：侍寝次数+1，威望+4，圣宠+${nightGain}）。玩家独寝过渡。`;
                 }
+            const mine = !!chosen && chosen.kind === 'player';
+            gameState.dayStep = mine ? 'locked' : 'night';
+            gameState.nightUsed = false;
+            updateBedroomPanelButton();
+            autoSave();
+            if (mine) { gameState.history.push({role: "user", content: nightEventText}); await requestAI(); }
+            else displayDialogue('旁白', (chosen ? `皇上今夜去了${chosen.npc.name}那里。` : '皇上今夜独寝。') + '夜色正好，你还可以去一个地方，或直接歇息。');
+        }
+        async function endDay() {
+            if (gameState.dayStep === 'night' || gameState.dayStep === 'locked') return nextDay();
+            return nightSettle();
+        }
+        async function nextDay() {
+            gameState.dayStep = 'day'; gameState.used = 0; gameState.timeSlot = 0; gameState.nightUsed = false;
+            advanceTimeAndRunSandbox(); 
+            document.getElementById('map-overlay').classList.remove('active');
+            document.getElementById('out-map-overlay').classList.remove('active');
+            clearNpcAvatar();
+
+            // 冷宫没有翻牌子、没有宫宴、没有选秀：下一旬仍然只能待在冷宫
+            if (isPlayerInColdPalace()) {
+                lockPlayerInColdPalace();
+                gameState.history.push({ role: 'user', content: `系统提示：玩家如今身在冷宫，四壁清冷，宫门紧锁。新的一旬开始，安排冷宫里的清苦日常：冷掉的饭食、漏风的窗、看守的嬷嬷，或偶然来访的旧人。玩家不能自行离开冷宫，除非皇上下旨赦免/复位。` });
+                updateBedroomPanelButton();
+                autoSave();
+                await requestAI();
+                return;
+            }
+
+            let nightEventText = "";
+            let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % (gameState.draftEvery || 3) === 0 && gameState.month === 1 && gameState.period === 0);
+            
+            if (isDraftTime) {
+                unlockStoryConcubine('江海镜'); // 江海镜随这次选秀入宫
+                document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
+                document.getElementById('loc-display').innerText = "当前位置：储秀宫";
+                gameState.currentLoc = '储秀宫';
+                nightEventText = `系统提示：${gameState.draftEvery === 1 ? '一年一度' : '三年一度'}的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
+            } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
+                setNightScene('宫宴');
+                nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
+            } else {
+                // 平常的一旬：清晨在自己房里开始，不调用 AI
+                setNightScene('女主卧室');
+                updateBedroomPanelButton();
+                displayDialogue('旁白', '清晨，你在自己房中醒来，新的一旬开始了。');
+                autoSave();
+                return;
             }
 
             updateBedroomPanelButton();
@@ -7015,13 +7042,13 @@ ${recentPlot}
 
     const enter0 = enterLocation;
     enterLocation = function (loc) {
-        if (!isPlayerInColdPalace()) gameState.timeSlot = (slot() + 1) % 4; // 每换一处地点，时辰走一格
+        if (!isPlayerInColdPalace() && loc !== '女主卧室' && !tick(loc)) return;
         const r = enter0.apply(this, arguments);
         if (gameState.currentLoc !== '冷宫') { applyTimeBg(); enterStory(loc); newStory(loc); branch(loc); moreScenes(loc); }
         return r;
     };
     const visit0 = visitConcubineFromList;
-    visitConcubineFromList = function () { syncFaces(); const r = visit0.apply(this, arguments); setStats(); const h = getVisitTarget(); if (h) { visitStory(h); visitMore(h); } return r; };
+    visitConcubineFromList = function () { if (!tick('拜访')) return; syncFaces(); const r = visit0.apply(this, arguments); setStats(); const h = getVisitTarget(); if (h) { visitStory(h); visitMore(h); } return r; };
     // 打字说夜里去御花园，或 AI 把场景切到夜晚御花园，都直接换景并触发剧情
     const send0 = sendGameMessage;
     sendGameMessage = function () {
@@ -7056,8 +7083,9 @@ ${recentPlot}
         return r;
     };
     // ===== 地名（只改显示）、时段、立绘、楚欢与郑思檀 =====
-    const NAMES = { '皇帝寝宫': '圣宸宫', '太后寝宫': '建章宫', '冷宫': '锦寒宫', '勤政殿': '宣政殿', '教坊司': '太乐坊', '上书房': '重华宫', '坤宁宫': '凤仪宫' };
+    const NAMES = { '皇帝寝宫': '圣宸宫', '太后寝宫': '建章宫', '冷宫': '锦寒宫', '金銮殿': '宣政殿', '教坊司': '太乐坊', '上书房': '重华宫', '坤宁宫': '凤仪宫' };
     const toNew = t => Object.entries(NAMES).reduce((a, [o, n]) => a.split(o).join(n), t);
+    window.placeName = toNew;
     const locEl = document.getElementById('loc-display');
     const rename = () => { const t = toNew(locEl.textContent); if (t !== locEl.textContent) locEl.textContent = t; };
     new MutationObserver(rename).observe(locEl, { childList: true, characterData: true, subtree: true });
@@ -7066,6 +7094,29 @@ ${recentPlot}
     const P = 'https://i.postimg.cc/';
     const SLOTS = ['清晨', '中午', '傍晚', '夜晚'];
     const slot = () => gameState.timeSlot || 0;
+    function badge() {
+        let t = document.getElementById('time-badge');
+        if (!t) {
+            t = document.createElement('div'); t.id = 'time-badge';
+            t.style.cssText = 'position:absolute;top:148px;right:20px;z-index:56;padding:6px 16px;border-radius:999px;border:2px solid #d4a017;background:linear-gradient(135deg,#fffaf0,#f7e7c1);color:#6b4a12;font-weight:bold;font-size:14px;letter-spacing:2px;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;';
+            document.getElementById('gameplay-screen').appendChild(t);
+        }
+        t.textContent = `${periods[gameState.period]} · ${SLOTS[slot()]}`;
+    }
+    // 一旬：清晨、中午、傍晚各去一处；之后翻牌子；没翻到自己，夜里还能去一处
+    function tick(loc) {
+        const close = msg => { document.getElementById('map-overlay').classList.remove('active'); document.getElementById('out-map-overlay').classList.remove('active'); if (msg) showToast(msg); return false; };
+        if (gameState.dayStep === 'locked') return close('今夜侍寝，不能走动了。歇息后进入下一旬。');
+        if (gameState.dayStep === 'night') {
+            if (loc === '金銮殿外') return close('宣政殿外只有清晨能去。');
+            if (gameState.nightUsed) { close(); nextDay(); return false; }
+            gameState.nightUsed = true; gameState.timeSlot = 3; return true;
+        }
+        const used = gameState.used || 0;
+        if (used >= 3) { close(); nightSettle(); return false; }
+        if (loc === '金銮殿外' && used > 0) return close('宣政殿外只有清晨能去。');
+        gameState.timeSlot = used; gameState.used = used + 1; return true;
+    }
     function applyTimeBg() {
         const i = slot(), loc = gameState.currentLoc, winter = gameState.month >= 10;
         let url = null;
@@ -7074,9 +7125,7 @@ ${recentPlot}
         if (loc === '掖庭') url = i === 3 ? 'Njt4YP3f/ye-ting-ye-wan' : winter ? 'rwTJcYBV/ye-ting-dong-tian-bai-tian' : null;
         const full = url ? `${P}${url}.png` : (i === 3 && loc === '御花园白天1' ? bgMap['御花园夜晚'] : bgMap[loc]);
         if (full) document.getElementById('gameplay-screen').style.backgroundImage = `url('${full}')`;
-        let tag = document.getElementById('time-tag');
-        if (!tag) { tag = document.createElement('span'); tag.id = 'time-tag'; locEl.after(tag); }
-        tag.textContent = ` · ${SLOTS[i]}`;
+        badge();
     }
 
     const FACE = { '息蕊': 'G38wsHH9/xi-rui-fei-zi', '江海镜': 'KzCW5DR7/jiang-hai-jing', '楚欢': 'pLP6kTXY/chu-huan', '郑思檀': 'FFd5J777/zheng-si-tan' };
@@ -7153,14 +7202,14 @@ ${recentPlot}
     }
 
     function moveTo(name, bg) {
-        gameState.visiting = null; gameState.currentLoc = name; gameState.timeSlot = (slot() + 1) % 4;
+        gameState.visiting = null; gameState.currentLoc = name;
         document.getElementById('map-overlay').classList.remove('active');
         locEl.textContent = `当前位置：${name}`;
         document.getElementById('gameplay-screen').style.backgroundImage = `url('${bg}')`;
         applyTimeTag(); clearNpcAvatar(); updateBedroomPanelButton(); autoSave();
         displayDialogue('旁白', `${SLOTS[slot()]}，你来到了${toNew(name)}。`);
     }
-    function applyTimeTag() { const t = document.getElementById('time-tag'); if (t) t.textContent = ` · ${SLOTS[slot()]}`; }
+    function applyTimeTag() { badge(); }
     function goHome() {
         if (isPlayerInColdPalace()) return showToast('身在锦寒宫，回不去了。');
         if (!gameState.myPalace) {
@@ -7187,10 +7236,24 @@ ${recentPlot}
     const act = document.createElement('button');
     act.className = 'bedroom-fab'; act.style.display = 'none'; act.style.transform = 'translateY(-60px)';
     document.getElementById('visit-gift-btn').after(act);
+    const rest = document.createElement('button');
+    rest.className = 'bedroom-fab'; rest.textContent = '🌅 歇息到清晨'; rest.style.cssText = 'display:none;top:auto;bottom:220px;left:20px;'; rest.onclick = () => nextDay();
+    act.after(rest);
+    const group0 = getSceneActivityGroup;
+    getSceneActivityGroup = function () {
+        const g = group0(), a = ACTS[gameState.currentLoc];
+        if (!a) return g;
+        const extra = { icon: '✨', name: a[0], desc: '1 行动点：属性 +10。', action: 'doPlaceAct()' };
+        return g ? { ...g, activities: [...g.activities, extra] } : { match: '', name: toNew(gameState.currentLoc).replace(/\d+/g, ''), icon: '✨', activities: [extra] };
+    };
+    window.doPlaceAct = () => { const a = ACTS[gameState.currentLoc]; if (a && spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：+10`); renderSceneActivities(); autoSave(); } };
     const fab0 = updateBedroomPanelButton;
     updateBedroomPanelButton = function () {
         fab0.apply(this, arguments);
-        const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = ACTS[loc];
+        badge();
+        const night = gameState.dayStep === 'night' || gameState.dayStep === 'locked';
+        rest.style.display = night ? 'block' : 'none';
+        const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = null;
         act.style.display = home || a ? 'block' : 'none';
         act.textContent = home ? '🏮 举办宴会' : a ? `✨ ${a[0]}` : '';
         act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：+10`); autoSave(); } };
