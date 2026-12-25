@@ -1464,7 +1464,7 @@
             clearNpcAvatar();
             document.getElementById('concubine-detail-modal').classList.remove('active');
             document.getElementById('map-overlay').classList.remove('active');
-            displayDialogue('旁白', `你来到${palace}，${h.name}就在眼前。直接在下方打字，和她说话吧。`);
+            narrate(`你来到${palace}，${h.name}就在眼前。直接在下方打字，和她说话吧。`);
             showVisitPortrait(h);
             updateBedroomPanelButton();
             autoSave();
@@ -3456,11 +3456,12 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 
             // 回自己的寝宫只是换个地方，不自动叫 AI 写剧情；想有剧情可以自己在下方输入框打字
             if (locName === '女主卧室') {
+                recordToReplay('回到了自己的寝宫。');
                 autoSave();
                 return;
             }
 
-            displayDialogue('旁白', `你来到了${window.placeName(locName)}。`);
+            narrate(`你来到了${window.placeName(locName)}。`);
             autoSave();
         }
 
@@ -4087,7 +4088,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             updateBedroomPanelButton();
             autoSave();
             if (mine) { gameState.history.push({role: "user", content: nightEventText}); await requestAI(); }
-            else displayDialogue('旁白', (chosen ? `皇上今夜去了${chosen.npc.name}那里。` : '皇上今夜独寝。') + '夜色正好，你还可以去一个地方，或直接歇息。');
+            else narrate((chosen ? `皇上今夜去了${chosen.npc.name}那里。` : '皇上今夜独寝。') + '夜色正好，你还可以去一个地方，或直接歇息。');
         }
         async function endDay() {
             if (gameState.dayStep === 'night' || gameState.dayStep === 'locked') return nextDay();
@@ -4126,7 +4127,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 // 平常的一旬：清晨在自己房里开始，不调用 AI
                 setNightScene('女主卧室');
                 updateBedroomPanelButton();
-                displayDialogue('旁白', '清晨，你在自己房中醒来，新的一旬开始了。');
+                narrate('清晨，你在自己房中醒来，新的一旬开始了。');
                 autoSave();
                 return;
             }
@@ -7250,7 +7251,7 @@ ${recentPlot}
         locEl.textContent = `当前位置：${name}`;
         document.getElementById('gameplay-screen').style.backgroundImage = `url('${bg}')`;
         applyTimeTag(); clearNpcAvatar(); updateBedroomPanelButton(); autoSave();
-        displayDialogue('旁白', `${SLOTS[slot()]}，你来到了${toNew(name)}。`);
+        narrate(`${SLOTS[slot()]}，你来到了${toNew(name)}。`);
     }
     function applyTimeTag() { badge(); }
     function goHome() {
@@ -7366,7 +7367,7 @@ ${recentPlot}
         if (next >= 3) return nightSettle();
         gameState.timeSlot = next; gameState.used = next + 1;
         applyTimeBg(); updateBedroomPanelButton();
-        displayDialogue('旁白', `你在此停留了一阵，转眼已是${SLOTS[next]}。`);
+        narrate(`你在此停留了一阵，转眼已是${SLOTS[next]}。`);
         enterStory(loc); newStory(loc); branch(loc); moreScenes(loc); autoSave();
     };
 
@@ -7572,6 +7573,7 @@ ${recentPlot}
     function storyRecordChoice(cur, label) {
         const s = st();
         if (!Array.isArray(s.log)) s.log = [];
+        recordToReplay(`剧情「${cur.title}」：${String(cur.plain || '').slice(0, 120)}　玩家选择：${label}`);
         s.log.push(`${cur.title}（${String(cur.plain || '').slice(0, 120)}…）玩家选择：${label}`);
     }
     function storyShowChoices() {
@@ -7728,6 +7730,46 @@ ${recentPlot}
         const s = gameState.story;
         const season = ['春', '夏', '秋', '冬'][Math.floor((gameState.month - 1) / 3)];
         return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-5).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
+    };
+})();
+</script>
+<script>
+// ===== 把移动和行动写进剧情回放（AI 下次调用时能看到） =====
+(function () {
+    const HEAD = '【行动记录｜以下是已经发生的事，续写时要衔接，不必复述】';
+    const isRec = m => !!m && m.role === 'user' && String(m.content).startsWith(HEAD);
+    let parsing = false;
+    window.recordToReplay = text => {
+        if (parsing) return; // AI 自己写的内容本来就在回放里
+        const t = String(text || '').replace(/<[^>]+>/g, '').trim();
+        if (!t) return;
+        if (!Array.isArray(gameState.history)) gameState.history = [];
+        const when = `${gameState.month}月${periods[gameState.period]}${window.getTimeSlotLabel()}`;
+        const where = window.placeName(gameState.currentLoc || '宫里');
+        const line = `\n- ${when}，${where}：${t}`;
+        const last = gameState.history[gameState.history.length - 1];
+        if (isRec(last) && last.content.split('\n').length < 60) {
+            if (!last.content.includes(t) || !last.content.endsWith(line)) last.content += line;
+        } else gameState.history.push({ role: 'user', content: HEAD + line });
+        autoSave();
+    };
+    window.narrate = t => { displayDialogue('旁白', t); recordToReplay(t); };
+    const log0 = logToChronicle;
+    logToChronicle = function (msg) { recordToReplay(msg); return log0.apply(this, arguments); };
+    const act0 = recordPlayerAction;
+    recordPlayerAction = function (msg) { recordToReplay(msg); return act0.apply(this, arguments); };
+    const scene0 = finishSceneActivity;
+    finishSceneActivity = function (msg) { recordToReplay(msg); return scene0.apply(this, arguments); };
+    const parse0 = parseAndDisplayAI;
+    parseAndDisplayAI = function () { parsing = true; try { return parse0.apply(this, arguments); } finally { parsing = false; } };
+    // 回溯时先把行动记录放一边，重写完再接回去
+    const regen0 = regenerateLastResponse;
+    regenerateLastResponse = async function () {
+        const h = gameState.history, n = h.length;
+        if (gameState.isGenerating || n < 2 || !isRec(h[n - 1]) || h[n - 2].role !== 'assistant') return regen0.apply(this, arguments);
+        const rec = h.pop();
+        await regen0.apply(this, arguments);
+        gameState.history.push(rec); autoSave();
     };
 })();
 </script>
