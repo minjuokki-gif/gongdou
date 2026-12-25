@@ -184,6 +184,7 @@
         <div class="menu-item" onclick="forceRestoreSave()" style="color: #00bcd4; font-weight:bold;">🚑 修复/回到上次进度</div>
         <div class="menu-item" id="menu-stats-btn" style="display:none;" onclick="showPlayerStats()">查看我的档案</div>
         <div class="menu-item" id="menu-harem-btn" style="display:none; color: #d02090;" onclick="showHaremList()">后宫花名册</div>
+            <div class="menu-item" id="menu-draft-btn" onclick="toggleDraftEvery()">🌸 选秀频率（点击查看/切换）</div>
         <div class="menu-item" id="menu-children-btn" style="display:none; color: #1e90ff; font-weight:bold;" onclick="showChildrenList()">👶 皇嗣玉牒 (子嗣名册)</div>
         <div class="menu-item" id="menu-wb-btn" style="display:none; color: #4682b4;" onclick="openWorldbook()">世界书设定</div>
         <div class="menu-item" id="menu-lovers-btn" style="display:none; color: #c71585; font-weight:bold;" onclick="showLoversList()">💌 浮生孽缘 (私密)</div>
@@ -2224,7 +2225,7 @@
             const roll = Math.random();
 
             // 剧情妃是“闲逛时概率撞见”，不是菜单选项。
-            if (locName === '掖庭' && !(gameState.harem || []).some(h => h && h.name === '息蕊') && roll < 0.30) {
+            if (false && locName === '掖庭' && !(gameState.harem || []).some(h => h && h.name === '息蕊') && roll < 0.30) {
                 return {
                     icon: '🪶', title: '掖庭罚跪', tag: '随机见闻 · 概率偶遇',
                     text: '你路过掖庭长廊，听见压低的啜泣声。一个瘦小的宫女跪在阶下，膝前摆着一只打翻的药碗；管事嬷嬷骂她笨手笨脚，她却只是低头不语。等到抬眼看你时，那双眼睛亮得惊人。',
@@ -2232,7 +2233,7 @@
                     storyUnlock: 'xirui'
                 };
             }
-            if (!(gameState.harem || []).some(h => h && h.name === '江海镜') && ['观星台', '沁芳亭', '太液池', '灯会'].includes(locName) && roll < 0.16) {
+            if (false && !(gameState.harem || []).some(h => h && h.name === '江海镜') && ['观星台', '沁芳亭', '太液池', '灯会'].includes(locName) && roll < 0.16) {
                 return {
                     icon: '🍶', title: '月下独酌', tag: '随机见闻 · 概率偶遇',
                     text: '你循着一阵清冽的酒香走到僻静处。月光下，一个素衣女子独坐石桌旁，手边一壶清酒、半卷画纸。听到脚步声，她抬起眼，目光清冷，像藏着一整个未说出口的江湖。',
@@ -2626,6 +2627,16 @@
             qiuzi: '剧情线：聪明内敛，安分做事，不主动勾引。通常只有玩家有孕并开口让她代为侍奉皇上，她才可能上位；偶尔也可有机缘巧合（如雨夜奉灯、皇上醉酒、才情被偶然发现），但要少见、有铺垫。',
             donger: '剧情线：稳重本分，无意争宠。通常只有玩家有孕并恳请她代为侍奉皇上，她才会犹豫着应下；机缘巧合（如舍身护主、照料皇上病体被记住）极少发生，且要有铺垫。'
         };
+        // 以实际在身边的宫女为准（旧存档的 playerMaids 里没有 key，按名字认）
+        function hasMaid(key) {
+            return (gameState.playerMaids || []).some(pm => pm && (pm.key === key || pm.name === START_MAIDS[key].name));
+        }
+        // 清掉记事簿里不属于自己宫女的记录
+        function cleanMaidChronicles() {
+            const wrong = ['axia', 'qiuzi', 'donger'].filter(k => !hasMaid(k)).map(k => `【${START_MAIDS[k].name}】`);
+            (gameState.chronicles || []).forEach(c => { c.events = c.events.filter(e => !wrong.some(w => e.startsWith(w))); });
+            gameState.chronicles = (gameState.chronicles || []).filter(c => c.events.length);
+        }
         function isMaidRisen(key) {
             return (gameState.playerMaids || []).some(pm => pm.key === key && pm.risen);
         }
@@ -2685,6 +2696,14 @@
         function markQueenRed() {
             gameState.queenRedKey = periodKey();
             ensureQueenOutfitForPeriod();
+        }
+        function toggleDraftEvery() {
+            const next = gameState.draftEvery === 1 ? 3 : 1;
+            const label = next === 1 ? '一年一选' : '三年一选';
+            gameState.draftEvery = next;
+            document.getElementById('menu-draft-btn').innerText = `🌸 选秀频率：${label}（点击切换）`;
+            showToast(next === 1 ? '已改为一年一选，明年一月开始选秀。' : '已改为三年一选：第4、7、10……年的一月选秀。');
+            autoSave();
         }
         function ensureQueenOutfitForPeriod() {
             const queen = (gameState.harem || []).find(h => h && h.name === '朴敏珠');
@@ -3406,8 +3425,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 return;
             }
 
-            gameState.history.push({role: "user", content: `系统提示：玩家来到了 ${locName}。安排偶遇事件。若在宫外，请描写热闹的市井或神秘的奇遇。`});
-            await requestAI();
+            displayDialogue('旁白', `你来到了${locName}。`);
+            autoSave();
         }
 
         function startVisit() {
@@ -3436,6 +3455,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
         }
 
         function showChronicle() {
+            cleanMaidChronicles();
             if (!gameState.chronicles) gameState.chronicles = [];
             const container = document.getElementById('chronicle-list-container');
             container.innerHTML = '';
@@ -3550,9 +3570,9 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.money += salary;
                 logToChronicle(`【内务府发薪】本月内务府按例发放月俸，娘娘领到 ${salary} 两银子。`);
                 // 所选剧情宫女的每月被动（阿夏/秋子/冬儿；小春没有）
-                if (getMaidKeys().includes('axia') && !isMaidRisen('axia')) { adjustPlayerStat('charm', 10); gameState.money += 20; logToChronicle('【阿夏】阿夏替你打点宫人、讨来些新奇脂粉：容貌 +10，银两 +20。'); }
-                if (getMaidKeys().includes('qiuzi') && !isMaidRisen('qiuzi')) { adjustPlayerStat('charisma', 10); logToChronicle('【秋子】秋子替你留心仪态举止：魅力 +10。'); }
-                if (getMaidKeys().includes('donger') && !isMaidRisen('donger')) {
+                if (hasMaid('axia') && !isMaidRisen('axia')) { adjustPlayerStat('charm', 10); gameState.money += 20; logToChronicle('【阿夏】阿夏替你打点宫人、讨来些新奇脂粉：容貌 +10，银两 +20。'); }
+                if (hasMaid('qiuzi') && !isMaidRisen('qiuzi')) { adjustPlayerStat('charisma', 10); logToChronicle('【秋子】秋子替你留心仪态举止：魅力 +10。'); }
+                if (hasMaid('donger') && !isMaidRisen('donger')) {
                     gameState.money += 20;
                     const dStat = ['dance', 'intel', 'needle'][Math.floor(Math.random() * 3)];
                     adjustPlayerStat(dStat, 10);
@@ -3644,7 +3664,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
 
                             // ✨ 核心修复：取消无差别攻击！好感>=10是真朋友，绝不互害。
                             let isHostile = (relScore <= -5); // 负数才是真仇人
-                            let isMinorFriction = (relScore > -5 && relScore < 10) && (Math.random() < 0.20); // 路人约20%概率起小摩擦
+                            let isMinorFriction = relScore > -5 && Math.random() < (relScore >= 10 ? 0.12 : 0.25 + n1.tendency / 200); // 交好的偶尔拌嘴，路人按性格起摩擦
                             
                             // 只有交恶，或者路人起摩擦，才进入冲突判定
                             if (isHostile || isMinorFriction) {
@@ -3769,7 +3789,10 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                     let interactionsBad = [
                                         `因为一件蜀锦衣裳的颜色撞了，互翻白眼`,
                                         `为了争夺内务府刚送来的极品墨菊，闹得不欢而散`,
-                                        `在路上遇见时连招呼都不打，形同陌路`
+                                        `在路上遇见时连招呼都不打，形同陌路`,
+                                    `在请安时为了座次先后争执了几句`,
+                                    `为一句无心的话起了口角，各自甩袖而去`,
+                                    `的宫人抢着用小厨房，两位主子也跟着拌起嘴来`
                                     ];
                                     let text = interactionsBad[Math.floor(Math.random() * interactionsBad.length)];
                                     logToChronicle(`【摩擦龃龉】${n1.name} 与 ${n2.name}${text}。`);
@@ -3788,7 +3811,8 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                                 logToChronicle(`【日常闲逛】${n1.name} 与 ${n2.name}${text}。`);
                             }
                             
-                            n1.relations[n2.name] = relScore;
+                            relScore = Math.max(-100, Math.min(100, relScore));
+                        n1.relations[n2.name] = relScore;
                             n2.relations[n1.name] = relScore;
                         }
                     }
@@ -3998,13 +4022,14 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
 
             let nightEventText = "";
-            let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % 3 === 0 && gameState.month === 1 && gameState.period === 0);
+            let isDraftTime = (gameState.year > 1 && (gameState.year - 1) % (gameState.draftEvery || 3) === 0 && gameState.month === 1 && gameState.period === 0);
             
             if (isDraftTime) {
+                unlockStoryConcubine('江海镜'); // 江海镜随这次选秀入宫
                 document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap["储秀宫"]}')`;
                 document.getElementById('loc-display').innerText = "当前位置：储秀宫";
                 gameState.currentLoc = '储秀宫';
-                nightEventText = `系统提示：三年一度的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
+                nightEventText = `系统提示：${gameState.draftEvery === 1 ? '一年一度' : '三年一度'}的大选开始！五名秀女正在候场。玩家目前天宠为${gameState.favor}，作为旁观。玩家可进言，皇上会根据你的圣宠听取意见。请安排第一位秀女觐见！[背景: 储秀宫]`;
             } else if((gameState.month === 6 || gameState.month === 12) && gameState.period === 0) {
                 setNightScene('宫宴');
                 nightEventText = `系统提示：今日是${gameState.month}月宫宴。玩家【心机:${statsConfig['cunning'].v}】。生成宫宴事件！[背景: 宫宴]`;
@@ -4024,7 +4049,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     else nightLoc = Math.random() < 0.2 ? '浴池' : (Math.random() < 0.5 ? '女主卧室' : '皇帝寝宫');
                     setNightScene(nightLoc);
                     const nightPlace = pregnant ? '玩家有孕在身，皇上亲自到女主卧室来陪她安歇，不去别处。'
-                        : (nightLoc === '浴池' ? '浴池准备中。' : (nightLoc === '皇帝寝宫' ? '地点在皇帝寝宫，不去浴池。' : '皇上驾临女主卧室，不去浴池。'));
+                        : (nightLoc === '浴池' ? '浴池准备中。' : (nightLoc === '皇帝寝宫' ? '地点在圣宸宫，不去浴池。' : '皇上驾临女主卧室，不去浴池。'));
                     const gotPlayerShiqinNow = registerPlayerShiqin();
                     const nightGain = 1 + (gameState.empPersonality === '风流' ? 1 : 0);
                     gameState.favor = Math.min(100, (Number(gameState.favor) || 0) + nightGain);
@@ -4157,6 +4182,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             extraRules += buildRoyalChildrenRuleText();
             extraRules += '【侍寝地点】不要每次侍寝都写浴池，浴池只是偶尔。若玩家已在女主卧室或皇帝寝宫，就留在原地；若玩家有孕，由皇上到女主卧室陪伴。\n';
             extraRules += '【皇后礼服】宫宴、年末、选秀、大典等重要场合，皇后必定穿红衣。\n';
+            if (window.storyPromptText) extraRules += storyPromptText();
             ensureGuoshi();
             extraRules += `【国师司星沉】年二十三，双腿健全，行走如常（此前剧情里的轮椅、残疾、阴湿病娇设定一律作废）。他出身观星世家，自己并不信天象神佛，是被迫进宫做国师的。见人说人话、见鬼说鬼话，为了活命处处谨慎；私下也有七情六欲，会动心、会犹豫。他不偏执、不掌控、不囚禁任何人。\n`;
             extraRules += `【国师衣着】他本旬穿${gameState.guoshiBlack ? '黑衣，垂眸低首' : '白衣'}。平时穿白衣；只有他心情很差或出了大事时，才单独输出一行 [国师黑衣] 换装，换后本旬不再换回。\n`;
@@ -6920,5 +6946,337 @@ ${recentPlot}
         
         window.addEventListener('DOMContentLoaded', autoLoad);
     </script>
+<script>
+/* ===== 固定剧情：江海镜 / 息蕊（前半段） ===== */
+(function () {
+    const st = () => gameState.story || (gameState.story = { done: {}, log: [], drink: 0 });
+    const who = n => (gameState.harem || []).find(h => h.name === n && !h.isDead);
+    const now = () => gameState.year * 12 + gameState.month;
+    const like = (h, n) => { h.affection = Math.max(0, Math.min(100, (Number(h.affection) || 0) + n)); };
+
+    function scene(title, text, choices, key) {
+        let m;
+        if ((m = title.match(/月下对饮（(\d)/))) key = 'd' + m[1];
+        else if (title === '陪伴阿檀') key = 'w' + (st().acc + 1);
+        else if (title === '初见楚欢') key = st().done.chu === 1 ? 'c1a' : 'c1b';
+        else if (title === '为阿檀开口') key = gameState.currentLoc === '太后寝宫' ? 'q1' : 'q2';
+        const full = FULL[key || KEYMAP[title]];
+        if (full) text = (text.startsWith('<img') ? text.slice(0, text.indexOf('>') + 1) : '') + full.t;
+        const box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#fffaf3;color:#4a3426;border-radius:14px;padding:18px;max-width:420px;max-height:80vh;overflow:auto;line-height:1.8;';
+        card.innerHTML = `<b>${title}</b><p>${text}</p>`;
+        (choices || [['知道了']]).forEach(([label, fn], n) => {
+            const b = document.createElement('button');
+            b.className = 'map-btn'; b.textContent = label; b.style.cssText = 'display:block;width:100%;margin-top:8px;';
+            b.onclick = () => { box.remove(); st().log.push(`${title}（${card.querySelector('p').textContent.slice(0, 120)}…）玩家选择：${label}`); if (fn) fn();
+                const after = full && full.o[n];
+                if (after) scene(title + ' · 后续', after); logToChronicle(`【剧情】${title}`); autoSave(); };
+            card.appendChild(b);
+        });
+        box.appendChild(card); document.body.appendChild(box);
+    }
+
+    function enterStory(loc) {
+        const s = st(), d = s.done;
+        const x = who('息蕊'), j = who('江海镜');
+        // 息蕊①②③
+        if (loc === '掖庭' && !x) {
+            if (!d.x1 && gameState.month === 1) return scene('掖庭旧事', `<img src="${P}fWtn0JJT/xi-rui-gong-nu.png" style="max-height:220px;display:block;margin:auto;">` + '廊下跪着一个瘦小的宫女，手背冻得通红。管事嬷嬷说她打翻了药，可那药碗干干净净。', [['再仔细查查', () => d.x1 = gameState.year], ['不多管闲事']]);
+            if (d.x1 && !d.x2 && gameState.month === 2) return scene('掖庭的人', '你又路过掖庭。几个宫人把最重的活都推给息蕊，她只是笑，眼睛却一眨不眨地记着每一张脸。', [['记在心里', () => d.x2 = 1]]);
+            if (d.x1 && gameState.month === 3) return scene('墙角私语', '李公公压低声音对一个宫女说：“息蕊那丫头，皇上昨儿问起了。”不多时，册封的旨意便到了掖庭。', [['原来如此', crownXirui]]);
+        }
+        // 江海镜③：好感>0，深夜去景点
+        const spots = slot() === 3 ? ['御花园夜晚', '御花园白天1', '太液池', '沁芳亭', '观星台', '奉天楼'] : []; // 只在夜晚触发
+        if (j && !d.j3 && j.affection > 0 && spots.includes(loc)) return scene('夜半', '夜深了，你看见江海镜独自立在暗处，袖中露出一角不该出现在宫里的旧信。她还没发现你。', [
+            ['上前：“要替你保守秘密吗？”', () => { d.j3 = 1; like(j, 30); showToast('江海镜看了你很久，好感 +30。'); }],
+            ['上前：“你在这里做什么？”', () => d.j3 = -1],
+            ['悄悄离开']]);
+    }
+    function crownXirui() {
+        if (unlockStoryConcubine('息蕊')) { st().done.x3 = 1; syncFaces(); showToast('皇上册封息蕊的消息传开了。'); }
+    }
+
+    function visitStory(h) {
+        const s = st(), d = s.done;
+        if (h.name !== '江海镜' || d.j3 !== 1) return;
+        const drink = () => {
+            const lines = ['她一个人对着月亮斟酒，看见你，没有起身，只多摆了一只杯子。', '她说起宫外的河灯，说到一半忽然停住。', '她醉了，问你：才情若只能锁在匣子里，还算才情吗？', '她蘸着酒在桌上写诗，写完又用袖子抹掉。', '她第一次主动给你温了酒：“这宫里，也就你这儿不必装。”'];
+            const i = s.drink;
+            scene(`月下对饮（${i + 1}/5）`, lines[i], [['留下陪她', () => { s.drink = i + 1; s.drinkAt = now(); like(h, 10); }], ['改日再来']]);
+        };
+        if (s.drink >= 1 && h.affection > 80 && d.j5 && !d.j6) return scene('画中人', '江海镜铺开画纸为你画像。她轻声说：“我梦见过你。”', [
+            ['“梦里的我，是什么样子？”', () => d.j6 = 1],
+            ['“你怎么不给皇上画画？”', () => { d.j6 = -1; h.pressure = 85; s.beDue = now() + 3; }]]);
+        if (h.affection > 50 && s.drink >= 1 && !d.j5) return scene('清晨之约', '江海镜遣人来问：今日可愿同她游湖？', [['欣然赴约', () => { d.j5 = 1; like(h, 10); }], ['推辞', () => d.j5 = -1]]);
+        if (h.affection > 30 && s.drink < 5 && s.drinkAt !== now() && (s.drink === 0 || Math.random() < 0.6)) drink();
+    }
+
+    const enter0 = enterLocation;
+    enterLocation = function (loc) {
+        if (!isPlayerInColdPalace()) gameState.timeSlot = (slot() + 1) % 4; // 每换一处地点，时辰走一格
+        const r = enter0.apply(this, arguments);
+        if (gameState.currentLoc !== '冷宫') { applyTimeBg(); enterStory(loc); newStory(loc); branch(loc); moreScenes(loc); }
+        return r;
+    };
+    const visit0 = visitConcubineFromList;
+    visitConcubineFromList = function () { syncFaces(); const r = visit0.apply(this, arguments); setStats(); const h = getVisitTarget(); if (h) { visitStory(h); visitMore(h); } return r; };
+    // 打字说夜里去御花园，或 AI 把场景切到夜晚御花园，都直接换景并触发剧情
+    const send0 = sendGameMessage;
+    sendGameMessage = function () {
+        const t = (document.getElementById('game-input') || {}).value || '';
+        const goNight = !isPlayerInColdPalace() && /[去到往逛]/.test(t) && /(夜|晚上|今晚).{0,10}御花园|御花园.{0,8}(夜|赏月)/.test(t);
+        if (goNight) {
+            gameState.visiting = null;
+            gameState.currentLoc = '御花园夜晚';
+            gameState.timeSlot = 3;
+            document.getElementById('loc-display').innerText = '当前位置：御花园';
+            document.getElementById('gameplay-screen').style.backgroundImage = `url('${bgMap['御花园夜晚']}')`;
+            updateBedroomPanelButton();
+        }
+        const r = send0.apply(this, arguments);
+        if (goNight) enterStory('御花园夜晚');
+        return r;
+    };
+    const parse0 = parseAndDisplayAI;
+    parseAndDisplayAI = function () {
+        const before = gameState.currentLoc;
+        arguments[0] = Object.entries(NAMES).reduce((t, [o, n]) => t.replace(new RegExp(`(\\[背景\\s*[：:]\\s*)${n}`, 'g'), `$1${o}`), arguments[0]);
+        const r = parse0.apply(this, arguments);
+        if (before !== '御花园夜晚' && gameState.currentLoc === '御花园夜晚') enterStory('御花园夜晚');
+        return r;
+    };
+    const time0 = advanceTimeAndRunSandbox;
+    advanceTimeAndRunSandbox = function () {
+        const r = time0.apply(this, arguments);
+        // 三月下旬自动册封
+        if (st().done.x1 && !who('息蕊') && !st().done.x3 && gameState.month === 3 && gameState.period === 2) crownXirui();
+        monthly(); moreMonthly();
+        return r;
+    };
+    // ===== 地名（只改显示）、时段、立绘、楚欢与郑思檀 =====
+    const NAMES = { '皇帝寝宫': '圣宸宫', '太后寝宫': '建章宫', '冷宫': '锦寒宫', '勤政殿': '宣政殿', '教坊司': '太乐坊', '上书房': '重华宫', '坤宁宫': '凤仪宫' };
+    const toNew = t => Object.entries(NAMES).reduce((a, [o, n]) => a.split(o).join(n), t);
+    const locEl = document.getElementById('loc-display');
+    const rename = () => { const t = toNew(locEl.textContent); if (t !== locEl.textContent) locEl.textContent = t; };
+    new MutationObserver(rename).observe(locEl, { childList: true, characterData: true, subtree: true });
+    document.querySelectorAll('button.map-btn').forEach(b => b.textContent = toNew(b.textContent));
+
+    const P = 'https://i.postimg.cc/';
+    const SLOTS = ['清晨', '中午', '傍晚', '夜晚'];
+    const slot = () => gameState.timeSlot || 0;
+    function applyTimeBg() {
+        const i = slot(), loc = gameState.currentLoc, winter = gameState.month >= 10;
+        let url = null;
+        if (loc === '太液池') url = i === 3 ? 'zXKjs1Px/tai-ye-chi-ye-wan' : i === 2 ? 'qMyLPdZZ/tai-ye-chi-bang-wan' : 'CLkN3V6r/tai-ye-chi-bai-tian';
+        if (loc === '沁芳亭' && i >= 2) url = i === 3 ? 'fTmKGhrh/yu-hua-yuan-de-ting-zi-wan-shang' : 'KvBN6ysq/yu-hua-yuan-de-ting-zi-bang-wan';
+        if (loc === '掖庭') url = i === 3 ? 'Njt4YP3f/ye-ting-ye-wan' : winter ? 'rwTJcYBV/ye-ting-dong-tian-bai-tian' : null;
+        const full = url ? `${P}${url}.png` : (i === 3 && loc === '御花园白天1' ? bgMap['御花园夜晚'] : bgMap[loc]);
+        if (full) document.getElementById('gameplay-screen').style.backgroundImage = `url('${full}')`;
+        let tag = document.getElementById('time-tag');
+        if (!tag) { tag = document.createElement('span'); tag.id = 'time-tag'; locEl.after(tag); }
+        tag.textContent = ` · ${SLOTS[i]}`;
+    }
+
+    const FACE = { '息蕊': 'G38wsHH9/xi-rui-fei-zi', '江海镜': 'KzCW5DR7/jiang-hai-jing', '楚欢': 'pLP6kTXY/chu-huan', '郑思檀': 'FFd5J777/zheng-si-tan' };
+    function syncFaces() {
+        (gameState.harem || []).forEach(h => { if (FACE[h.name]) { h.image = `${P}${FACE[h.name]}.png`; h.isTransparent = true; } });
+    }
+    function newStory(loc) {
+        const s = st(), d = s.done, summer = gameState.month >= 4 && gameState.month <= 6;
+        if (summer && !d.chu && !who('楚欢') && (loc === '皇帝寝宫' || (slot() === 3 && loc === '御花园白天1')))
+            return scene('圣心烦忧', '赵公公说皇上近来烦心：安平侯那位失踪多年的长女寻回来了。她幼时是为赴皇上之约才遭的难。皇上问你怎么看。', [
+                ['“陛下既有旧约，便接她入宫吧。”', () => { d.chu = 1; join('楚欢', '常在', '安平侯长女', 30); st().chuAt = now(); }],
+                ['“往事已矣，陛下三思。”', () => d.chu = -1]]);
+        if (loc !== '奉天楼' || d.tan === -1) return;
+        s.pray = (s.pray || 0) + 1;
+        if (!d.tan && s.pray >= 10) return scene('奉天楼初见', '祈福时，一个面色苍白的姑娘替你扶正了香。旁人唤她阿檀。', [['记下她', () => { d.tan = 1; s.prayAt = s.pray; }]]);
+        if (d.tan === 1 && s.pray >= s.prayAt + 5) return scene('阿檀来访', '阿檀主动来见你，递上一枚亲手求的平安符。', [['收下', () => d.tan = 2], ['婉拒', () => d.tan = 2]]);
+        if (d.tan === 2) return scene('闲言', '你听见有人在议论阿檀的身子。匀褚正从廊下走过。', [['向匀褚询问阿檀', () => d.tan = 3], ['当作没听见', () => d.tan = -1]]);
+    }
+
+    // ===== 属性、后续分支、住处、宴会、地点活动 =====
+    // [体质,容貌,魅力,心机,诗书→才智,音律舞蹈→歌舞,刺绣→女红,福缘,倾向,性格]
+    const DATA = { '江海镜': [705,780,635,730,85,35,0,0,30,'清冷'], '息蕊': [865,925,875,120,0,65,0,0,20,'安静'],
+        '楚欢': [480,760,500,700,0,50,50,20,100,'温婉'], '郑思檀': [300,650,400,350,50,0,20,80,0,'安静'] };
+    function setStats() {
+        (gameState.harem || []).forEach(h => {
+            const d = DATA[h.name]; if (!d || h.storyStats) return;
+            const [health, charm, charisma, cunning, intel, dance, needle, luck, tendency, personality] = d;
+            Object.assign(h, { stats: { health, charm, charisma, cunning, intel, dance, needle, luck }, tendency, personality, storyStats: true });
+        });
+    }
+    function join(name, rank, bg, favor) {
+        if (who(name)) return;
+        gameState.harem.push({ title: '', rank, name, bg, age: 18, favor, affection: 0, pregnancy: 0, children: [], relations: {}, prestige: getRankNeed(rank), shiqin: 0 });
+        setStats(); syncFaces(); showToast(`${name}入宫，已记入花名册。`);
+    }
+    const gain = (k, n) => adjustPlayerStat(k, n);
+    const die = (h, text) => scene('噩耗', text, [['……', () => { h.isDead = true; h.rank = '已故'; }]]);
+
+    function branch(loc) {
+        const s = st(), d = s.done, j = who('江海镜');
+        if (d.tan === 3 && loc === '奉天楼' && ++s.faint >= 2) return scene('香灰落尽', '阿檀在你面前直直倒下。醒来时她攥着你的袖子：“我只想再见陛下一面……可我怕自己活不到那天。”', [
+            ['带她走出这座楼（多陪陪她）', () => { d.tan = 'out'; s.acc = 0; s.due = now() + 3; }],
+            ['“我帮你入宫。”', () => { d.tan = 'in'; s.due = now() + 3; }]]);
+        if (d.tan === 3 && !s.faint) s.faint = 0;
+        if (d.tan === 'out' && loc === '奉天楼') {
+            const lines = ['她说从没见过宫墙外的春天。', '她咳着血，却坚持替病中的小太监抄经。', '她问你：喜欢一个人，非要站到他身边吗？', '她把那支为陛下求的签烧了。', '她开始收拾一只旧药箱。', '“我要出宫行善了。能活几日，便救几日。”'];
+            return scene('陪伴阿檀', lines[s.acc], [['陪着她', () => { if (++s.acc >= 6) { d.tan = 'gone'; gain('luck', 50); showToast('阿檀出宫了，你的福源上升。'); } }]]);
+        }
+        if (d.tan === 'in' && (loc === '太后寝宫' || loc === '皇帝寝宫') && !d['ask' + loc]) return scene('为阿檀开口', loc === '太后寝宫' ? '太后拨着佛珠：“一个药罐子，你倒肯替她担干系？”' : '皇上搁下朱笔：“你把别的女子，亲手送到朕身边？”', [
+            ['替她求这一回', () => { d['ask' + loc] = 1; if (loc === '太后寝宫' || gameState.favor > 50) { d.tan = 'joined'; join('郑思檀', '答应', '奉天楼祈福女', loc === '皇帝寝宫' ? 30 : 10); } else showToast('皇上淡淡一笑，没有应。'); }],
+            ['还是不提了']]);
+        if (j && d.j6 === 1 && !d.j7 && j.affection > 80 && press(j) > 80) return scene('宫外来信', '江海镜把门闩上：“旧友肯接我出去。事若败了，是欺君。你……要拦我吗？”', [
+            ['“我替你望风。”', () => { d.j7 = 1; s.leave = now(); }], ['“别走。”', () => { d.j7 = 2; s.leave = now(); like(j, -10); }],
+            ...(j.affection >= 95 ? [['“留下来。墙里的日子，我陪你过。”', () => { d.j7 = 'stay'; j.pressure = 60; scene('留下', '她把那封信看了很久，最后凑到烛火上。“娘娘说了要陪我，可不许食言。”'); }]] : [])]);
+        if (j && d.j7 && d.j7 !== 'stay' && !d.j8 && loc === '奉天楼' && slot() === 3) return scene('最后一面', '楼上风很大。她把那幅你的画像塞进你手里：“画里的你，替我记得我。”', [['目送她', () => d.j8 = 1]]);
+    }
+    function visitMore(h) {
+        const s = st(), d = s.done;
+        if (h.name !== '楚欢') return;
+        s.chuAt = s.chuAt || now();
+        if (!d.c1) return scene('初见楚欢', d.chu === 1 ? '楚欢向你行了大礼：“听说是娘娘一句话，我才进得了这道门。”她笑得温顺，眼里却没有一点欢喜。' : '楚欢看着你：“陛下欠我的，娘娘不会怪我来讨吧？”', [['“既来了，好好过。”', () => d.c1 = 1], ['“宫里不是讨债的地方。”', () => { d.c1 = 1; like(h, -10); }]]);
+        if (!d.c3 && gameState.month >= 4 && gameState.month <= 6 && now() - s.chuAt >= 36 && gameState.favor > h.favor) return scene('水边旧约', '临水处，楚欢忽然开口：“我为了赴那个约，丢了十年。如今他最爱的是你。娘娘，若我从这里掉下去，他会信是谁推的？”', [
+            ['一把拉住她', () => { d.c3 = 1; gain('luck', 20); }], ['冷眼看着：“你不敢。”', () => { d.c3 = 2; like(h, -30); gain('cunning', 20); }]]);
+    }
+    function monthly() {
+        const s = st(), d = s.done, j = who('江海镜'), c = who('楚欢');
+        if (c) s.chuAt = s.chuAt || now();
+        if ((d.tan === 'in' || d.tan === 'out') && now() > s.due) {
+            if (d.tan === 'in') { d.tan = 'dead'; return scene('奉天楼的灯灭了', '三个月到了，没能等来那道册封的旨意。阿檀死在一个很安静的清晨。'); }
+            d.tan = 'gone'; gain('luck', 50); return scene('远行', '传话的宫人说，阿檀已经出宫行善去了。');
+        }
+        if (c && !d.c2 && gameState.month === 8 && now() > s.chuAt) return scene('中秋惊宴', '中秋宴上，楚欢当众掀了托盘：“这酒里有东西。”满座妃嫔脸色煞白，从此没人再肯同她说话。', [['静观其变', () => { d.c2 = 1; (gameState.harem || []).forEach(h => { if (h !== c && (h.tendency > 50 || /娇纵/.test(h.personality))) { h.relations = h.relations || {}; h.relations['楚欢'] = -40; } }); }]]);
+        if (j && !d.jd && ((d.j6 === -1 && now() >= (s.beDue || 0)) || (d.j7 && now() > s.leave))) { d.jd = 1; return die(j, '宫人慌张来报：江海镜从高处坠下，没有救回来。案上只剩一卷没题款的画。'); }
+    }
+
+    function moveTo(name, bg) {
+        gameState.visiting = null; gameState.currentLoc = name; gameState.timeSlot = (slot() + 1) % 4;
+        document.getElementById('map-overlay').classList.remove('active');
+        locEl.textContent = `当前位置：${name}`;
+        document.getElementById('gameplay-screen').style.backgroundImage = `url('${bg}')`;
+        applyTimeTag(); clearNpcAvatar(); updateBedroomPanelButton(); autoSave();
+        displayDialogue('旁白', `${SLOTS[slot()]}，你来到了${toNew(name)}。`);
+    }
+    function applyTimeTag() { const t = document.getElementById('time-tag'); if (t) t.textContent = ` · ${SLOTS[slot()]}`; }
+    function goHome() {
+        if (isPlayerInColdPalace()) return showToast('身在锦寒宫，回不去了。');
+        if (!gameState.myPalace) {
+            document.getElementById('map-overlay').classList.remove('active');
+            return scene('择一处宫殿', '往后你就住在这里（只选一次）。', CONCUBINE_PALACES.map(p => [p, () => { gameState.myPalace = p; goHome(); }]));
+        }
+        moveTo(gameState.myPalace, bgMap[gameState.myPalace]);
+    }
+    function banquet() {
+        const guests = (gameState.harem || []).filter(h => !h.isDead && !/庶人|已故/.test(h.rank));
+        if (guests.length < 2) return showToast('宫里人太少，办不成宴。');
+        if (gameState.money < 200) return showToast('办宴需要 200 两银子。');
+        if (!spendBedroomAp(1)) return;
+        gameState.money -= 200; addPrestige(gameState, 5);
+        guests.forEach(h => like(h, 3));
+        const [a, b] = [...guests].sort(() => Math.random() - 0.5);
+        const rel = n => { a.relations = a.relations || {}; b.relations = b.relations || {}; a.relations[b.name] = b.relations[a.name] = (a.relations[b.name] || 0) + n; };
+        scene(`${gameState.myPalace}设宴`, `${guests.map(h => h.name).slice(0, 8).join('、')}等应邀而来。酒过三巡，${a.name}忽然将杯子重重一放：“有些人的恩宠，怕是来路不正吧？”${b.name}的脸一下白了。`, [
+            ['出言劝和', () => { rel(5); gain('charisma', 10); }],
+            [`帮${b.name}说话`, () => { like(b, 10); like(a, -10); }],
+            ['端起茶看戏', () => { rel(-15); gain('cunning', 10); }]]);
+    }
+    const ACTS = { '御花园白天1': ['赏花', 'charisma'], '御花园夜晚': ['赏月', 'charisma'], '太液池': ['临水静坐', 'charisma'], '太医院': ['学医理', 'intel'], '教坊司': ['练舞', 'dance'], '上书房': ['读书', 'intel'], '御膳房': ['学做点心', 'needle'], '奉天楼': ['祈福', 'luck'], '御书房': ['研墨', 'intel'] };
+    const act = document.createElement('button');
+    act.className = 'bedroom-fab'; act.style.display = 'none'; act.style.transform = 'translateY(-60px)';
+    document.getElementById('visit-gift-btn').after(act);
+    const fab0 = updateBedroomPanelButton;
+    updateBedroomPanelButton = function () {
+        fab0.apply(this, arguments);
+        const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = ACTS[loc];
+        act.style.display = home || a ? 'block' : 'none';
+        act.textContent = home ? '🏮 举办宴会' : a ? `✨ ${a[0]}` : '';
+        act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：+10`); autoSave(); } };
+    };
+    const homeBtn = document.createElement('button');
+    homeBtn.className = 'map-btn'; homeBtn.textContent = '回本宫正殿'; homeBtn.onclick = goHome;
+    document.querySelector(`button[onclick="enterLocation('女主卧室')"]`).after(homeBtn);
+
+    // ===== 完整剧本：正文、选项结果、补充触发 =====
+    const FULL = {"j2": {"t": "【场景：储秀宫】<br>秀女们低眉顺眼地立在阶下，唯有排在末尾的那抹素色身影显得格外清冷。她穿着一身烟青色的旗装，鬓边只簪了一支极素的白玉簪，抬眼望向高座时，目光平静得像一潭深冬的寒水，既无谄媚，亦无怯懦。<br>太监：“二品文官江氏义女，江海镜，年十八，觐见——”<br>她屈膝行礼，动作标准得挑不出一丝错处，声音却冷冽如碎玉击冰：“臣女江海镜，叩见陛下、各位娘娘。”<br>那一瞬，你忽然想起《镜海奇思集》扉页上那只断了线的纸鸢。原来那样热烈又奇诡的文字，竟然是从这样一个看似毫无波澜的人笔下流淌出来的。", "o": []}, "j3": {"t": "【场景：深夜 · 庭院暗处】<br>夜深露重，宫灯在风里轻轻摇晃，将廊柱的影子拉得老长。你原想出来透透气，却在假山后的石亭边，瞥见了一抹熟悉的烟青色衣角。<br>江海镜背对着你站着，手里捏着一只未封口的信封。月光落在她微垂的侧脸上，照亮了她眼底那一瞬间的怔忡与怀念——那是你在白日里的宫宴与请安中，从未在她脸上见过的神情。<br>风声惊动了她，她几乎是本能地将信塞进袖中，转身时眼神已经恢复了一贯的戒备与疏离。", "o": ["你缓步走上前，没有去看她紧攥着的袖口，只微微一笑，声音轻得像怕惊扰了夜风：“夜里风凉，江妹妹怎么一个人站在这里？……方才什么也没看见，要我替你保守秘密吗？”<br>江海镜盯着你看了足足有十息。夜风吹起她鬓边一缕碎发，她紧绷的肩线一点点松弛下来，唇角极淡地勾了一下，几乎算不上是一个笑。<br>江海镜：“娘娘是个聪明人。宫里的秘密太多，能多一个不追问的人，倒是难得。”", "江海镜迅速福了福身，语气重新变得公事公办：“臣妾睡不着，出来吹吹风罢了。既然撞见了娘娘，臣妾这便告退。”<br>她转身离开，背影笔直得像一堵不透风的墙。", "你放轻脚步退了回去，没有惊动她。"]}, "j4": {"t": "#### 第1次喝酒<br>你推开她殿门时，正撞见她坐在窗前的矮几旁，手边放着一只白瓷酒壶，面前已经倒了一杯。酒气清冽，是宫外才有的青梅酒。<br>江海镜：“娘娘来得不巧，臣妾失礼了。”", "o": ["你径直在矮几对面坐下，顺手拿过另一只空杯：“无妨，我也闷得慌。这酒闻着不错，分我半盏？”<br>她怔了一瞬，随即提壶替你斟满。两人没有多说话，只对着窗外一弯瘦月碰了杯。酒入喉时微酸，回甘却长。", "她淡淡应了一声“是”，等你走后，便再也没有当着你的面动过酒壶。<br>#### 第2次喝酒<br>案上摊着一本旧诗集，她单手托腮，另一只手漫不经心地转着酒杯，脸颊已泛起一层极浅的绯红。<br>江海镜：“娘娘可知，宫外的河灯节是什么模样？整条河都是亮的，风里全是桂花糖糕和酒糟的甜味……我从前总以为，写下来就等于永远留住了。进了这道门才知道，字会褪色，人也会。”<br>你替她将滑落的披肩拉好，静静听她讲了半夜宫外的风物。<br>#### 第3次喝酒<br>这一回她喝得有些多了，眼尾微红，执着酒杯的手微微发颤。<br>江海镜：“他们都说我清高，说我不懂讨陛下欢心。可我写诗是为了看天地，不是为了把天地折成方寸大小，装进谁的赏赐匣子里……娘娘，才情若只能锁在匣子里，还算才情吗？”<br>你轻声答她：“匣子关得住纸页，关不住人心。”她听了，伏在矮几上笑了一声，笑得肩膀轻轻发抖。<br>#### 第4次喝酒<br>她蘸着残酒在红木桌案上写诗，笔锋凌厉，写了又用袖子一遍遍抹去，仿佛想把那些字连同自己的来处一起擦干净。<br>江海镜：“这宫里人人都在往上爬，争一个位份，争一份恩宠。只有我，每天都在数着日子，看自己还能剩下多少像自己的时候。”<br>#### 第5次喝酒<br>你还未坐稳，她便已经替你温好了一壶酒。灯火映在她的眼底，第一次有了些许真实的温度。<br>江海镜：“这深宫里人来人往，人人都戴着面具说话。唯有在娘娘这儿，我还能喘口气，不必装作一副贤良温顺的模样……娘娘，敬你。”"]}, "j5": {"t": "【场景：清晨 · 你的寝宫外】<br>天色刚蒙蒙亮，宫女来报，说江海镜在殿外候着，手里还提着一只小食盒。<br>江海镜：“昨夜落了些雨，今早太液池上的雾气极好，荷叶上全挂着露水。不知娘娘可愿同我去游湖？”", "o": ["画舫缓缓划开水面，晨雾如轻纱般漫过船舷。她靠在栏边，难得卸下了周身的防备，为你念了一首未曾收录进《镜海奇思集》的短诗。那一刻的太液池静得出奇，仿佛这世上真的只有你们两人与一湖清风。", "她没有强求，只淡淡道：“是臣妾唐突了。”此后，她再也没有清晨来邀你游湖。"]}, "j6": {"t": "【场景：江海镜寝宫 · 午后】<br>你进殿时，她正立在画架前，手执一支极细的狼毫，神情专注得连你的脚步声都未曾察觉。待你走近，才惊觉画纸上勾勒出的，竟是你的眉眼。<br>画里的你并未穿着繁复的宫装，只着一身素色常服，立在漫山遍野的秋风里，眉目舒展，眼底带着宫墙内罕见的笑意。<br>江海镜：“娘娘莫怪。昨夜我做了一个梦，梦见你站在一片没有高墙的旷野上，风吹起你的衣袖，你回头看了我一眼……醒来之后，总怕忘了，便忍不住画了下来。”", "o": ["她的眼神骤然亮了一瞬，像是溺水之人终于抓住了最后一根浮木。她仔细收起画纸，轻声细语地向你描绘那个梦里的云、风、草木，还有无拘无束的自由。她看着你的眼睛，轻声道：“若是有一天，我能离开这里就好了。”", "江海镜握着画笔的手猛地一僵。一滴浓墨顺着笔尖滑落，“啪”地一声砸在画纸上，晕开了一团漆黑的污渍。<br>她沉默了很久，久到窗外的日光都挪了一寸。再抬头时，她眼底最后一丝光亮已经彻底熄灭了。<br>江海镜：“……娘娘说得是。是臣妾逾矩了。”<br>此后她闭门不出，整日枯坐，压力急剧攀升，不久后便传出坠亡的消息。"]}, "j7": {"t": "【场景：江海镜寝宫 · 黄昏】<br>她将殿内的宫人都打发了出去，亲手闩上木门。她的脸色苍白得近乎透明，眼底却烧着一簇近乎疯狂的微光。<br>江海镜：“娘娘，我联系到从前宫外的旧友了。他愿意帮我，就在这个月里，接我出去……我知道一旦事败便是欺君之罪，可我真的不能再留在这里了。多待一日，我就觉得自己快要被这座城吃干净了。”<br>她攥住你的手腕，指尖冰凉得吓人：“我走之前，只来告诉娘娘一声。”", "o": ["她眼中闪过泪光，重重对你行了一礼：“娘娘大恩，来世再报。”", "她凄然一笑，缓缓抽回自己的手：“留下，才是真正的死路。”"]}, "j8": {"t": "【场景：深夜 · 奉天楼顶】<br>高楼之上狂风呼啸，将整座皇宫的飞檐斗拱吹成一片漆黑的剪影。江海镜披着一件宽大的玄色披风，独自站在栏杆边，衣袂在风中猎猎作响。<br>见你上来，她并没有回头，只是将一卷用红绳仔细捆好的画轴递进你怀里——正是当初她为你画的那幅旷野肖像。<br>江海镜：“风太大，娘娘快回去吧。这幅画留给您……若是将来某一天，您也能看到没有高墙的地方，就替我多看一眼。”<br>你：（攥紧画轴，喉头哽咽）“你自己保重，一定要平安出去。”<br>她回头看了你最后一眼，嘴角扬起一个极轻、极自由的笑，随即转身没入了漆黑的夜色里。", "o": []}, "j9": {"t": "【场景：清晨 · 你的寝宫】<br>宫女脸色惨白地冲进来，声音颤抖得几乎不成调子：“娘娘……不好了！昨夜有人在宫墙外的高台上发现了江小主……她、她从上头坠下来了，人已经没了！”<br>殿内一片死寂。你慢慢走到妆台前，拉开最底层的暗屉。那册青布封皮的《镜海奇思集》静静躺在那里，旁边是她塞给你的那幅画。<br>无人知道她是失足，是被人灭口，还是终于用这种方式挣脱了牢笼。只知道那个爱在月下独酌、爱写山海奇思的女子，终究还是像扉页上那只断了线的纸鸢一样，碎在了这片无边无际的夜色里。", "o": []}, "d1": {"t": "你推开她殿门时，正撞见她坐在窗前的矮几旁，手边放着一只白瓷酒壶，面前已经倒了一杯。酒气清冽，是宫外才有的青梅酒。<br>江海镜：“娘娘来得不巧，臣妾失礼了。”", "o": ["你径直在矮几对面坐下，顺手拿过另一只空杯：“无妨，我也闷得慌。这酒闻着不错，分我半盏？”<br>她怔了一瞬，随即提壶替你斟满。两人没有多说话，只对着窗外一弯瘦月碰了杯。酒入喉时微酸，回甘却长。", "她淡淡应了一声“是”，等你走后，便再也没有当着你的面动过酒壶。"]}, "d2": {"t": "案上摊着一本旧诗集，她单手托腮，另一只手漫不经心地转着酒杯，脸颊已泛起一层极浅的绯红。<br>江海镜：“娘娘可知，宫外的河灯节是什么模样？整条河都是亮的，风里全是桂花糖糕和酒糟的甜味……我从前总以为，写下来就等于永远留住了。进了这道门才知道，字会褪色，人也会。”<br>你替她将滑落的披肩拉好，静静听她讲了半夜宫外的风物。", "o": []}, "d3": {"t": "这一回她喝得有些多了，眼尾微红，执着酒杯的手微微发颤。<br>江海镜：“他们都说我清高，说我不懂讨陛下欢心。可我写诗是为了看天地，不是为了把天地折成方寸大小，装进谁的赏赐匣子里……娘娘，才情若只能锁在匣子里，还算才情吗？”<br>你轻声答她：“匣子关得住纸页，关不住人心。”她听了，伏在矮几上笑了一声，笑得肩膀轻轻发抖。", "o": []}, "d4": {"t": "她蘸着残酒在红木桌案上写诗，笔锋凌厉，写了又用袖子一遍遍抹去，仿佛想把那些字连同自己的来处一起擦干净。<br>江海镜：“这宫里人人都在往上爬，争一个位份，争一份恩宠。只有我，每天都在数着日子，看自己还能剩下多少像自己的时候。”", "o": []}, "d5": {"t": "你还未坐稳，她便已经替你温好了一壶酒。灯火映在她的眼底，第一次有了些许真实的温度。<br>江海镜：“这深宫里人来人往，人人都戴着面具说话。唯有在娘娘这儿，我还能喘口气，不必装作一副贤良温顺的模样……娘娘，敬你。”", "o": []}, "x1": {"t": "【场景：1月 · 掖庭长廊】<br>寒风裹着碎雪刮过青石砖地，冻得人骨头缝都发疼。你路过掖庭廊下时，听见一阵尖利的训斥声：“笨手笨脚的东西！这碗药可是给贵人煎的，打翻了你赔得起吗？跪着！没我的话不许起来！”<br>阶下跪着一个极为瘦小的宫女，穿着单薄发白的旧棉袄，一双手背冻得通红肿胀。她的生得极美，眉眼却带着一种异族人特有的深邃与懵懂，见你走近，她慢慢抬起头，那双黑亮的眼睛直勾勾地看着你，不哭也不求饶。<br>你低头扫了一眼，那只滚落在一旁的药碗干干净净，碗底连一滴药渍都没有。", "o": ["管事嬷嬷脸色一变，支支吾吾不敢接话。你冷眼看着她把小宫女放了起来。那个名叫息蕊的女孩慢慢站起身，拍了拍膝上的雪，对你极认真地磕了一个头：“奴婢……记着娘娘了。”", "（不触发息蕊后续剧情）"]}, "x2": {"t": "【场景：2月 · 掖庭后院】<br>冰层还未全化，几个年长的宫女聚在屋檐下嗑瓜子闲聊，把三大盆冰冷刺骨的脏衣裳全推给了息蕊。息蕊蹲在木盆边，十根手指泡得发白，却一声不吭地用力搓洗着。<br>有人故意踢翻了她的皂角盒，哄笑着走开。息蕊没有抬头骂人，只是安静地把皂角一块块捡起来，眼神缓慢地、一眨不眨地从那几个人的背影上扫过，仿佛把她们的脸一笔一画地刻进了心底。", "o": []}, "x3": {"t": "【场景：掖庭 · 墙角】<br>李公公压低了嗓音，对着身旁的小宫女叮嘱：“……那丫头叫息蕊，前几日陛下路过掖庭时多看了她两眼，昨日便问起了名册。你手脚麻利些，仔细别怠慢了未来的主子。”<br>没过几日，圣旨便传遍了六宫：掖庭宫女息蕊承宠，册封入宫。", "o": []}, "x4": {"t": "娇纵势利版：<br>某妃子摇着团扇，嗤笑一声：“不过是个掖庭爬出来的贱婢，连字都认不全，也配跟咱们姐妹平起平坐？”息蕊站在不远处，手指轻轻绞着帕子，低着头一声不吭，眼底却闪过一丝极淡的茫然与不甘。<br>圆滑温婉版：<br>某妃子拉着息蕊的手，笑得滴水不漏：“妹妹如今也是主子了，往后可要多学学宫里的规矩，免得叫旁人瞧了笑话。”息蕊乖巧地应了一声“是”，像是把这话听进了心里，又像是根本没听懂其中的敲打。", "o": []}, "x5": {"t": "两个小宫女躲在花墙后嚼舌根：“听说那个息小主身上有胡人血脉，连话都说不利索，不知道怎么勾搭上的陛下……”", "o": ["你冷声斥责：“宫里也是你们能随意议论主子的地方？掌嘴！”宫女们吓得连连告饶。<br>（解锁特殊话题 “宫人的议论……”，3-6月拜访息蕊可触发，防毒分 +10）", ""]}, "x6": {"t": "你路过圣宸宫外时，总能看见息蕊独自立在汉白玉栏杆旁，怯生生地拉着赵公公的袖子问：“公公，陛下今日……会来看我吗？”<br>一次，两次，三次。赵公公永远只是客套地打着哈哈：“陛下政务繁忙，小主且回去歇着吧。”<br>她就这么站在空荡荡的宫道上，站成了一座安静又执拗的小石像。", "o": []}, "x7": {"t": "【场景：太乐坊 · 偏殿】<br>乐声早已散尽，空旷的大殿里只剩息蕊一个人。她穿着一身单薄的舞衣，正一遍又一遍地重复着一个高难度的旋转动作。脚踝已经磨破了皮，洇出一点刺目的红，她却仿佛感觉不到疼，摔倒了便立刻爬起来再转。<br>息蕊：（喘着气看见你，眼中亮起一丝光）“娘娘……奴婢、不，臣妾学得慢。可是舞师说，只要跳得好，陛下就能看见我了。”", "o": []}, "x8": {"t": "【场景：宫宴】<br>丝竹声骤然转为激越的胡乐。一抹绯红如火的身影旋入殿中，腰肢软得惊人，铃铛随着她的动作清脆作响。她跳的是一支失传已久的西域舞，炽烈、野性、毫无保留，像一只扑向烛火的飞蛾。<br>一曲终了，满殿寂静。皇帝的目光死死钉在她微微起伏的肩头，当场龙颜大悦，赏赐无数。", "o": []}, "x9": {"t": "【场景：御花园 · 湖畔】<br>你与皇帝并肩走在碎花小径上，皇帝正笑着替你拂去肩头的落花。不远处的垂柳下，息蕊孤零零地站在那里，手里攥着一盒已经凉透的点心。她的眼睛直直地盯着你，那目光里没有平日里的畏缩，只剩下一种近乎赤裸的、滚烫的嫉妒与贪婪。", "o": ["你娇笑着挽紧皇帝的手臂，故意放大声音说笑。息蕊的指甲深深掐进了掌心，直到渗出血来。（后续息蕊优先毒害女主）", "你微微侧身，神色如常地陪皇帝走开了。（后续息蕊优先毒害宠爱 &gt; 50 的其他妃子）"]}, "x10": {"t": "【场景：女主寝宫】<br>太监刚把一盅安神汤放在桌上，你身边的宫女便悄悄递来一个眼色。你端起汤碗，并没有喝，反而轻轻将它搁在了息蕊面前——方才她正是借着送汤的名义亲自来的。<br>你：（目光冰冷地盯着她）“息妹妹，这汤里飘着一股极淡的苦杏仁味。你既然一番好意，不如先替我尝一口？”<br>息蕊的脸色瞬间变得惨白。她没有像寻常妃嫔那样跪地喊冤，只是呆呆地看着那碗汤，眼泪大颗大颗地滚落下来。<br>息蕊：“为什么……我只是想让陛下多看我一眼。娘娘什么都有了，为什么连这一点点也不肯分给我？”<br>话音未落，慎刑司的人已经破门而入。她甚至没有挣扎，只是在被拖走的那一刻，回头深深地看了你一眼——那眼神里既有恨，也有一点她自己都说不清的委屈。", "o": []}, "x4a": {"t": "某妃子摇着团扇，嗤笑一声：“不过是个掖庭爬出来的贱婢，连字都认不全，也配跟咱们姐妹平起平坐？”息蕊站在不远处，手指轻轻绞着帕子，低着头一声不吭，眼底却闪过一丝极淡的茫然与不甘。", "o": []}, "x4b": {"t": "某妃子拉着息蕊的手，笑得滴水不漏：“妹妹如今也是主子了，往后可要多学学宫里的规矩，免得叫旁人瞧了笑话。”息蕊乖巧地应了一声“是”，像是把这话听进了心里，又像是根本没听懂其中的敲打。", "o": []}, "t1": {"t": "【场景：奉天楼】<br>香烟缭绕的大殿里，你正欲插香，手腕却被一股力道极轻的触感扶了一下。转头看去，是个穿着素色道袍的姑娘，身形单薄得仿佛一阵风就能吹走，脸色白得像宣纸，嘴唇也没有多少血色。<br>她替你把歪掉的香烛扶正，微微喘了口气，唇边却露出一抹极干净的笑：“香插正了，菩萨才会听得清楚。旁人都叫我阿檀，娘娘若是常来，往后有什么需要跑腿的事，只管唤我便是。”", "o": []}, "t2": {"t": "【场景：奉天楼外】<br>阿檀快步追上你，跑得剧烈咳嗽了几声，好半天才平复下来。她双手捧出一枚用红线仔细编织的平安符，上面还绣着一朵极小的祥云。<br>郑思檀：“我看娘娘次次来，都是为陛下祈福。娘娘一定很喜欢陛下吧……这是我昨夜在灯下求的，娘娘不嫌弃的话，就收着吧。陛下平安，娘娘也就平安了。”", "o": []}, "t3": {"t": "你刚跨进门槛，便听见两个小道童在廊下压低声音议论：“阿檀师姐昨夜又吐血了，匀褚师兄说她这身子骨，怕是熬不过今年冬天……”<br>不远处，掌祀匀褚正收起签筒，神色淡淡地立在檐下。", "o": ["匀褚沉默片刻，叹了口气：“阿檀自幼体弱，大夫说她本就寿数有限。前些年陛下来奉天楼祭天，她远远瞧见了一眼，便再也忘不掉了。如今她每天拼命抄经、替人祈福，不过是想攒些功德，哪怕能在离世前再见陛下一面。”", "（郑思檀剧情线到此结束。）"]}, "t4": {"t": "【场景：奉天楼大殿】<br>一声闷响打断了诵经声。你回头看去，阿檀直直地倒在了冰冷的蒲团旁，手里的香炉翻倒，滚烫的香灰洒了一地。<br>待她被扶进偏殿醒来时，那双清澈的眼睛已经蒙上了一层薄雾。她死死攥住你的袖口，指节泛白，气若游丝：“娘娘……我好怕。我怕自己等不到哪一天，就这么悄悄地死在这个没人知道的角落里了……”", "o": ["你反手握住她冰凉的手，柔声道：“别怕，我往后常来陪你。宫墙外的春天很美，你得亲眼去看看。”", "你替她擦去额上的冷汗，轻声道：“你既心念陛下，我便替你去求一求。就算只有一日，也让你光明正大地站在他身边。”"]}, "t53": {"t": "【场景：清晨 · 奉天楼】<br>传话的小道童红着眼睛来报：奉天楼的长明灯昨夜灭了，阿檀在天亮前安静地闭上了眼睛，手里还紧紧攥着那枚未送出去的平安符。", "o": []}, "w1": {"t": "她说自己从来没见过宫墙外的集市，问你糖葫芦到底是什么味道的。", "o": []}, "w2": {"t": "她咳着血，却依然坚持坐在灯下替生病的小太监抄写祈福经文。", "o": []}, "w3": {"t": "她忽然抬头问你：“娘娘，喜欢一个人，是不是非要站到他身边才算圆满？”", "o": []}, "w4": {"t": "她当着你的面，亲手把那支一直藏在袖中、为皇帝求来的上上签丢进了炭盆里。火焰吞没了签文，她的眼神却前所未有的轻松。", "o": []}, "w5": {"t": "她开始安静地收拾一只旧木药箱，里面装满了晒干的草药和绷带。", "o": []}, "w6": {"t": "她换上了一身利落的布衣，对你深深福了一礼：“娘娘，我想明白了。与其困在这里等死，不如出宫去行善救人。能活几日，便救几日。谢谢娘娘陪我走完这一程。”", "o": []}, "q1": {"t": "避世/宽和太后好感 > 20，精敏/擅权太后好感 > 50（仅一次机会）。太后拨着佛珠看你：“一个药罐子，你倒肯替她担这份干系？”", "o": []}, "q2": {"t": "面见圣上（侍寝不行），宠爱 > 50（仅一次机会）。皇帝搁下朱笔，目光深沉：“你把别的女子，亲手送到朕的身边？”", "o": []}, "q4": {"t": "可多次前往。匀褚最终叹息着替她写下举荐折子。", "o": []}, "c0": {"t": "宫女匆匆来报，赵公公托人传话，说陛下近来因一桩陈年旧事极度烦心，希望娘娘能去圣宸宫为陛下解忧。三回合内前往圣宸宫面见圣上。<br>【场景：圣宸宫】<br>皇帝背手立在窗前，背影显得格外沉重。见你进来，他才缓缓叹了口气：“安平侯府失踪了十年的嫡长女，昨日终于寻回来了……当年她是奉朕的密约入宫玩耍，才被奸人半路掳走，吃尽了苦头。如今她平安归来，朕心里……实在有愧。”", "o": ["", ""]}, "c1a": {"t": "### ① 入宫初见<br>【场景：楚欢寝宫】<br>她穿着一身柔粉色的宫装，笑起来有两个极浅的酒窝，说话轻声细语，挑不出半分毛病。<br>楚欢向你行了极标准的大礼，唇角含笑：“听闻是娘娘在陛下面前替我说话，我才能进得了这道红墙。娘娘的大恩，楚欢记下了。”只是她低头的那一瞬间，眼底没有半分温度。", "o": []}, "c1b": {"t": "### ① 入宫初见<br>【场景：楚欢寝宫】<br>她穿着一身柔粉色的宫装，笑起来有两个极浅的酒窝，说话轻声细语，挑不出半分毛病。<br>楚欢亲手替你斟了茶，语气轻柔得像叹息：“陛下欠我的东西太多，这辈子怕是都还不清了。娘娘宽宏大量，想必不会怪我来讨这笔债吧？”", "o": []}, "c2": {"t": "【场景：中秋宴】<br>丝竹声正酣，楚欢却忽然端起酒杯站起身，当众将面前的白玉托盘重重掀翻在地。瓷片碎裂声吓得满殿寂静，她却捂着胸口红了眼眶，声音颤抖：“这酒里……有东西！我在外头漂泊十年，天天提心吊胆，难道进了宫，各位姐姐还是容不下我吗？”<br>皇帝立刻大怒彻查，虽最终查无实据，只当她是受惊过度，却狠狠斥责了周围的妃嫔。满座妃嫔脸色煞白，从此往后，后宫里所有娇纵、倾向 &gt; 50 的妃子都对她恨之入骨，单方面交恶。", "o": []}, "c3": {"t": "太后放下茶盏，不咸不淡地提了一句楚欢：“皇帝心疼她受过苦，倒把这愧疚当成了恩宠。哀家只盼她是个安分的，别仗着旧情把这后宫搅得乌烟瘴气。”（根据太后与楚欢、女主的好感产生不同台词。）", "o": []}, "c4": {"t": "【场景：圣宸宫外】<br>你刚走到殿门外，便听见里头传来楚欢轻柔又委屈的声音：“陛下，臣妾不敢跟各位姐姐争什么……只是夜里做噩梦，总梦见当年那间黑屋子。若陛下连这几日都不愿来陪我，臣妾真的不知道该怎么办了……”<br>皇帝沉默片刻，终究还是叹了口气，柔声安抚起她来。", "o": []}, "c5": {"t": "【场景：太液池 · 夏夜】<br>荷香阵阵，水波微漾。你独自沿着石栏散步，却见楚欢正静静立在水边，背后不远处就是你那位交好的妃子。<br>见你走近，楚欢忽然回过头。月光照在她那张温婉无害的脸上，她却笑得令人脊背发凉：“娘娘，你可知我当年为了赴那个约，丢了整整十年？我学会了察言观色，学会了怎么装可怜，学会了把所有人踩在脚底下。可如今，陛下最爱的人，还是你。”<br>她轻轻往后退了半步，半只绣鞋已经悬在了冰冷的池水上方。<br>楚欢：“娘娘，你说……如果我现在从这里掉下去，再指认是你和她联手推的我，陛下会信谁呢？”", "o": ["你箭步冲上前死死攥住她的手腕，将她猛地拽回岸边。楚欢踉跄着跌进你怀里，那一瞬，她原本算计好的一切表情骤然碎裂，眼底闪过一丝极短暂的、连她自己都未曾察觉的茫然。（福源 +20，解锁和平/和解分支）", "你抱着双臂立在原地，目光冷冽得像冬日的冰刃：“这水深不过齐腰，死不了人，却足够让陛下顺着太医的脉案查出你这些年的全部把戏。楚欢，你赌得起吗？”<br>楚欢死死盯着你，良久，忽然低低地笑了起来。她收回悬空的脚，整理了一下微乱的鬓发：“娘娘果然好心机。这一局，算我输了。”（心机 +20，楚欢对你好感大幅下降，开启彻底撕破脸分支）"]}};
+    const KEYMAP = { '掖庭旧事': 'x1', '掖庭的人': 'x2', '墙角私语': 'x3', '夜半': 'j3', '清晨之约': 'j5', '画中人': 'j6', '宫外来信': 'j7', '最后一面': 'j8', '噩耗': 'j9', '圣心烦忧': 'c0', '中秋惊宴': 'c2', '水边旧约': 'c5', '奉天楼初见': 't1', '阿檀来访': 't2', '闲言': 't3', '香灰落尽': 't4', '奉天楼的灯灭了': 't53' };
+    function moreScenes(loc) {
+        const s = st(), d = s.done, x = who('息蕊'), c = who('楚欢');
+        const early = x && s.xAt && gameState.month < 7 && now() - s.xAt < 6;
+        if (early && !d.x4 && Math.random() < 0.35) return scene('妃子议论', FULL[Math.random() < 0.5 ? 'x4a' : 'x4b'].t, null) || (d.x4 = 1);
+        if (early && !d.x5 && Math.random() < 0.35) return scene('宫人议论', FULL.x5.t, [['出言阻止', () => d.x5 = 2], ['假装没听见', () => d.x5 = 1]], 'x5');
+        if (loc === '皇帝寝宫' && x && x.favor < 50 && !/妃|嫔/.test(x.rank) && (d.x6 || 0) < 3) return scene('圣宸宫外', FULL.x6.t, [['走开', () => d.x6 = (d.x6 || 0) + 1]]);
+        if (loc === '教坊司' && x && !d.x7 && x.favor < 20 && now() - s.xAt >= 12) return scene('太乐坊学舞', FULL.x7.t, [['记下了', () => d.x7 = 1]]);
+        if (loc === '御花园白天1' && x && d.x8 && !d.x9 && x.favor < 20 && gameState.favor > 50) return scene('景点同游', FULL.x9.t, [['故意炫耀', () => { d.x9 = 'me'; s.poisonAt = now() + 3; }], ['假装没看到', () => { d.x9 = 'other'; s.poisonAt = now() + 3; }]], 'x9');
+        if (loc === '太后寝宫' && c && !d.c3b && now() - s.chuAt < 12) return scene('建章宫态度', FULL.c3.t, [['垂首听着', () => d.c3b = 1]]);
+        if (loc === '皇帝寝宫' && c && !d.c4 && gameState.favor > c.favor) return scene('御前碎碎念', FULL.c4.t, [['悄悄退下', () => d.c4 = 1]]);
+        if (d.tan === 'in' && loc === '观星台') return scene('观仙台求情', FULL.q4.t, [['请匀褚写举荐折子', () => { d.tan = 'joined'; join('郑思檀', '答应', '奉天楼祈福女', 15); }], ['再想想']]);
+    }
+    function moreMonthly() {
+        const s = st(), d = s.done, x = who('息蕊');
+        if (!x || !s.xAt) return;
+        if (!d.x8 && x.favor < 20 && (d.x7 || now() - s.xAt >= 36) && (gameState.month === 6 || gameState.month === 12)) return scene('宴会献舞', FULL.x8.t, [['看她跳完', () => { d.x8 = 1; x.favor = Math.min(100, x.favor + 30); }]]);
+        if (!d.x9 || d.x10 || x.favor >= 20 || now() < s.poisonAt) return;
+        s.poisonAt = now() + 6;
+        if (Math.random() > (100 - x.favor) / 100) return; // 失败且无嫌疑
+        if (d.x9 === 'other') {
+            const t = (gameState.harem || []).filter(h => h !== x && !h.isDead && h.favor > 50 && h.rank !== '皇后').sort((a, b) => ((x.relations || {})[a.name] || 0) - ((x.relations || {})[b.name] || 0))[0];
+            return t && die(t, `${t.name}夜里忽然腹痛不止，没能熬到天亮。太医查不出缘由。`);
+        }
+        const guard = (d.x2 ? 10 : 0) + (d.x5 === 2 ? 10 : 0) + (d.x7 ? 10 : 0) + (x.affection >= 50 ? 20 : x.affection > 30 ? 10 : 0) + (statsConfig.cunning.v - x.stats.cunning >= 600 ? 20 : statsConfig.cunning.v - x.stats.cunning >= 300 ? 10 : 0);
+        if (guard >= 50) return scene('反杀', FULL.x10.t, [['让慎刑司带走她', () => { d.x10 = 1; x.isDead = true; x.rank = '已故'; gain('cunning', 50); gain('charisma', 50); }]]);
+        return scene('中毒', '安神汤入口不久，你腹中绞痛。太医守了一夜，才把你救回来。', [['……', () => gain('health', -300)]]);
+    }
+    const unlock0 = unlockStoryConcubine;
+    unlockStoryConcubine = function (n) {
+        const r = unlock0.apply(this, arguments);
+        if (r && n === '息蕊') st().xAt = now();
+        if (r && n === '江海镜') scene('选秀入宫', FULL.j2.t);
+        syncFaces(); setStats(); return r;
+    };
+
+    // ===== 隐藏的压力值（0~100，界面上不显示） =====
+    const baseOf = h => h.name === '江海镜' ? 50 : 0;
+    const press = h => typeof h.pressure === 'number' ? h.pressure : baseOf(h);
+    const snap = () => new Map((gameState.harem || []).map(h => [h, { hp: (h.stats || {}).health || 0, preg: h.pregnancy || 0, kids: (h.children || []).length, rank: getRankIndex(h.rank), favor: h.favor || 0, ban: JSON.stringify(h.tags || []).includes('禁足'), cold: isNpcInColdPalace(h) }]));
+    function settle(before, passed) {
+        const after = snap();
+        before.forEach((a, h) => {
+            const b = after.get(h); if (!b || h.isDead) return;
+            let p = 0;
+            if (b.hp < a.hp) p += Math.min(25, Math.ceil((a.hp - b.hp) / 8)); // 受害、受罚伤身
+            if (a.preg > 0 && !b.preg && b.kids <= a.kids) p += 40;           // 小产
+            if (b.rank < a.rank) p += 20;                                    // 降位
+            if (b.cold && !a.cold) p += 35;
+            if (b.ban && !a.ban) p += 15;
+            if (b.favor < a.favor) p += Math.min(10, a.favor - b.favor);     // 失宠、流言
+            if (passed && !p) p = h.name === '江海镜' && st().done.j6 === 1 && st().done.j7 !== 'stay' ? 4 : -3; // 平静时慢慢缓解
+            // 当面陪她聊天且没让她难受：每旬舒缓一次（江海镜画像之后心结难解，只减 2）
+            const key = `${gameState.year}-${gameState.month}-${gameState.period}`;
+            const v = getVisitTarget();
+            if (!passed && !p && v === h && h.calmedAt !== key) { h.calmedAt = key; p = h.name === '江海镜' && st().done.j6 === 1 && st().done.j7 !== 'stay' ? -2 : -3; }
+            h.pressure = Math.max(baseOf(h), Math.min(h.name === '江海镜' ? 99 : 100, press(h) + p));
+        });
+    }
+    const time1 = advanceTimeAndRunSandbox;
+    advanceTimeAndRunSandbox = function () { const a = snap(); const r = time1.apply(this, arguments); settle(a, true); return r; };
+    const parse1 = parseAndDisplayAI;
+    parseAndDisplayAI = function () { const a = snap(); const r = parse1.apply(this, arguments); settle(a, false); return r; };
+    const stressText = () => {
+        const list = (gameState.harem || []).filter(h => !h.isDead && press(h) >= 60).map(h => `${h.name}（${press(h) >= 80 ? '濒临崩溃' : '郁结焦虑'}）`);
+        return list.length ? `【隐藏心境】${list.join('、')}。只通过神态言行含蓄表现，不要说出数值或“压力”二字。\n` : '';
+    };
+
+    window.storyPromptText = () => {
+        setStats();
+        syncFaces();
+        const s = gameState.story;
+        const season = ['春', '夏', '秋', '冬'][Math.floor((gameState.month - 1) / 3)];
+        return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-5).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
+    };
+})();
+</script>
 </body>
 </html>
