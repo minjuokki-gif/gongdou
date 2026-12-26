@@ -4421,9 +4421,9 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
             displayDialogue(gameState.playerName, text);
             
             // 🌟 核心修复3：如果上一次生成失败停留在 user，自动删去旧的替换成新的，保证 AI 不错乱
-            if (gameState.history.length > 0 && gameState.history[gameState.history.length - 1].role === 'user') {
-                gameState.history.pop();
-            }
+            let li = gameState.history.length - 1;
+            while (li >= 0 && String(gameState.history[li].content).startsWith('【行动记录')) li--; // 跳过剧情/行动记录，绝不删它们
+            if (li >= 0 && gameState.history[li].role === 'user') gameState.history.splice(li, 1);
 
             gameState.history.push({role: "user", content: contentText});
             await requestAI(false); // 正常发送
@@ -7618,11 +7618,15 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         const layer = document.getElementById('story-choice-layer');
         if (layer) layer.style.display = 'none';
     }
+    const storyWho = (title, key) => storyKeyCast[String(key || KEYMAP[title] || '')[0]] || storyTitleCast(title);
+    const storyLabel = (title, key) => { const w = storyWho(title, key); return `【${w ? w + '的剧情' : '剧情'}「${title}」】`; };
+    window.storyLabel = storyLabel;
+    window.storyTag = () => storyUI.current ? storyLabel(storyUI.current.title, storyUI.current.key) : '';
     function storyRecordChoice(cur, label) {
         const s = st();
         if (!Array.isArray(s.log)) s.log = [];
-        recordToReplay(`剧情「${cur.title}」玩家选择：${label}`);
-        s.log.push(`${cur.title}（${String(cur.plain || '').slice(0, 120)}…）玩家选择：${label}`);
+        recordToReplay(`玩家选择：${label}`);
+        s.log.push(`${storyLabel(cur.title, cur.key)}（${String(cur.plain || '').slice(0, 120)}…）玩家选择：${label}`);
     }
     function storyShowChoices() {
         const cur = storyUI.current;
@@ -7777,7 +7781,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         syncFaces();
         const s = gameState.story;
         const season = ['春', '夏', '秋', '冬'][Math.floor((gameState.month - 1) / 3)];
-        return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。剧情描写和[背景]必须符合这个时辰，只有夜晚才能用御花园夜晚。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-5).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
+        return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。剧情描写和[背景]必须符合这个时辰，只有夜晚才能用御花园夜晚。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-12).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
     };
 })();
 </script>
@@ -7788,13 +7792,14 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     const isRec = m => !!m && m.role === 'user' && String(m.content).startsWith(HEAD);
     let parsing = false;
     window.recordToReplay = text => {
-        if (parsing) return; // AI 自己写的内容本来就在回放里
+        const tag = window.storyTag ? window.storyTag() : '';
+        if (parsing && !tag) return; // AI 自己写的内容本来就在回放里
         const t = String(text || '').replace(/<[^>]+>/g, '').trim();
         if (!t) return;
         if (!Array.isArray(gameState.history)) gameState.history = [];
         const when = `${gameState.month}月${periods[gameState.period]}${window.getTimeSlotLabel()}`;
         const where = window.placeName(gameState.currentLoc || '宫里');
-        const line = `\n- ${when}，${where}：${t}`;
+        const line = `\n- ${when}，${where}：${tag}${t}`;
         const last = gameState.history[gameState.history.length - 1];
         if (isRec(last) && last.content.split('\n').length < 60) {
             if (!last.content.includes(t) || !last.content.endsWith(line)) last.content += line;
@@ -8264,9 +8269,9 @@ parseAndDisplayAI = function (text) {
     const send = sendGameMessage;
     sendGameMessage = function () {
         const log = (gameState.story && gameState.story.log) || [];
-        if (!gameState.storyBackfilled) {
-            gameState.storyBackfilled = true;
-            if (log.length) recordToReplay(`此前已经发生过的剧情：\n${log.join('\n')}`);
+        if (!gameState.storyBackfilled2) {
+            gameState.storyBackfilled2 = true;
+            if (log.length) recordToReplay(`此前已经发生过的剧情：\n${log.map(x => x.startsWith('【') ? x : window.storyLabel(x.split('（')[0]) + x).join('\n')}`);
         }
         return send.apply(this, arguments);
     };
