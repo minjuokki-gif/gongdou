@@ -2573,17 +2573,17 @@
         );
         playerWardrobe.push(
             { id: 'new1', name: '霓裳初试', items: [
-                { num: 74, name: '第74套', url: 'https://i.postimg.cc/wxDcwqJv/nu-zhu1-(1).png' },
-                { num: 75, name: '第75套', url: 'https://i.postimg.cc/J7jcprJz/nu-zhu1-(2).png' },
-                { num: 76, name: '第76套', url: 'https://i.postimg.cc/L4jBx9fs/nu-zhu1-(3).png' },
-                { num: 77, name: '第77套', url: 'https://i.postimg.cc/kMWFTJ8C/nu-zhu1-(12).png' },
-                { num: 78, name: '第78套', url: 'https://i.postimg.cc/dQGm5sdw/nu-zhu1-(13).png' }
+                { num: 74, name: '第74套', url: 'https://i.postimg.cc/ZnCL35B7/nu-zhu1-(1).png' },
+                { num: 75, name: '第75套', url: 'https://i.postimg.cc/prpB8Lhq/nu-zhu1-(2).png' },
+                { num: 76, name: '第76套', url: 'https://i.postimg.cc/T1pcm3L9/nu-zhu1-(3).png' },
+                { num: 77, name: '第77套', url: 'https://i.postimg.cc/6qyhRp2D/nu-zhu1-(12).png' },
+                { num: 78, name: '第78套', url: 'https://i.postimg.cc/fyJvXRtG/nu-zhu1-(13).png' }
             ] },
             { id: 'new3', name: '琼花映水', items: [
-                { num: 79, name: '第79套', url: 'https://i.postimg.cc/Df1dxvsm/nu-zhu1-(4).png' },
-                { num: 80, name: '第80套', url: 'https://i.postimg.cc/Y2QfdrgG/nu-zhu1-(5).png' },
-                { num: 81, name: '第81套', url: 'https://i.postimg.cc/nVqY3F7m/nu-zhu1-(6).png' },
-                { num: 82, name: '第82套', url: 'https://i.postimg.cc/Df1dxvsL/nu-zhu1-(7).png' }
+                { num: 79, name: '第79套', url: 'https://i.postimg.cc/HnVt5kcS/nu-zhu1-(4).png' },
+                { num: 80, name: '第80套', url: 'https://i.postimg.cc/90rBTQRn/nu-zhu1-(5).png' },
+                { num: 81, name: '第81套', url: 'https://i.postimg.cc/3NdZpx46/nu-zhu1-(6).png' },
+                { num: 82, name: '第82套', url: 'https://i.postimg.cc/fyJvXRt1/nu-zhu1-(7).png' }
             ] }
         );
 
@@ -7118,7 +7118,7 @@ ${recentPlot}
     const send0 = sendGameMessage;
     sendGameMessage = function () {
         const t = (document.getElementById('game-input') || {}).value || '';
-        const goNight = !isPlayerInColdPalace() && /[去到往逛]/.test(t) && /(夜|晚上|今晚).{0,10}御花园|御花园.{0,8}(夜|赏月)/.test(t);
+        const goNight = isNight() && !isPlayerInColdPalace() && /[去到往逛]/.test(t) && /(夜|晚上|今晚).{0,10}御花园|御花园.{0,8}(夜|赏月)/.test(t);
         if (goNight) {
             gameState.visiting = null;
             gameState.currentLoc = '御花园夜晚';
@@ -7136,8 +7136,12 @@ ${recentPlot}
         const before = gameState.currentLoc;
         // 把 AI 写的新地名换回内部旧键，方便匹配 bgMap；但「宣政殿／宣政殿外」现在本身就是 bgMap 的键，不能再换回旧名。
         arguments[0] = arguments[0].replace(/\[背景\s*[：:]\s*金銮殿外?/g, '[背景: 宣政殿外');
-        arguments[0] = Object.entries(NAMES).reduce((t, [o, n]) => bgMap[n] ? t : t.replace(new RegExp(`(\\[背景\\s*[：:]\\s*)${n}`, 'g'), `$1${o}`), arguments[0]);
+        // 御花园对应三张图，单独按时辰决定，不能走下面的逐个改名（会被连换三次变成夜景）
+        arguments[0] = arguments[0].replace(/(\[背景\s*[：:]\s*)御花园(?:白天\d?|夜晚)?/g, (m, tag) => tag + (isNight() ? '御花园夜晚' : '御花园白天1'));
+        const hasBg = /\[背景\s*[：:]/.test(arguments[0]);
+        arguments[0] = Object.entries(NAMES).reduce((t, [o, n]) => bgMap[n] || n === '御花园' ? t : t.replace(new RegExp(`(\\[背景\\s*[：:]\\s*)${n}`, 'g'), `$1${o}`), arguments[0]);
         const r = parse0.apply(this, arguments);
+        if (hasBg && !isPlayerInColdPalace()) applyTimeBg(); // AI 换场景后，也按当前时辰换图
         if (before !== '御花园夜晚' && gameState.currentLoc === '御花园夜晚') enterStory('御花园夜晚');
         return r;
     };
@@ -7162,6 +7166,7 @@ ${recentPlot}
     const SLOTS = ['清晨', '中午', '傍晚', '夜晚'];
     const slot = () => gameState.timeSlot || 0;
     window.getTimeSlotLabel = () => SLOTS[slot()];
+    const isNight = () => slot() === 3 || gameState.dayStep === 'night' || gameState.dayStep === 'locked';
     // 时辰不再另挂一个「时间徽章」，直接并入右上角的日期条：入宫1年1月 上旬 · 清晨
     function badge() {
         const old = document.getElementById('time-badge');
@@ -7772,7 +7777,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         syncFaces();
         const s = gameState.story;
         const season = ['春', '夏', '秋', '冬'][Math.floor((gameState.month - 1) / 3)];
-        return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-5).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
+        return stressText() + `${gameState.myPalace ? `【住处】玩家住在${gameState.myPalace}。\n` : ''}【地名】对话与旁白中一律用：圣宸宫（皇帝住处）、建章宫（太后住处）、锦寒宫（冷宫）、宣政殿、太乐坊、重华宫。\n【时辰】现在是${SLOTS[slot()]}。剧情描写和[背景]必须符合这个时辰，只有夜晚才能用御花园夜晚。\n` + `【时节】现在是${season}季（${gameState.month}月），景物衣着要应季。\n` + (s && s.log.length ? `【已发生的固定剧情】${s.log.slice(-5).join('；')}。对话须与之一致，不要自行推进或编造后续主线。\n` : '');
     };
 })();
 </script>
