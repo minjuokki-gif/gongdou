@@ -387,7 +387,8 @@
                     <p style="margin:5px 0;"><b>威望：</b><span id="player-prestige-val" style="color:#7b2fbe; font-weight:bold;"></span></p>
                     <p style="margin:5px 0;"><b>孕期：</b><span id="player-preg-val" style="color:#e91e63;"></span></p>
                     <p style="margin:5px 0;"><b>子嗣：</b><span id="player-child-val" style="color:#4682b4;"></span></p>
-                    <div class="al-grid" id="modal-stats-grid" style="background: rgba(255,255,255,0.7);"></div>
+                    <button class="btn-sm" style="width:100%; padding:8px; margin-bottom:10px; border-radius:8px;" onclick="changeEmpAvatar()">👑 更换圣上立绘</button>
+<div class="al-grid" id="modal-stats-grid" style="background: rgba(255,255,255,0.7);"></div>
                 </div>
                 <div class="al-right">
                     <img id="player-detail-img" src="" alt="立绘">
@@ -1957,7 +1958,25 @@
                 tags: [{ name: '至真至浊', icon: '🖤', desc: '糅杂血脉，蒙昧心魂，贪痴易断，不嗔不念。不得入主中宫，被造谣成功率大幅度降低。' }]
             };
         }
-        function createJiangHaijingConcubine() {
+        // 晋家姐妹：选秀时有概率一起出现，也一起入选
+function addJinSisters(girls) {
+    const names = ['晋兰静', '晋柳娇'];
+    if ((gameState.harem || []).some(h => h && names.includes(h.name)) || Math.random() >= 0.35) return girls;
+    const sisters = [
+        { name: '晋兰静', bg: '正三品太常寺卿庶长女', age: 17, personality: '心思深沉', sister: true, isStory: false,
+          img: 'https://i.postimg.cc/Vkv4qpmX/li-hui-6211.png',
+          stats: { charm: 560, intel: 780, cunning: 800, dance: 330, needle: 800, health: 600, luck: 450, charisma: 500 } },
+        { name: '晋柳娇', bg: '正三品太常寺卿嫡次女', age: 16, personality: '天真烂漫', sister: true, isStory: false,
+          img: 'https://i.postimg.cc/JhVxxjwv/69730a560b4d3bfa8f7e9618Qr-Wtih-CH07.png',
+          stats: { charm: 850, intel: 400, cunning: 150, dance: 760, needle: 320, health: 650, luck: 600, charisma: 650 } }
+    ];
+    // 放在相邻的两个位置，避开江海镜
+    const at = [...girls.keys()].find(i => i + 1 < girls.length && girls[i].name !== '江海镜' && girls[i + 1].name !== '江海镜');
+    if (at !== undefined) girls.splice(at, 2, ...sisters);
+    return girls;
+}
+
+function createJiangHaijingConcubine() {
             return {
                 name: '江海镜', title: '', rank: '常在', favor: 0, affection: 0, prestige: getRankNeed('常在'), shiqin: 0,
                 age: 18, bg: '二品文官义女', personality: '清高孤傲', tendency: 30,
@@ -2239,7 +2258,7 @@
         const VAGUE_EVENTS = {'默认': ['有人唤你|身后有人轻轻唤了你一声。', '半开的门|旁边一扇门虚掩着，里面似乎有动静。'], '御花园': ['花丛轻响|花丛深处窸窣响了一阵。', '远处的笛声|不知何处传来断断续续的笛声。'], '灯会': ['人群中的背影|灯影里闪过一个有些眼熟的背影。', '递来的灯|有人把一盏灯塞进你手里，转身就走。'], '御膳房': ['多出的食盒|门边放着一只没人认领的食盒。', '忽然安静|你一进门，里头的说笑声停了。'], '太医院': ['帘后人影|药帘后坐着一个看不清脸的人。', '深夜的药炉|角落一只药炉还温着。'], '观星台': ['台上有人|石阶尽头早已站着一个人。', '异样的天色|天边的颜色有些说不出的古怪。'], '普陀山': ['钟声之后|钟声刚停，有人从殿后走了出来。', '岔路口|山路分作两条，一条上留着新脚印。'], '私密宅院': ['一盏亮灯|本该无人的屋里亮着灯。', '桌上的匣子|桌上多了一只上锁的小匣。'], '宣政殿外': ['欲言又止|有人在阶下看了你许久，似乎有话要说。', '匆匆的脚步|一个内侍抱着什么从你身边快步走过。'], '宣政殿': ['空殿回声|空荡的大殿里响起另一个脚步声。', '帷幔微动|没有风，帷幔却动了一下。'], '储秀宫': ['窗下细语|窗下有人低声说着什么。', '多出的包袱|廊下放着一个没有名牌的包袱。'], '掖庭': ['招手的人|墙角有人朝你招了招手。', '紧闭的屋子|最里间的屋子传来一声响动。'], '圣宸宫': ['屏风之后|屏风后传来一声轻咳。', '压着的信|书册下露出信笺的一角。', '传话的内侍|一个内侍走来，神色有些为难。', '案上的物件|案上放着一件不像皇上会用的东西。'], '京城学堂': ['空座位|最后排留着一张摊开书的空座。', '先生相请|先生忽然请你到后堂说话。'], '京城酒楼': ['送来的酒|小二端来一壶你没有点的酒。', '楼梯上的人|楼梯上有人停下脚步，回头看你。'], '布坊': ['里间有请|掌柜悄声说里间有人想见你。', '熟悉的花样|一匹布上的绣样让你觉得眼熟。'], '珠宝店': ['盯着你看|一位客人的目光落在你身上很久。', '匣中之物|掌柜神秘地推来一只锦匣。'], '香料铺': ['似曾相识的香|一缕香气让你想起了什么。', '后院动静|后院传来瓷器碎裂的声音。'], '太乐坊': ['无人的乐声|空屋里传出琵琶声。', '幕后的人|帘幕下露出一截衣角。'], '重华宫': ['拉住衣角|一只小手忽然拉住了你的衣角。', '门内的哭声|偏室里传来低低的哭声。'], '奉天楼': ['楼上脚步|本该无人的楼上传来脚步声。', '系错的红绸|一条红绸上写着你认得的字。'], '太液池': ['水面倒影|水中倒影里，你身后似乎多了一个人。', '靠岸的小船|一条空船慢慢漂到岸边。'], '沁芳亭': ['亭中背影|亭里有人背对着你坐着。', '石下之物|石凳下露出一角东西。']};
         // ORIGINAL_LOCATION_SEEDS:START
         // 经参考原文逐句核验的日常种子；“原创扩展”地点不会误用这些句子。
-        const ORIGINAL_LOCATION_SEEDS = {"御花园":[{"title":"御花园独绝的景致","text":"御花园的美景可谓是宫中独有，堪称天下一绝。","source":"MapsEvents/后宫游玩.txt:16"},{"title":"太后在御花园叫住你","text":"正四处走走，散散心，却忽闻身后有人叫你，回首看去，竟是太后，而唤你的人，竟然是太后的宫女。","source":"MapsEvents/景地事件.txt:133"},{"title":"千鲤池的游鱼","text":"看着池里无拘无束地游动着的鱼儿们……","source":"MapsEvents/后宫游玩.txt:31"},{"title":"玉烟亭小憩","text":"当在御花园中散步疲惫后，便可至玉烟亭中休憩。","source":"MapsEvents/后宫游玩.txt:82"},{"title":"清凉静雅的玉烟亭","text":"不同于御花园中各种繁华的景色，清凉静雅的玉烟亭也是别有独特之处。","source":"MapsEvents/后宫游玩.txt:85"},{"title":"花间阁的奇花","text":"天下花卉之珍奇者，皆在御花园。御花园花卉之珍奇者，皆在花间阁。","source":"MapsEvents/后宫游玩.txt:100"}],"太液池":[{"title":"宫中第一大湖","text":"太液池是宫中第一大湖泊。","source":"MapsEvents/后宫游玩.txt:199"},{"title":"太液池的水天与气象","text":"一望无际，水流清澈，景致宏伟大气。让人陶醉其中。","source":"MapsEvents/后宫游玩.txt:202"},{"title":"水天一色","text":"远处的河水和天空渐渐融为了一体。这是怎样神奇的景色啊……","source":"MapsEvents/后宫游玩.txt:217"},{"title":"梦中的蓬莱","text":"蓬莱岛是太祖登基后按照梦中的蓬莱仙洲建造的。的确宛如仙境一般梦幻飘渺……","source":"MapsEvents/后宫游玩.txt:232"},{"title":"萋霜亭的花香","text":"萋霜亭的空气中都弥漫着花的馥郁馨香。","source":"MapsEvents/后宫游玩.txt:247"},{"title":"水上落花","text":"然而看着水面漂浮的落花，却让心中又不禁生出几分感伤。","source":"MapsEvents/后宫游玩.txt:250"}],"掖庭":[{"title":"李公公面前的两个宫女官司","text":"没走几步，就听到前面有嘈杂的声音，走近一看，才知是两个宫女围着李公公各执一词，非要争个对错。","source":"MapsEvents/掖廷_闲逛.txt:47"},{"title":"路边跪求的掖廷宫女","text":"刚没走几步，却听到身边传来一阵细微的哭声。回头才看到一个掖廷宫女打扮的女孩儿跪倒在地，畏惧却又一脸期待地看着你。","source":"MapsEvents/掖廷_闲逛.txt:156"},{"title":"说笑的宫女让心情愉快","text":"遇到几个宫女在掖廷说笑，正好碰见你，说了几句阿谀奉承的话，让人心情愉快。","source":"MapsEvents/掖廷_闲逛.txt:451"}],"太医院":[{"title":"门前惹眼的男子（容予初见）","text":"走进门内，便看到一个男子的身影，在一众穿着太医院服制的人当中甚是打眼。","source":"MapsEvents/太医院.txt:17"},{"title":"闲逛太医院：药味与忙碌","text":"太医院内充斥着淡淡的苦药味，医官们进进出出，忙碌不暇。","source":"MapsEvents/太医院.txt:719"},{"title":"闲逛太医院：无人注意","text":"虽然此处甚少有妃嫔来往，但你的出现并未引起旁人的注意。","source":"MapsEvents/太医院.txt:722"}],"重华宫":[{"title":"重华宫空无一人","text":"如今重华宫中空无一人。","source":"MapsEvents/重华宫_随意看看.txt:15"},{"title":"孩子们认真上课","text":"孩子们都在认真上课，没有什么特别的动静。","source":"MapsEvents/重华宫_随意看看.txt:152"},{"title":"院外传来喧闹声","text":"殿外的院子里传来一阵喧闹声。","source":"MapsEvents/重华宫_随意看看.txt:723"}],"建章宫":[{"title":"精敏线：太后逗文鸟","text":"（太后正训练着她养的文鸟，那文鸟生性十分乖巧，太后唤它往哪就往哪。）","source":"太后/建章宫_精敏.txt:126"},{"title":"宽和线：太后赏金鱼","text":"进去便见太后正让宫女拿着一水盆，走近细看，里头竟然是好几条金鱼。","source":"太后/建章宫_宽和.txt:283"},{"title":"避世线：太后的鹦鹉","text":"只见一鹦鹉在那一直念叨着吉祥祝福的话，想来是皇上训好送给太后的。","source":"太后/建章宫_避世.txt:191"},{"title":"擅权线：太后饮茶","text":"太后今日看起来有些不愉快，随意地倚在椅子上，时不时便喝一口茶。","source":"太后/建章宫_擅权.txt:140"}],"圣宸宫":[{"title":"赵公公的奉承","text":"瞧您说的，以您的资质，迟早会得到皇上宠爱的！","source":"MapsEvents/圣宸宫.txt:160"},{"title":"非正二品无召不得入","text":"圣宸宫非正二品以上，无召不得入，这是宫里的规矩，奴才也没有办法。","source":"MapsEvents/圣宸宫.txt:212"},{"title":"皇上现在不想被打扰","text":"皇上现在不想被打扰。请恕奴才不能替您将东西送进去了。","source":"MapsEvents/圣宸宫.txt:470"}],"太乐坊":[{"title":"大司乐：报名宴会表演仅限本月","text":"报名宴会表演仅限本月，请您尽快做出决定。","source":"MapsEvents/大司乐.txt:121"},{"title":"大司乐：已记录在册","text":"已为您记录在册，接下来三个月还请您多加准备。","source":"MapsEvents/大司乐.txt:63"},{"title":"大司乐：宴会献艺提示","text":"（提示：若宴会当日没有赴宴或是完成度不足100，都会造成负面效果。）","source":"MapsEvents/大司乐.txt:66"}],"宣政殿":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}],"上林苑":[{"title":"上林苑的清幽","text":"不同于百花争艳的御花园，上林苑环境清幽。更能让人得到内心的一片宁静。","source":"MapsEvents/后宫游玩.txt:115"},{"title":"紫竹林","text":"宫中的紫竹不仅美观，对人的身心也有很大的疗效。","source":"MapsEvents/后宫游玩.txt:130"},{"title":"疏影园的由来","text":"疏影横斜水清浅，暗香浮动月黄昏。","source":"MapsEvents/后宫游玩.txt:145"},{"title":"冬日梅花","text":"不与百花争春，冬日凌寒自妍。","source":"MapsEvents/后宫游玩.txt:163"},{"title":"清羽台远眺","text":"清羽台地处偏僻，然而景色却十分宏伟。","source":"MapsEvents/后宫游玩.txt:181"}],"奉天楼":[{"title":"陪太后在望仙殿为国运祈福","text":"同太后一起在望仙殿为国运祈福。","source":"MapsEvents/望仙殿.txt:56"},{"title":"遇见妃嫔，各自祈福","text":"闲聊几句，各自前往殿中祈福。","source":"MapsEvents/望仙殿.txt:118"},{"title":"跪于殿中祈福","text":"跪于殿中祈福，感觉心平气和，浑身轻盈。","source":"MapsEvents/望仙殿.txt:167"},{"title":"国师的开价","text":"起价一千两，四千银子封顶，非结怨之人双倍。若您起了心思，来观仙台找在下便是。","source":"MapsEvents/观仙台.txt:90"},{"title":"净思堂静心自省","text":"沐浴在淡淡檀香和悠长祀乐之中，手持素笺，跪坐堂前，垂眸凝神，念及过往种种，仿若耳畔传来声声诘问……起初心绪万千，恍惚间终是愈沉愈远。","source":"MapsEvents/净思堂.txt:20"},{"title":"许愿后的缥缈之声","text":"当你许下愿望之后，隐隐约约一个声音，仿佛来自天边，又近在耳畔，空灵缥缈，不知是男是女，是老是少，甚至连话语也听不分明。","source":"MapsEvents/旅祀大典.txt:163"},{"title":"许愿后心境平静","text":"但只觉得心境莫名平静祥和。","source":"MapsEvents/旅祀大典.txt:166"}],"宣政殿外":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}]};
+        const ORIGINAL_LOCATION_SEEDS = {"御花园":[{"title":"御花园独绝的景致","text":"御花园的美景可谓是宫中独有，堪称天下一绝。","source":"MapsEvents/后宫游玩.txt:16"},{"title":"太后在御花园叫住你","text":"正四处走走，散散心，却忽闻身后有人叫你，回首看去，竟是太后，而唤你的人，竟然是太后的宫女。","source":"MapsEvents/景地事件.txt:133"},{"title":"千鲤池的游鱼","text":"看着池里无拘无束地游动着的鱼儿们……","source":"MapsEvents/后宫游玩.txt:31"},{"title":"玉烟亭小憩","text":"当在御花园中散步疲惫后，便可至玉烟亭中休憩。","source":"MapsEvents/后宫游玩.txt:82"},{"title":"清凉静雅的玉烟亭","text":"不同于御花园中各种繁华的景色，清凉静雅的玉烟亭也是别有独特之处。","source":"MapsEvents/后宫游玩.txt:85"},{"title":"花间阁的奇花","text":"天下花卉之珍奇者，皆在御花园。御花园花卉之珍奇者，皆在花间阁。","source":"MapsEvents/后宫游玩.txt:100"}],"太液池":[{"title":"宫中第一大湖","text":"太液池是宫中第一大湖泊。","source":"MapsEvents/后宫游玩.txt:199"},{"title":"太液池的水天与气象","text":"一望无际，水流清澈，景致宏伟大气。让人陶醉其中。","source":"MapsEvents/后宫游玩.txt:202"},{"title":"水天一色","text":"远处的河水和天空渐渐融为了一体。这是怎样神奇的景色啊……","source":"MapsEvents/后宫游玩.txt:217"},{"title":"梦中的蓬莱","text":"蓬莱岛是太祖登基后按照梦中的蓬莱仙洲建造的。的确宛如仙境一般梦幻飘渺……","source":"MapsEvents/后宫游玩.txt:232"},{"title":"萋霜亭的花香","text":"萋霜亭的空气中都弥漫着花的馥郁馨香。","source":"MapsEvents/后宫游玩.txt:247"},{"title":"水上落花","text":"然而看着水面漂浮的落花，却让心中又不禁生出几分感伤。","source":"MapsEvents/后宫游玩.txt:250"}],"掖庭":[{"title":"李公公面前的两个宫女官司","text":"没走几步，就听到前面有嘈杂的声音，走近一看，才知是两个宫女围着李公公各执一词，非要争个对错。","source":"MapsEvents/掖廷_闲逛.txt:47"},{"title":"路边跪求的掖廷宫女","text":"刚没走几步，却听到身边传来一阵细微的哭声。回头才看到一个掖廷宫女打扮的女孩儿跪倒在地，畏惧却又一脸期待地看着你。","source":"MapsEvents/掖廷_闲逛.txt:156"},{"title":"说笑的宫女让心情愉快","text":"遇到几个宫女在掖廷说笑，正好碰见你，说了几句阿谀奉承的话，让人心情愉快。","source":"MapsEvents/掖廷_闲逛.txt:451"}],"太医院":[{"title":"门前惹眼的男子（容予）","text":"走进门内，便看到一个男子的身影，在一众穿着太医院服制的人当中甚是打眼。","source":"MapsEvents/太医院.txt:17"},{"title":"闲逛太医院：药味与忙碌","text":"太医院内充斥着淡淡的苦药味，医官们进进出出，忙碌不暇。","source":"MapsEvents/太医院.txt:719"},{"title":"闲逛太医院：无人注意","text":"虽然此处甚少有妃嫔来往，但你的出现并未引起旁人的注意。","source":"MapsEvents/太医院.txt:722"}],"重华宫":[{"title":"重华宫空无一人","text":"如今重华宫中空无一人。","source":"MapsEvents/重华宫_随意看看.txt:15"},{"title":"孩子们认真上课","text":"孩子们都在认真上课，没有什么特别的动静。","source":"MapsEvents/重华宫_随意看看.txt:152"},{"title":"院外传来喧闹声","text":"殿外的院子里传来一阵喧闹声。","source":"MapsEvents/重华宫_随意看看.txt:723"}],"建章宫":[{"title":"精敏线：太后逗文鸟","text":"（太后正训练着她养的文鸟，那文鸟生性十分乖巧，太后唤它往哪就往哪。）","source":"太后/建章宫_精敏.txt:126"},{"title":"宽和线：太后赏金鱼","text":"进去便见太后正让宫女拿着一水盆，走近细看，里头竟然是好几条金鱼。","source":"太后/建章宫_宽和.txt:283"},{"title":"避世线：太后的鹦鹉","text":"只见一鹦鹉在那一直念叨着吉祥祝福的话，想来是皇上训好送给太后的。","source":"太后/建章宫_避世.txt:191"},{"title":"擅权线：太后饮茶","text":"太后今日看起来有些不愉快，随意地倚在椅子上，时不时便喝一口茶。","source":"太后/建章宫_擅权.txt:140"}],"圣宸宫":[{"title":"赵公公的奉承","text":"瞧您说的，以您的资质，迟早会得到皇上宠爱的！","source":"MapsEvents/圣宸宫.txt:160"},{"title":"非正二品无召不得入","text":"圣宸宫非正二品以上，无召不得入，这是宫里的规矩，奴才也没有办法。","source":"MapsEvents/圣宸宫.txt:212"},{"title":"皇上现在不想被打扰","text":"皇上现在不想被打扰。请恕奴才不能替您将东西送进去了。","source":"MapsEvents/圣宸宫.txt:470"}],"太乐坊":[{"title":"大司乐：报名宴会表演仅限本月","text":"报名宴会表演仅限本月，请您尽快做出决定。","source":"MapsEvents/大司乐.txt:121"},{"title":"大司乐：已记录在册","text":"已为您记录在册，接下来三个月还请您多加准备。","source":"MapsEvents/大司乐.txt:63"},{"title":"大司乐：宴会献艺提示","text":"（提示：若宴会当日没有赴宴或是完成度不足100，都会造成负面效果。）","source":"MapsEvents/大司乐.txt:66"}],"宣政殿":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}],"上林苑":[{"title":"上林苑的清幽","text":"不同于百花争艳的御花园，上林苑环境清幽。更能让人得到内心的一片宁静。","source":"MapsEvents/后宫游玩.txt:115"},{"title":"紫竹林","text":"宫中的紫竹不仅美观，对人的身心也有很大的疗效。","source":"MapsEvents/后宫游玩.txt:130"},{"title":"疏影园的由来","text":"疏影横斜水清浅，暗香浮动月黄昏。","source":"MapsEvents/后宫游玩.txt:145"},{"title":"冬日梅花","text":"不与百花争春，冬日凌寒自妍。","source":"MapsEvents/后宫游玩.txt:163"},{"title":"清羽台远眺","text":"清羽台地处偏僻，然而景色却十分宏伟。","source":"MapsEvents/后宫游玩.txt:181"}],"奉天楼":[{"title":"陪太后在望仙殿为国运祈福","text":"同太后一起在望仙殿为国运祈福。","source":"MapsEvents/望仙殿.txt:56"},{"title":"遇见妃嫔，各自祈福","text":"闲聊几句，各自前往殿中祈福。","source":"MapsEvents/望仙殿.txt:118"},{"title":"跪于殿中祈福","text":"跪于殿中祈福，感觉心平气和，浑身轻盈。","source":"MapsEvents/望仙殿.txt:167"},{"title":"国师的开价","text":"起价一千两，四千银子封顶，非结怨之人双倍。若您起了心思，来观仙台找在下便是。","source":"MapsEvents/观仙台.txt:90"},{"title":"净思堂静心自省","text":"沐浴在淡淡檀香和悠长祀乐之中，手持素笺，跪坐堂前，垂眸凝神，念及过往种种，仿若耳畔传来声声诘问……起初心绪万千，恍惚间终是愈沉愈远。","source":"MapsEvents/净思堂.txt:20"},{"title":"许愿后的缥缈之声","text":"当你许下愿望之后，隐隐约约一个声音，仿佛来自天边，又近在耳畔，空灵缥缈，不知是男是女，是老是少，甚至连话语也听不分明。","source":"MapsEvents/旅祀大典.txt:163"},{"title":"许愿后心境平静","text":"但只觉得心境莫名平静祥和。","source":"MapsEvents/旅祀大典.txt:166"}],"宣政殿外":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}]};
         // ORIGINAL_LOCATION_SEEDS:END
         function buildRandomLocationEvent() {
             const group = getSceneActivityGroup();
@@ -2595,6 +2614,15 @@
             id: 'set' + (gi + 1), name: g[0],
             items: g[1].map(n => ({ num: n, name: `第${n}套`, url: `https://i.postimg.cc/${WARDROBE_HASHES[n]}/nu-zhu-(${n}).png` }))
         }));
+        playerWardrobe.find(g => g.name === '静水流深').items.push(
+            { num: 83, name: '第83套', url: 'https://i.postimg.cc/MKmK73dx/li-hui-11419.png' },
+            { num: 84, name: '第84套', url: 'https://i.postimg.cc/Nfkf6CpG/li-hui-11420.png' },
+            { num: 85, name: '第85套', url: 'https://i.postimg.cc/fTfTcqBR/li-hui-11422.png' },
+            { num: 86, name: '第86套', url: 'https://i.postimg.cc/dtjt2N43/li-hui-11424.png' },
+            { num: 87, name: '第87套', url: 'https://i.postimg.cc/CLsLGrmw/li-hui-11430.png' },
+            { num: 88, name: '第88套', url: 'https://i.postimg.cc/vHtHr23b/li-hui-11431.png' },
+            { num: 89, name: '第89套', url: 'https://i.postimg.cc/ncGc4S0x/li-hui-11434.png' }
+        );
         playerWardrobe.find(g => g.name === '锦绣风华').items.push(
             { num: 68, name: '第68套', url: 'https://i.postimg.cc/v8N41zy2/nu-zhu-(68).png' },
             { num: 69, name: '第69套', url: 'https://i.postimg.cc/7PW5CV4S/nu-zhu-(69).png' },
@@ -2636,7 +2664,8 @@
             { name: "墨发帝王", url: "https://i.postimg.cc/cH04ZB96/li-hui-8203.png" },
             { name: "御宇之主", url: "https://i.postimg.cc/sXsDy46M/li-hui-8549.png" },
             { name: "长明帝君", url: "https://i.postimg.cc/SsdQKY3m/li-hui-8572.png" },
-            { name: "承天新主", url: "https://i.postimg.cc/0Qn5NKFy/li-hui-8843.png" }
+            { name: "承天新主", url: "https://i.postimg.cc/0Qn5NKFy/li-hui-8843.png" },
+            { name: "霁月清风", url: "https://i.postimg.cc/c4H5hrBV/li-hui-8550.png" }
         ];
 
         const portraitPools = {
@@ -2669,7 +2698,6 @@
                 "https://i.postimg.cc/QdWSc0zq/691e887f0be2d0693087e593lte88i-Ef07.png",
                 "https://i.postimg.cc/Bn1N2Mzp/691fc3e1de7b578f116edc0eu-NPY1p4707.png",
                 "https://i.postimg.cc/nLb22q80/6960d9d76e3ea59c88f378f0Nhc-BP3pm07.png",
-                "https://i.postimg.cc/JhVxxjwv/69730a560b4d3bfa8f7e9618Qr-Wtih-CH07.png",
                 "https://i.postimg.cc/GpwKKv0S/6978d482aec6ce4582ad6766d-AYbq-KCh07.png",
                 "https://i.postimg.cc/L8ZvjNWv/697a21d3392c7644f8da3bf6lss5TNML07.png"
             ],
@@ -3037,8 +3065,14 @@
             showModal('preset-modal');
         }
 
+        function changeEmpAvatar() {
+            document.getElementById('stats-modal').classList.remove('active');
+            openEmpPresetModal();
+        }
+
         function selectEmpPreset(url) {
             gameState.empAvatar = url; gameState.isEmpTransparent = true;
+            if (document.getElementById('gameplay-screen').classList.contains('active')) autoSave();
             document.getElementById('emp-avatar-preview').src = url; document.getElementById('emp-avatar-preview').style.display = 'block'; document.getElementById('emp-avatar-hint').style.display = 'none';
             document.getElementById('preset-modal').classList.remove('active');
             showToast("👑 已换上绝美圣上立绘！");
@@ -7161,7 +7195,7 @@ ${recentPlot}
         return r;
     };
     const visit0 = visitConcubineFromList;
-    visitConcubineFromList = function () { if (!tick('拜访')) return; syncFaces(); const r = visit0.apply(this, arguments); setStats(); const h = getVisitTarget(); if (h) { visitStory(h); visitMore(h); } return r; };
+    visitConcubineFromList = function () { if (!tick('拜访')) return; syncFaces(); const r = visit0.apply(this, arguments); setStats(); const h = getVisitTarget(); if (h && !goodEnding(h)) { visitStory(h); visitMore(h); } return r; };
     // 打字说夜里去御花园，或 AI 把场景切到夜晚御花园，都直接换景并触发剧情
     const send0 = sendGameMessage;
     sendGameMessage = function () {
@@ -7372,6 +7406,33 @@ ${recentPlot}
             ...(j.affection >= 95 ? [['“留下来。墙里的日子，我陪你过。”', () => { d.j7 = 'stay'; j.pressure = 60; scene('留下', '她把那封信看了很久，最后凑到烛火上。“娘娘说了要陪我，可不许食言。”'); }]] : [])]);
         if (j && d.j7 && d.j7 !== 'stay' && !d.j8 && loc === '奉天楼' && slot() === 3) return scene('最后一面', '楼上风很大。她把那幅你的画像塞进你手里：“画里的你，替我记得我。”', [['目送她', () => d.j8 = 1]]);
     }
+    // 好感很高时的知己结局：人留在宫里，之后照常拜访
+    function goodEnding(h) {
+        const d = st().done, a = Number(h.affection) || 0;
+        if (h.isDead || h.storyEnding) return false;
+        const done = () => { h.storyEnding = true; h.pressure = 10; autoSave(); };
+        if (h.name === '江海镜' && a >= 90 && d.j6 === 1 && !d.j7 && !d.endJ) {
+            scene('镜中知己', '她铺开那张画了又改的纸，半晌才开口：“我原想着走。墙外有河灯，有酒肆，什么都比这里好。”<br>她把笔搁下，看着你：“可墙外没有认得出镜海居士的人。”<br>“你若开口留我，我便信你一回。”', [
+                ['“留下来。往后你写，我看。”', () => { d.endJ = 1; d.j7 = 'stay'; done(); }],
+                ['“你该去过自己想过的日子。”', () => { d.endJ = -1; }]
+            ], 'j_end');
+            return true;
+        }
+        if (h.name === '息蕊' && a >= 80 && d.x10 === 'done') {
+            scene('换回来的东西', '息蕊把娘亲的吊坠放进你掌心，又很快合上你的手指。<br>“以前我觉得，喜欢一个人，就要拿东西去换，换不到就抢。”<br>她想了很久：“娘娘什么都没要我换。那我也不抢了。我就待在这里，您来，我就高兴。”', [['“好，我常来。”', done]], 'x_end');
+            return true;
+        }
+        if (h.name === '楚欢' && a >= 80 && d.c1 && d.c2 !== 2 && (d.c4 || d.c5)) {
+            scene('不必赴约', '楚欢望着天边的月亮，忽然笑了一下。<br>“从前有人说要带我登月，我在郊外等了一夜，后来等了很多年。”<br>“娘娘从没许过我什么，却每回都来了。往后的月亮，欢儿想同您一起看。”', [['“那就年年一起看。”', done]], 'c_end');
+            return true;
+        }
+        if (h.name === '郑思檀' && a >= 80 && d.tan === 'joined') {
+            scene('尘世有缘人', '阿檀替你续上一炷香，这一回没有闭眼祈愿。<br>“阿檀从前求的是见陛下一面，以为见不到，便活不成了。”<br>“如今才明白，肯听我说话、盼我活着的人，就在眼前。娘娘，往后的香，阿檀想为您点。”', [['“那你要好好活着。”', done]], 't_end');
+            return true;
+        }
+        return false;
+    }
+
     function visitMore(h) {
         const s = st(), d = s.done;
         if (h.name !== '楚欢') return;
@@ -7602,7 +7663,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         { name: '太后', aliases: ['太后'] }
     ];
     const storyKeyCast = { j: '江海镜', d: '江海镜', x: '息蕊', c: '楚欢', t: '郑思檀', w: '郑思檀', q: '郑思檀' };
-    const storyRoleSpeakers = ['司星沉', '太监', '李公公', '赵公公', '宁公公', '宁总管', '宫女', '小宫女', '侍女', '嬷嬷', '姑姑', '道童', '小道童', '舞师', '太医', '侍卫', '皇后'];
+    const storyRoleSpeakers = ['司星沉', '容予', '太监', '李公公', '赵公公', '宁公公', '宁总管', '宫女', '小宫女', '侍女', '嬷嬷', '姑姑', '道童', '小道童', '舞师', '太医', '侍卫', '皇后'];
 
     function storyCastOf(name) {
         for (let i = 0; i < storyCastList.length; i++) {
@@ -7626,6 +7687,8 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
             if (!(gameState.harem || []).some(h => h && h.name === '息蕊')) return { src: P + '4y294VXP/xi-rui-gong-nu.png', trans: true };
         }
         if (canonical === '皇帝') return gameState.empAvatar ? { src: gameState.empAvatar, trans: gameState.isEmpTransparent === true } : null;
+        if (canonical === '李公公') return { src: 'https://i.postimg.cc/HsstmRJN/tai-jian-li-gong-gong.png', trans: true };
+        if (canonical === '容予') return { src: 'https://i.postimg.cc/MKvjdSfK/li-hui-5787.png', trans: true };
         if (canonical === '太后') return { src: 'https://i.postimg.cc/G2FYHQkT/tai-hou.png', trans: true };
         if (canonical === storyUI.primary && storyUI.primaryImage) return { src: storyUI.primaryImage, trans: true };
         const h = (gameState.harem || []).find(x => x && x.name === canonical && !x.isDead);
@@ -8462,6 +8525,7 @@ function startDraft(manual) {
         const story = inHarem('江海镜') ? [] : [createJiangHaijingConcubine()];
         const girls = rollGirls(8 - story.length);
         if (story.length) girls.splice(1 + Math.floor(Math.random() * Math.max(1, girls.length)), 0, story[0]);
+        addJinSisters(girls);
         gameState.draft = { version: 2, year: gameState.year, girls, index: 0, kept: [], result: null };
     }
     setNightScene('储秀宫'); markQueenRed(); autoSave();
@@ -8489,7 +8553,7 @@ function draftTalentText(g) {
 function draftAdviceAllowed() { return (Number(gameState.favor) || 0) >= 30; }
 
 function draftScore(g) {
-    if (g.name === '江海镜') return 9999;
+    if (g.name === '江海镜' || g.sister) return 9999;
     const s = g.stats || {};
     let score = (s.charm || 0) * 0.30 + (s.charisma || 0) * 0.24 + (s.intel || 0) * 0.15 + (s.dance || 0) * 0.10
         + (s.needle || 0) * 0.08 + (s.luck || 0) * 0.07 + (s.health || 0) * 0.04;
@@ -8548,7 +8612,7 @@ function judgeDraft(advice) {
     let score = draftScore(g);
     if (advice === 'keep') score += favor * 0.8;
     else if (advice === 'reject') score -= favor * 0.8;
-    const kept = g.name === '江海镜' || score >= 560;
+    const kept = g.name === '江海镜' || g.sister || score >= 560;
     let text = '';
     if (g.name === '江海镜') {
         text = '皇上看着阶下那道素色身影，目光停了停：“留牌子。”';
@@ -8679,8 +8743,9 @@ parseAndDisplayAI = function (text) {
             if (manual && gameState.lastDraftYear === gameState.year && !confirm('今年已经选过了，要再办一次吗？')) return;
             const story = inHarem('江海镜') ? [] : [createJiangHaijingConcubine()];
             const girls = rollGirls(8 - story.length);
-            girls.forEach(g => g.stats.cunning = 150 + Math.floor(Math.random() * 76) * 10);
+            girls.filter(g => !g.sister).forEach(g => g.stats.cunning = 150 + Math.floor(Math.random() * 76) * 10);
             if (story.length) girls.splice(1 + Math.floor(Math.random() * girls.length), 0, story[0]);
+        addJinSisters(girls);
             d = gameState.draft = { version: 3, year: gameState.year, girls, index: -1, kept: [], stage: 'idle' };
         }
         setNightScene('储秀宫'); markQueenRed();
@@ -8691,7 +8756,7 @@ parseAndDisplayAI = function (text) {
         const d = gameState.draft, g = d.girls[d.index];
         const agree = Math.random() < Math.min(0.9, 0.5 + (Number(gameState.favor) || 0) / 250);
         let kept = advice === 'none' ? draftScore(g) >= 560 : (advice === 'keep') === agree;
-        if (g.name === '江海镜') kept = true;
+        if (g.name === '江海镜' || g.sister) kept = true;
         if (kept) {
             d.kept.push(g.name);
             if (g.name !== '江海镜') { admitGirl(g); const h = gameState.harem.find(x => x.name === g.name); if (h) h.draftYear = d.year; }
@@ -12541,11 +12606,29 @@ parseAndDisplayAI = function (text) {
     const prompt = buildSystemPrompt;
     buildSystemPrompt = function () {
         let extra = '\n【地点】圣宸宫和御书房是同一处，一律称圣宸宫。';
+        extra += '容予只是太医院里的一个普通人物，不是可攻略角色，不要给他安排感情线或暧昧情节。';
         if (!gameState.myPalace && window.inferPalace) window.inferPalace();
         if (!gameState.myPalace) {
             if (!CONCUBINE_PALACES.includes(gameState.palaceOffer)) gameState.palaceOffer = CONCUBINE_PALACES[Math.floor(Math.random() * CONCUBINE_PALACES.length)];
             extra += `若本次要给玩家赐居，赐的是${gameState.palaceOffer}，并写 [赐居: ${gameState.palaceOffer}]。`;
         }
+        const cards = {
+            '江海镜': '清冷孤傲，嗜酒善画善诗，笔名“镜海居士”。说话清淡直率，偶尔自嘲，对自己很苛刻，不爱客套奉承，心里向往宫外。',
+            '息蕊': '原掖庭宫女，白发碧眼，天真安静又执拗。说话短而直白，想什么问什么，不懂弯绕；把在意的东西抓得很紧。',
+            '楚欢': '安平侯之女，幼时为赴皇上之约吃尽苦头。人前温顺守礼、自称“欢儿”，心里有积年的委屈和不安，很在意别人是否守约。',
+            '郑思檀': '前奉天楼司祝，小名阿檀，有心疾。说话温柔恭敬、自称“阿檀”，常谈缘分与神灵，看似通透，心里有放不下的人。'
+        };
+        const log = (gameState.story && gameState.story.log) || [];
+        // 像世界书一样：这句话提到她，或正在拜访她，才带上人设
+        const keys = { '江海镜': /江海镜|海镜/, '息蕊': /息蕊/, '楚欢': /楚欢|欢儿/, '郑思檀': /郑思檀|思檀|阿檀/ };
+        const said = [...(gameState.history || [])].reverse().find(m => m.role === 'user' && !String(m.content).startsWith('【行动记录'));
+        const visiting = typeof getVisitTarget === 'function' ? getVisitTarget() : null;
+        (gameState.harem || []).forEach(h => {
+            if (!h || h.isDead || !cards[h.name]) return;
+            if (!(visiting && visiting.name === h.name) && !keys[h.name].test(String((said && said.content) || ''))) return;
+            const past = log.filter(x => String(x).includes(h.name)).slice(-6).join('／');
+            extra += `\n【${h.name}的人设，扮演时必须遵守】${cards[h.name]}${past ? '已经历：' + past + '。' : ''}${h.storyEnding ? '她与玩家已结为知己，长居宫中，相处亲近安心。' : ''}她与玩家之间只写知己情谊，不写情爱。`;
+        });
         return prompt.apply(this, arguments) + extra;
     };
 })();
