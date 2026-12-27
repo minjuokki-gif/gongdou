@@ -320,7 +320,7 @@
             <h3 style="text-align:center; color: var(--dark-color); margin-top:0;">🗺️ 宫门导航 🗺️</h3>
             <div class="map-grid">
                 <button class="map-btn" onclick="enterLocation('御膳房')">御膳房</button>
-                <button class="map-btn" onclick="enterLocation('御书房')">御书房</button>
+                <button class="map-btn" onclick="enterLocation('皇帝寝宫')">圣宸宫</button>
                 <button class="map-btn" onclick="enterLocation('御花园白天1')">御花园</button>
                 <button class="map-btn" onclick="enterLocation('太医院')">太医院</button>
                 <button class="map-btn" onclick="enterLocation('观星台')">观星台</button>
@@ -1327,7 +1327,7 @@
                 html += `<div class="bed-card"><div style="display:flex;align-items:center;gap:8px;">${icon}<div><div class="bed-name">${d.name}</div><div class="bed-desc">${d.desc}</div></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><span style="color:#b45309;font-weight:bold;">${d.price} 两</span><button class="bed-btn" onclick="buyBedroomItem('${id}')">购买</button></div></div>`;
             });
             html += `</div><div style="margin-top:10px;font-size:12px;color:#8b7aa8;">行动点每旬自动恢复 ${BEDROOM_AP_MAX} 点；用不完不会留到下个时段。用膳服药不耗行动点；寝居练习和外出活动各耗 1 点。</div>`;
-            html += `<div style="margin-top:10px;"><button class="bed-btn" style="width:100%; padding:10px; background:linear-gradient(135deg,#4c1d95,#7e22ce); color:#fff; font-weight:bold; font-size:14px;" onclick="openIntriguePanel()">🕯️ 后宫暗线 · 造谣 / 挑拨 / 下毒</button></div>`;
+            html += `<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"><button class="bed-btn" style="width:100%; padding:10px; background:linear-gradient(135deg,#ec4899,#be185d); color:#fff; font-weight:bold; font-size:14px;" onclick="document.getElementById('bedroom-modal').classList.remove('active');hostBanquet()">🏮 筹办后妃筵席（选规格与宾客，1 行动点）</button><button class="bed-btn" style="width:100%; padding:10px; background:linear-gradient(135deg,#4c1d95,#7e22ce); color:#fff; font-weight:bold; font-size:14px;" onclick="openIntriguePanel()">🕯️ 后宫暗线 · 造谣 / 挑拨 / 下毒</button></div>`;
             box.innerHTML = html;
         }
 
@@ -1693,8 +1693,11 @@
         };
         const POISON_ITEM_IDS = ['poison_dufangrong', 'poison_hongshefen', 'poison_hedinghong', 'poison_gzn'];
 
+        window.isNoIntrigueNpc = function (h) {
+            return !!(h && h.name === '朴敏珠');
+        };
         function getIntrigueTargets() {
-            return (gameState.harem || []).map((h, idx) => ({ h: h, idx: idx })).filter(x => x.h && canNpcBeSummoned(x.h));
+            return (gameState.harem || []).map((h, idx) => ({ h: h, idx: idx })).filter(x => x.h && !window.isNoIntrigueNpc(x.h) && canNpcBeSummoned(x.h));
         }
         function getIntrigueChance(h, base) {
             const p = Number(statsConfig.cunning && statsConfig.cunning.v) || 0;
@@ -1702,12 +1705,13 @@
             return Math.max(0.08, Math.min(0.92, base + (p - t) / 2500));
         }
         function getTargetFriend(h) {
-            if (!h || !h.relations) return null;
+            if (!h || !h.relations || window.isNoIntrigueNpc(h)) return null;
             let best = null, bestScore = 19;
             Object.keys(h.relations).forEach(name => {
+                if (name === '朴敏珠') return;
                 const score = Number(h.relations[name]) || 0;
                 if (score > bestScore) {
-                    const f = (gameState.harem || []).find(x => x.name === name && !x.isDead);
+                    const f = (gameState.harem || []).find(x => x.name === name && !x.isDead && !window.isNoIntrigueNpc(x));
                     if (f) { best = f; bestScore = score; }
                 }
             });
@@ -1830,7 +1834,7 @@
 
         function playIncite() {
             const h = gameState.harem && gameState.harem[currentIntrigueTarget];
-            if (!h || h.isDead) return;
+            if (!h || h.isDead || window.isNoIntrigueNpc(h)) return;
             const info = getTargetFriend(h);
             if (!info) { showToast('她目前没有交好的对象，挑拨不起来。'); return; }
             if (!spendBedroomAp(1)) return;
@@ -1998,8 +2002,8 @@
             { match: '御膳房', name: '御膳房', icon: '🍲', activities: [
                 { icon: '🥣', name: '试尝新菜', desc: '1 行动点：御厨请你试菜，体质 +10，有时还会打包一份点心。', action: 'doImperialKitchenTaste()' }
             ] },
-            { match: '御书房', name: '御书房', icon: '📖', activities: [
-                { icon: '🖌️', name: '伴驾研墨', desc: '1 行动点：在御书房为皇上研墨伴读，得圣宠与威望。', action: 'doStudyAttendance()' }
+            { match: '皇帝寝宫', name: '圣宸宫', icon: '📖', activities: [
+                { icon: '🖌️', name: '伴驾研墨', desc: '1 行动点：在圣宸宫为皇上研墨伴读，得圣宠与威望。', action: 'doStudyAttendance()' }
             ] },
             { match: '太医院', name: '太医院', icon: '🌿', activities: [
                 { icon: '🩺', name: '请平安脉', desc: '1 行动点：太医为你请脉，调养体质；有孕时还会告诉你胎象。', action: 'doImperialPulse()' }
@@ -2110,7 +2114,7 @@
             gameState.favor = Math.min(100, (Number(gameState.favor) || 0) + bonus);
             if (document.getElementById('favor-val')) document.getElementById('favor-val').innerText = gameState.favor;
             addPrestige(gameState, 1);
-            finishSceneActivity(`🖌️ 你在御书房为皇上研墨伴读：圣宠 +${bonus}，威望 +1。`);
+            finishSceneActivity(`🖌️ 你在圣宸宫为皇上研墨伴读：圣宠 +${bonus}，威望 +1。`);
         }
         function doImperialPulse() {
             if (!spendBedroomAp(1)) return;
@@ -2217,7 +2221,7 @@
         // 找出真正交恶的妃嫔对（双方关系都跌到阈值以下才算有旧怨）
         function getHaremHostilePairs(minScore) {
             const banned = ['冷宫', '庶人', '废妃', '废后', '罪妾'];
-            const living = (gameState.harem || []).filter(h => h && !h.isDead && !banned.includes(h.rank) && !String(h.rank || '').includes('👻'));
+            const living = (gameState.harem || []).filter(h => h && !h.isDead && !window.isNoIntrigueNpc(h) && !banned.includes(h.rank) && !String(h.rank || '').includes('👻'));
             const pairs = [];
             for (let i = 0; i < living.length; i++) {
                 for (let j = i + 1; j < living.length; j++) {
@@ -2231,8 +2235,8 @@
             return pairs;
         }
 
-        const MORE_EVENTS = {'默认': ['认错了人|一个小太监迎面行礼，叫出的却是别人的封号。', '掉落的手帕|地上有一方绣帕，角上绣着半个“安”字。', '突来的急雨|一阵急雨打下来，檐下另一个避雨的宫女欲言又止。'], '御花园': ['秋千上的人|无人的秋千还在轻轻晃着，坐板上留着一朵刚摘的花。', '折断的花枝|一株名贵的牡丹被人折断，花匠吓得跪在地上。'], '御膳房': ['加急的甜汤|不知哪宫深夜要甜汤，还特意嘱咐不许记档。', '偷师的小厨娘|一个小厨娘躲在灶后练雕花，见了你慌忙藏起萝卜。'], '御书房': ['打翻的砚台|屋里传来一声脆响，小太监捧着碎砚台面如土色。', '候见的大人|一位老臣在廊下等了许久，手里的折子攥得发皱。'], '太医院': ['改过的药方|案上的药方有一味药被涂改过。', '讨药的宫女|一个宫女红着眼求药，却不肯说是给谁的。'], '观星台': ['流星|一颗流星划过，值守的小吏脸色忽然变了。', '遗下的铜钱|石案上摆着三枚铜钱，像一卦只算到一半。'], '普陀山': ['签筒落签|你经过签筒时，一支签自己掉了出来。', '扫阶的老僧|老僧扫着落叶，忽然说你眼下有一桩心事。'], '私密宅院': ['冷掉的茶|屋里摆着两盏茶，一盏还没动过。', '墙外脚步|墙外的脚步声停在门前，过了很久才离开。'], '宣政殿外': ['争执的大人|两位官员为边关粮饷争得面红耳赤。', '迷路的公子|一位随父进宫的年轻公子向你问路。'], '宣政殿': ['御座旁的纸条|洒扫宫人从地上拾起一张揉皱的纸条。', '失手的宫人|擦拭香炉的小宫人打翻了香灰，急得快哭了。'], '储秀宫': ['夜里的脂粉|两名秀女为一盒脂粉起了口角。', '嬷嬷的名册|嬷嬷的名册摊着，有个名字被朱笔圈了两遍。'], '掖庭': ['藏起的馒头|一个瘦小宫女把半个馒头藏进袖中。', '旧宫人的歌|洗衣的老宫人哼着一支早已没人唱的曲子。'], '圣宸宫': ['打盹的内侍|守门内侍靠着柱子打盹，殿门虚掩着。', '旧香囊|榻边落着一只褪色的香囊，内侍说谁也不许动。'], '京城学堂': ['被罚的学子|一个学子顶着书站在门外，偷偷朝你眨眼。', '墙上的诗|墙上新题了半首诗，众人围着猜是谁写的。'], '京城酒楼': ['赖账的书生|书生掏遍衣袖，只摸出一枚旧印章。', '雅间琴声|楼上雅间传来琴声，弹到一半忽然断了。'], '布坊': ['争布的夫人|两位夫人同时看中最后一匹烟霞纱。', '夹层里的信|布匹夹层里掉出一张字条。'], '珠宝店': ['当掉的金簪|一个蒙面女子匆匆当掉一支宫制金簪。', '打眼的玉镯|掌柜对着一只玉镯叹气，说怕是收了假货。'], '香料铺': ['打翻的香粉|香粉撒了一地，一位客人连打喷嚏。', '不署名的订单|掌柜念叨着一张只写了时辰的订单。'], '太乐坊': ['偷练的舞伎|一个舞伎在偏院反复练同一个旋身。', '换掉的舞衣|领舞的衣裳不知被谁剪了一道口子。'], '重华宫': ['逃学的皇嗣|书案下藏着个小身影，冲你比了个噤声。', '太傅的戒尺|太傅的戒尺不见了，满屋学童一脸无辜。'], '奉天楼': ['熄灭的长明灯|一盏长明灯忽然灭了，守楼人慌忙去点。', '台阶上的药渣|台阶角落倒着一小堆药渣。'], '太液池': ['惊起的水鸟|水鸟扑棱棱飞起，芦苇后似乎有条小船。', '钓鱼的内侍|一个内侍偷偷垂钓，见了你差点掉进水里。'], '沁芳亭': ['未下完的棋|石桌上摆着残局，黑子只差一步。', '亭柱刻字|亭柱内侧刻着两个小字，被人刮去了一半。']};
-        const VAGUE_EVENTS = {'默认': ['有人唤你|身后有人轻轻唤了你一声。', '半开的门|旁边一扇门虚掩着，里面似乎有动静。'], '御花园': ['花丛轻响|花丛深处窸窣响了一阵。', '远处的笛声|不知何处传来断断续续的笛声。'], '灯会': ['人群中的背影|灯影里闪过一个有些眼熟的背影。', '递来的灯|有人把一盏灯塞进你手里，转身就走。'], '御膳房': ['多出的食盒|门边放着一只没人认领的食盒。', '忽然安静|你一进门，里头的说笑声停了。'], '御书房': ['屏风之后|屏风后传来一声轻咳。', '压着的信|书册下露出信笺的一角。'], '太医院': ['帘后人影|药帘后坐着一个看不清脸的人。', '深夜的药炉|角落一只药炉还温着。'], '观星台': ['台上有人|石阶尽头早已站着一个人。', '异样的天色|天边的颜色有些说不出的古怪。'], '普陀山': ['钟声之后|钟声刚停，有人从殿后走了出来。', '岔路口|山路分作两条，一条上留着新脚印。'], '私密宅院': ['一盏亮灯|本该无人的屋里亮着灯。', '桌上的匣子|桌上多了一只上锁的小匣。'], '宣政殿外': ['欲言又止|有人在阶下看了你许久，似乎有话要说。', '匆匆的脚步|一个内侍抱着什么从你身边快步走过。'], '宣政殿': ['空殿回声|空荡的大殿里响起另一个脚步声。', '帷幔微动|没有风，帷幔却动了一下。'], '储秀宫': ['窗下细语|窗下有人低声说着什么。', '多出的包袱|廊下放着一个没有名牌的包袱。'], '掖庭': ['招手的人|墙角有人朝你招了招手。', '紧闭的屋子|最里间的屋子传来一声响动。'], '圣宸宫': ['传话的内侍|一个内侍走来，神色有些为难。', '案上的物件|案上放着一件不像皇上会用的东西。'], '京城学堂': ['空座位|最后排留着一张摊开书的空座。', '先生相请|先生忽然请你到后堂说话。'], '京城酒楼': ['送来的酒|小二端来一壶你没有点的酒。', '楼梯上的人|楼梯上有人停下脚步，回头看你。'], '布坊': ['里间有请|掌柜悄声说里间有人想见你。', '熟悉的花样|一匹布上的绣样让你觉得眼熟。'], '珠宝店': ['盯着你看|一位客人的目光落在你身上很久。', '匣中之物|掌柜神秘地推来一只锦匣。'], '香料铺': ['似曾相识的香|一缕香气让你想起了什么。', '后院动静|后院传来瓷器碎裂的声音。'], '太乐坊': ['无人的乐声|空屋里传出琵琶声。', '幕后的人|帘幕下露出一截衣角。'], '重华宫': ['拉住衣角|一只小手忽然拉住了你的衣角。', '门内的哭声|偏室里传来低低的哭声。'], '奉天楼': ['楼上脚步|本该无人的楼上传来脚步声。', '系错的红绸|一条红绸上写着你认得的字。'], '太液池': ['水面倒影|水中倒影里，你身后似乎多了一个人。', '靠岸的小船|一条空船慢慢漂到岸边。'], '沁芳亭': ['亭中背影|亭里有人背对着你坐着。', '石下之物|石凳下露出一角东西。']};
+        const MORE_EVENTS = {'默认': ['认错了人|一个小太监迎面行礼，叫出的却是别人的封号。', '掉落的手帕|地上有一方绣帕，角上绣着半个“安”字。', '突来的急雨|一阵急雨打下来，檐下另一个避雨的宫女欲言又止。'], '御花园': ['秋千上的人|无人的秋千还在轻轻晃着，坐板上留着一朵刚摘的花。', '折断的花枝|一株名贵的牡丹被人折断，花匠吓得跪在地上。'], '御膳房': ['加急的甜汤|不知哪宫深夜要甜汤，还特意嘱咐不许记档。', '偷师的小厨娘|一个小厨娘躲在灶后练雕花，见了你慌忙藏起萝卜。'], '太医院': ['改过的药方|案上的药方有一味药被涂改过。', '讨药的宫女|一个宫女红着眼求药，却不肯说是给谁的。'], '观星台': ['流星|一颗流星划过，值守的小吏脸色忽然变了。', '遗下的铜钱|石案上摆着三枚铜钱，像一卦只算到一半。'], '普陀山': ['签筒落签|你经过签筒时，一支签自己掉了出来。', '扫阶的老僧|老僧扫着落叶，忽然说你眼下有一桩心事。'], '私密宅院': ['冷掉的茶|屋里摆着两盏茶，一盏还没动过。', '墙外脚步|墙外的脚步声停在门前，过了很久才离开。'], '宣政殿外': ['争执的大人|两位官员为边关粮饷争得面红耳赤。', '迷路的公子|一位随父进宫的年轻公子向你问路。'], '宣政殿': ['御座旁的纸条|洒扫宫人从地上拾起一张揉皱的纸条。', '失手的宫人|擦拭香炉的小宫人打翻了香灰，急得快哭了。'], '储秀宫': ['夜里的脂粉|两名秀女为一盒脂粉起了口角。', '嬷嬷的名册|嬷嬷的名册摊着，有个名字被朱笔圈了两遍。'], '掖庭': ['藏起的馒头|一个瘦小宫女把半个馒头藏进袖中。', '旧宫人的歌|洗衣的老宫人哼着一支早已没人唱的曲子。'], '圣宸宫': ['打翻的砚台|屋里传来一声脆响，小太监捧着碎砚台面如土色。', '候见的大人|一位老臣在廊下等了许久，手里的折子攥得发皱。', '打盹的内侍|守门内侍靠着柱子打盹，殿门虚掩着。', '旧香囊|榻边落着一只褪色的香囊，内侍说谁也不许动。'], '京城学堂': ['被罚的学子|一个学子顶着书站在门外，偷偷朝你眨眼。', '墙上的诗|墙上新题了半首诗，众人围着猜是谁写的。'], '京城酒楼': ['赖账的书生|书生掏遍衣袖，只摸出一枚旧印章。', '雅间琴声|楼上雅间传来琴声，弹到一半忽然断了。'], '布坊': ['争布的夫人|两位夫人同时看中最后一匹烟霞纱。', '夹层里的信|布匹夹层里掉出一张字条。'], '珠宝店': ['当掉的金簪|一个蒙面女子匆匆当掉一支宫制金簪。', '打眼的玉镯|掌柜对着一只玉镯叹气，说怕是收了假货。'], '香料铺': ['打翻的香粉|香粉撒了一地，一位客人连打喷嚏。', '不署名的订单|掌柜念叨着一张只写了时辰的订单。'], '太乐坊': ['偷练的舞伎|一个舞伎在偏院反复练同一个旋身。', '换掉的舞衣|领舞的衣裳不知被谁剪了一道口子。'], '重华宫': ['逃学的皇嗣|书案下藏着个小身影，冲你比了个噤声。', '太傅的戒尺|太傅的戒尺不见了，满屋学童一脸无辜。'], '奉天楼': ['熄灭的长明灯|一盏长明灯忽然灭了，守楼人慌忙去点。', '台阶上的药渣|台阶角落倒着一小堆药渣。'], '太液池': ['惊起的水鸟|水鸟扑棱棱飞起，芦苇后似乎有条小船。', '钓鱼的内侍|一个内侍偷偷垂钓，见了你差点掉进水里。'], '沁芳亭': ['未下完的棋|石桌上摆着残局，黑子只差一步。', '亭柱刻字|亭柱内侧刻着两个小字，被人刮去了一半。']};
+        const VAGUE_EVENTS = {'默认': ['有人唤你|身后有人轻轻唤了你一声。', '半开的门|旁边一扇门虚掩着，里面似乎有动静。'], '御花园': ['花丛轻响|花丛深处窸窣响了一阵。', '远处的笛声|不知何处传来断断续续的笛声。'], '灯会': ['人群中的背影|灯影里闪过一个有些眼熟的背影。', '递来的灯|有人把一盏灯塞进你手里，转身就走。'], '御膳房': ['多出的食盒|门边放着一只没人认领的食盒。', '忽然安静|你一进门，里头的说笑声停了。'], '太医院': ['帘后人影|药帘后坐着一个看不清脸的人。', '深夜的药炉|角落一只药炉还温着。'], '观星台': ['台上有人|石阶尽头早已站着一个人。', '异样的天色|天边的颜色有些说不出的古怪。'], '普陀山': ['钟声之后|钟声刚停，有人从殿后走了出来。', '岔路口|山路分作两条，一条上留着新脚印。'], '私密宅院': ['一盏亮灯|本该无人的屋里亮着灯。', '桌上的匣子|桌上多了一只上锁的小匣。'], '宣政殿外': ['欲言又止|有人在阶下看了你许久，似乎有话要说。', '匆匆的脚步|一个内侍抱着什么从你身边快步走过。'], '宣政殿': ['空殿回声|空荡的大殿里响起另一个脚步声。', '帷幔微动|没有风，帷幔却动了一下。'], '储秀宫': ['窗下细语|窗下有人低声说着什么。', '多出的包袱|廊下放着一个没有名牌的包袱。'], '掖庭': ['招手的人|墙角有人朝你招了招手。', '紧闭的屋子|最里间的屋子传来一声响动。'], '圣宸宫': ['屏风之后|屏风后传来一声轻咳。', '压着的信|书册下露出信笺的一角。', '传话的内侍|一个内侍走来，神色有些为难。', '案上的物件|案上放着一件不像皇上会用的东西。'], '京城学堂': ['空座位|最后排留着一张摊开书的空座。', '先生相请|先生忽然请你到后堂说话。'], '京城酒楼': ['送来的酒|小二端来一壶你没有点的酒。', '楼梯上的人|楼梯上有人停下脚步，回头看你。'], '布坊': ['里间有请|掌柜悄声说里间有人想见你。', '熟悉的花样|一匹布上的绣样让你觉得眼熟。'], '珠宝店': ['盯着你看|一位客人的目光落在你身上很久。', '匣中之物|掌柜神秘地推来一只锦匣。'], '香料铺': ['似曾相识的香|一缕香气让你想起了什么。', '后院动静|后院传来瓷器碎裂的声音。'], '太乐坊': ['无人的乐声|空屋里传出琵琶声。', '幕后的人|帘幕下露出一截衣角。'], '重华宫': ['拉住衣角|一只小手忽然拉住了你的衣角。', '门内的哭声|偏室里传来低低的哭声。'], '奉天楼': ['楼上脚步|本该无人的楼上传来脚步声。', '系错的红绸|一条红绸上写着你认得的字。'], '太液池': ['水面倒影|水中倒影里，你身后似乎多了一个人。', '靠岸的小船|一条空船慢慢漂到岸边。'], '沁芳亭': ['亭中背影|亭里有人背对着你坐着。', '石下之物|石凳下露出一角东西。']};
         // ORIGINAL_LOCATION_SEEDS:START
         // 经参考原文逐句核验的日常种子；“原创扩展”地点不会误用这些句子。
         const ORIGINAL_LOCATION_SEEDS = {"御花园":[{"title":"御花园独绝的景致","text":"御花园的美景可谓是宫中独有，堪称天下一绝。","source":"MapsEvents/后宫游玩.txt:16"},{"title":"太后在御花园叫住你","text":"正四处走走，散散心，却忽闻身后有人叫你，回首看去，竟是太后，而唤你的人，竟然是太后的宫女。","source":"MapsEvents/景地事件.txt:133"},{"title":"千鲤池的游鱼","text":"看着池里无拘无束地游动着的鱼儿们……","source":"MapsEvents/后宫游玩.txt:31"},{"title":"玉烟亭小憩","text":"当在御花园中散步疲惫后，便可至玉烟亭中休憩。","source":"MapsEvents/后宫游玩.txt:82"},{"title":"清凉静雅的玉烟亭","text":"不同于御花园中各种繁华的景色，清凉静雅的玉烟亭也是别有独特之处。","source":"MapsEvents/后宫游玩.txt:85"},{"title":"花间阁的奇花","text":"天下花卉之珍奇者，皆在御花园。御花园花卉之珍奇者，皆在花间阁。","source":"MapsEvents/后宫游玩.txt:100"}],"太液池":[{"title":"宫中第一大湖","text":"太液池是宫中第一大湖泊。","source":"MapsEvents/后宫游玩.txt:199"},{"title":"太液池的水天与气象","text":"一望无际，水流清澈，景致宏伟大气。让人陶醉其中。","source":"MapsEvents/后宫游玩.txt:202"},{"title":"水天一色","text":"远处的河水和天空渐渐融为了一体。这是怎样神奇的景色啊……","source":"MapsEvents/后宫游玩.txt:217"},{"title":"梦中的蓬莱","text":"蓬莱岛是太祖登基后按照梦中的蓬莱仙洲建造的。的确宛如仙境一般梦幻飘渺……","source":"MapsEvents/后宫游玩.txt:232"},{"title":"萋霜亭的花香","text":"萋霜亭的空气中都弥漫着花的馥郁馨香。","source":"MapsEvents/后宫游玩.txt:247"},{"title":"水上落花","text":"然而看着水面漂浮的落花，却让心中又不禁生出几分感伤。","source":"MapsEvents/后宫游玩.txt:250"}],"掖庭":[{"title":"李公公面前的两个宫女官司","text":"没走几步，就听到前面有嘈杂的声音，走近一看，才知是两个宫女围着李公公各执一词，非要争个对错。","source":"MapsEvents/掖廷_闲逛.txt:47"},{"title":"路边跪求的掖廷宫女","text":"刚没走几步，却听到身边传来一阵细微的哭声。回头才看到一个掖廷宫女打扮的女孩儿跪倒在地，畏惧却又一脸期待地看着你。","source":"MapsEvents/掖廷_闲逛.txt:156"},{"title":"说笑的宫女让心情愉快","text":"遇到几个宫女在掖廷说笑，正好碰见你，说了几句阿谀奉承的话，让人心情愉快。","source":"MapsEvents/掖廷_闲逛.txt:451"}],"太医院":[{"title":"门前惹眼的男子（容予初见）","text":"走进门内，便看到一个男子的身影，在一众穿着太医院服制的人当中甚是打眼。","source":"MapsEvents/太医院.txt:17"},{"title":"闲逛太医院：药味与忙碌","text":"太医院内充斥着淡淡的苦药味，医官们进进出出，忙碌不暇。","source":"MapsEvents/太医院.txt:719"},{"title":"闲逛太医院：无人注意","text":"虽然此处甚少有妃嫔来往，但你的出现并未引起旁人的注意。","source":"MapsEvents/太医院.txt:722"}],"重华宫":[{"title":"重华宫空无一人","text":"如今重华宫中空无一人。","source":"MapsEvents/重华宫_随意看看.txt:15"},{"title":"孩子们认真上课","text":"孩子们都在认真上课，没有什么特别的动静。","source":"MapsEvents/重华宫_随意看看.txt:152"},{"title":"院外传来喧闹声","text":"殿外的院子里传来一阵喧闹声。","source":"MapsEvents/重华宫_随意看看.txt:723"}],"建章宫":[{"title":"精敏线：太后逗文鸟","text":"（太后正训练着她养的文鸟，那文鸟生性十分乖巧，太后唤它往哪就往哪。）","source":"太后/建章宫_精敏.txt:126"},{"title":"宽和线：太后赏金鱼","text":"进去便见太后正让宫女拿着一水盆，走近细看，里头竟然是好几条金鱼。","source":"太后/建章宫_宽和.txt:283"},{"title":"避世线：太后的鹦鹉","text":"只见一鹦鹉在那一直念叨着吉祥祝福的话，想来是皇上训好送给太后的。","source":"太后/建章宫_避世.txt:191"},{"title":"擅权线：太后饮茶","text":"太后今日看起来有些不愉快，随意地倚在椅子上，时不时便喝一口茶。","source":"太后/建章宫_擅权.txt:140"}],"圣宸宫":[{"title":"赵公公的奉承","text":"瞧您说的，以您的资质，迟早会得到皇上宠爱的！","source":"MapsEvents/圣宸宫.txt:160"},{"title":"非正二品无召不得入","text":"圣宸宫非正二品以上，无召不得入，这是宫里的规矩，奴才也没有办法。","source":"MapsEvents/圣宸宫.txt:212"},{"title":"皇上现在不想被打扰","text":"皇上现在不想被打扰。请恕奴才不能替您将东西送进去了。","source":"MapsEvents/圣宸宫.txt:470"}],"太乐坊":[{"title":"大司乐：报名宴会表演仅限本月","text":"报名宴会表演仅限本月，请您尽快做出决定。","source":"MapsEvents/大司乐.txt:121"},{"title":"大司乐：已记录在册","text":"已为您记录在册，接下来三个月还请您多加准备。","source":"MapsEvents/大司乐.txt:63"},{"title":"大司乐：宴会献艺提示","text":"（提示：若宴会当日没有赴宴或是完成度不足100，都会造成负面效果。）","source":"MapsEvents/大司乐.txt:66"}],"宣政殿":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}],"上林苑":[{"title":"上林苑的清幽","text":"不同于百花争艳的御花园，上林苑环境清幽。更能让人得到内心的一片宁静。","source":"MapsEvents/后宫游玩.txt:115"},{"title":"紫竹林","text":"宫中的紫竹不仅美观，对人的身心也有很大的疗效。","source":"MapsEvents/后宫游玩.txt:130"},{"title":"疏影园的由来","text":"疏影横斜水清浅，暗香浮动月黄昏。","source":"MapsEvents/后宫游玩.txt:145"},{"title":"冬日梅花","text":"不与百花争春，冬日凌寒自妍。","source":"MapsEvents/后宫游玩.txt:163"},{"title":"清羽台远眺","text":"清羽台地处偏僻，然而景色却十分宏伟。","source":"MapsEvents/后宫游玩.txt:181"}],"奉天楼":[{"title":"陪太后在望仙殿为国运祈福","text":"同太后一起在望仙殿为国运祈福。","source":"MapsEvents/望仙殿.txt:56"},{"title":"遇见妃嫔，各自祈福","text":"闲聊几句，各自前往殿中祈福。","source":"MapsEvents/望仙殿.txt:118"},{"title":"跪于殿中祈福","text":"跪于殿中祈福，感觉心平气和，浑身轻盈。","source":"MapsEvents/望仙殿.txt:167"},{"title":"国师的开价","text":"起价一千两，四千银子封顶，非结怨之人双倍。若您起了心思，来观仙台找在下便是。","source":"MapsEvents/观仙台.txt:90"},{"title":"净思堂静心自省","text":"沐浴在淡淡檀香和悠长祀乐之中，手持素笺，跪坐堂前，垂眸凝神，念及过往种种，仿若耳畔传来声声诘问……起初心绪万千，恍惚间终是愈沉愈远。","source":"MapsEvents/净思堂.txt:20"},{"title":"许愿后的缥缈之声","text":"当你许下愿望之后，隐隐约约一个声音，仿佛来自天边，又近在耳畔，空灵缥缈，不知是男是女，是老是少，甚至连话语也听不分明。","source":"MapsEvents/旅祀大典.txt:163"},{"title":"许愿后心境平静","text":"但只觉得心境莫名平静祥和。","source":"MapsEvents/旅祀大典.txt:166"}],"宣政殿外":[{"title":"宣政殿空无一人","text":"宣政殿空无一人，殿外有侍卫把守。","source":"MapsEvents/宣政殿.txt:184"},{"title":"郭必恩守在散朝必经之地","text":"卑职所把守之处，正是大臣门上下朝的必经之地，因此对当日朝堂上所议之事亦可有所听闻。","source":"MapsEvents/宣政殿.txt:88"},{"title":"早朝时间","text":"如今正是早朝的时间……","source":"MapsEvents/宣政殿_前朝.txt:44"}]};
@@ -2326,7 +2330,8 @@
                 '宣政殿': [{ icon: '📜', title: '殿角的低语', text: '两名内侍在柱后说起今日朝上的一道折子，见你走近便住了口。' }],
                 '储秀宫': [{ icon: '🌷', title: '躲着哭的秀女', text: '廊角有个年轻姑娘攥着帕子掉眼泪，说是母亲给的簪子不见了。' }],
                 '掖庭': [{ icon: '🧺', title: '井边的争执', text: '两个浣衣宫女为一件洗破的衣裳争得面红耳赤，管事嬷嬷正往这边来。' }],
-                '圣宸宫': [{ icon: '🕯️', title: '未熄的灯', text: '偏殿还亮着一盏灯，案上摊着一幅画了一半的山水。' }],
+                '圣宸宫': [{ icon: '📜', title: '御案下的旧折', text: '你在圣宸宫外的廊下捡到半卷被风吹落的折子，朱批还没干，末了只写着“此事再查”四个字。折角被人仔细折过。' },
+                    { icon: '🖌️', title: '未干的墨迹', text: '窗边的宣纸上落着半句诗，墨迹未干。镇纸下还压着一根不属于你的发丝。' }, { icon: '🕯️', title: '未熄的灯', text: '偏殿还亮着一盏灯，案上摊着一幅画了一半的山水。' }],
                 '京城学堂': [{ icon: '🪁', title: '墙头的少年', text: '一个少年从墙头跳下来，怀里的书撒了一地。' }],
                 '京城酒楼': [{ icon: '🍶', title: '邻桌的话', text: '邻桌客人压低声音说起宫里的事，提到了一个你熟悉的姓氏。' }],
                 '布坊': [{ icon: '🧵', title: '订错的料子', text: '掌柜捧着一匹明黄暗纹的缎子发愁，说订货的人再没来过。' }],
@@ -2352,10 +2357,6 @@
                 '御膳房': [
                     { icon: '🥟', title: '少了一碟点心', text: '蒸笼掀开，白雾里少了一碟刚出锅的枣泥酥。御厨急得直擦汗，灶台边却留着一小串不属于御膳房的脚印。' },
                     { icon: '🍲', title: '炉上的药膳', text: '小炉上煨着一盅药膳，咕嘟咕嘟冒着泡，气味清甜里带着一点不合时宜的苦。守炉的小宫女不知去了哪儿。' }
-                ],
-                '御书房': [
-                    { icon: '📜', title: '御案下的旧折', text: '你在御书房外的廊下捡到半卷被风吹落的折子，朱批还没干，末了只写着“此事再查”四个字。折角被人仔细折过。' },
-                    { icon: '🖌️', title: '未干的墨迹', text: '窗边的宣纸上落着半句诗，墨迹未干。镇纸下还压着一根不属于你的发丝。' }
                 ],
                 '太医院': [
                     { icon: '🌿', title: '药柜暗格', text: '太医院最里头的药柜有一格虚掩着，里面放着半包没贴签的药材，气味微苦。你叫了两声，院里竟无人应声。' },
@@ -2803,7 +2804,7 @@
 
         const bgMap = {
             "宣政殿": "https://i.postimg.cc/nzRWw6wT/huang-di-hui-ke-ting.jpg", "女主卧室": "https://i.postimg.cc/Dzy0rGVr/gu-feng-chang-jing-wo-shi.jpg",
-            "皇帝寝宫": "https://i.postimg.cc/yNb10rXt/huang-di-qin-gong-bai-tian-ban-ben.jpg", "后宫闲聊处": "https://i.postimg.cc/6p4Y98bZ/后宫闲聊处.jpg",
+            "皇帝寝宫": "https://i.postimg.cc/XYBQVr1X/御书房.jpg", "后宫闲聊处": "https://i.postimg.cc/6p4Y98bZ/后宫闲聊处.jpg",
             "太医院": "https://i.postimg.cc/c4GqXWkw/tai-yi-yuan.png", "嫔妃豪华内殿1": "https://i.postimg.cc/qM51Vswk/嫔妃豪华内殿1.jpg",
             "御花园夜晚": "https://i.postimg.cc/3Jct5X13/室内庭园.jpg", "宫女房间": "https://i.postimg.cc/0yKc8zXC/宫女房间.jpg",
             "宫门": "https://i.postimg.cc/g2LNYxts/宫门.jpg", "御花园白天1": "https://i.postimg.cc/YCLbpvDN/小院子.jpg",
@@ -3380,7 +3381,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 gameState.enemyName = ''; gameState.enemyReason = ''; gameState.friendName = '';
                 if (gameState.startMode === 'nilang') {
                     gameState.rank = '答应'; gameState.prestige = getRankNeed('答应'); gameState.shiqin = 1;
-                    const enemy = [...gameState.harem].filter(h => h.rank !== '皇后').sort((a, b) => getRankIndex(b.rank) - getRankIndex(a.rank) || (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
+                    const enemy = [...gameState.harem].filter(h => h.rank !== '皇后' && !window.isNoIntrigueNpc(h)).sort((a, b) => getRankIndex(b.rank) - getRankIndex(a.rank) || (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
                     if (enemy) {
                         enemy.affection = Math.min(Number(enemy.affection) || 0, -60);
                         enemy.isEnemy = true;
@@ -3671,7 +3672,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }
 
             if (gameState.harem && gameState.harem.length > 0) {
-                let livingHarem = gameState.harem.filter(h => !h.isDead && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
+                let livingHarem = gameState.harem.filter(h => h && !h.isDead && !window.isNoIntrigueNpc(h) && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
                 
                 livingHarem.forEach(h => {
                     // ✨ 核心修复：0 是病危预告，负数才是真死，1和2绝对不报！
@@ -3686,7 +3687,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                     }
                 });
 
-                livingHarem = gameState.harem.filter(h => !h.isDead && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
+                livingHarem = gameState.harem.filter(h => h && !h.isDead && !window.isNoIntrigueNpc(h) && !["冷宫", "庶人", "废妃"].includes(h.rank) && !h.rank.includes("冷宫") && h.rank !== "皇后");
 
                 if (livingHarem.length > 0) {
                     // 承宠/失宠不再在时间推进时额外随机一次（那会和 endDay 的翻牌重复，并把所有宠爱吸走）。
@@ -4002,7 +4003,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             }).join('');
         }
         function canNpcBeSummoned(h) {
-            if (!h || h.isDead) return false;
+            if (!h || h.isDead || window.isNoIntrigueNpc(h)) return false;
             const r = String(h.rank || '');
             if (['冷宫', '庶人', '废妃', '废后', '罪妾'].includes(r) || r.includes('冷宫') || r === '皇后') return false;
             syncNpcStatusTags(h);
@@ -4135,7 +4136,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
                 if (intercepted) return;
             }
             if (mine) { gameState.history.push({role: "user", content: nightEventText}); await requestAI(); }
-            else narrate((chosen ? `皇上今夜去了${chosen.npc.name}那里。` : '皇上今夜独寝。') + '夜色正好，你还可以去一个地方，或直接歇息。');
+            else narrate((chosen ? `宫女轻声禀道：“主子，敬事房传来消息，皇上今夜翻了${chosen.npc.title || ''}${chosen.npc.rank}${chosen.npc.name}的牌子。”` : '宫女轻声禀道：“主子，皇上今夜政务繁忙，独寝了。”') + '夜色正好，你还可以去一个地方，或直接歇息。');
         }
         async function endDay() {
             if (gameState.dayStep === 'night' || gameState.dayStep === 'locked') return nextDay();
@@ -4269,7 +4270,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             if(gameState.currentLoc === "观星台") encounterHints += "【命运触发】玩家来到了观星台，请务必安排国师【司星沉】出场并与玩家互动。\n";
             if(gameState.currentLoc === "普陀山" && !huli.isKnown) encounterHints += "【命运触发】玩家来到了普陀山，请务必安排天真纯欲的粉尾狐妖【晏洵】迷路初遇玩家。\n";
             else if(huli.isKnown && ["京城街道","京城酒楼","布坊","珠宝店","香料铺","京城学堂"].includes(gameState.currentLoc)) encounterHints += "【命运触发】玩家在宫外，极大概率偶遇黏人的粉尾狐妖【晏洵】。\n";
-            if((gameState.month === 6 || gameState.month === 12) && ["御花园白天1","御花园白天2","御书房","太医院","宫门"].includes(gameState.currentLoc)) encounterHints += "【命运触发】现在是回京述职的月份，玩家在宫内极大概率偶遇阳光修狗将军【萧铎】。\n";encounterHints += "【寻常偶遇】若未触发上述命运事件且在宫内走动，请务必从【后宫名单】中挑一位或多位妃嫔与玩家偶遇、宫斗或闲聊，绝对不要每次都遇到皇帝！\n";
+            if((gameState.month === 6 || gameState.month === 12) && ["御花园白天1","御花园白天2","皇帝寝宫","圣宸宫","太医院","宫门"].includes(gameState.currentLoc)) encounterHints += "【命运触发】现在是回京述职的月份，玩家在宫内极大概率偶遇阳光修狗将军【萧铎】。\n";encounterHints += "【寻常偶遇】若未触发上述命运事件且在宫内走动，请务必从【后宫名单】中挑一位或多位妃嫔与玩家偶遇、宫斗或闲聊，绝对不要每次都遇到皇帝！\n";
 
             (gameState.harem || []).forEach(h => { if (Number(h.age) < 18) h.age = 18; }); // 旧存档同步
             let extraRules = "";
@@ -4298,7 +4299,7 @@ function rollEmpPersonality() { document.getElementById('emp-personality-val').i
             ensureGuoshi();
             extraRules += `【国师司星沉】年二十三，双腿健全，行走如常（此前剧情里的轮椅、残疾、阴湿病娇设定一律作废）。他出身观星世家，自己并不信天象神佛，是被迫进宫做国师的。见人说人话、见鬼说鬼话，为了活命处处谨慎；私下也有七情六欲，会动心、会犹豫。他不偏执、不掌控、不囚禁任何人。他也掌管奉天楼事务，郑思檀（阿檀）的事由他经手；他自称“在下”。\n`;
             extraRules += `【国师衣着】他本旬穿${gameState.guoshiBlack ? '黑衣，垂眸低首' : '白衣'}。平时穿白衣；只有他心情很差或出了大事时，才单独输出一行 [国师黑衣] 换装，换后本旬不再换回。\n`;
-            extraRules += `【核心设定】皇后朴敏珠是太后族亲，潜邸时便是福晋，但与皇帝毫无感情、相敬如宾。她性子温软、不参与宫斗、极度渴望宫墙外的自由。最重要的是，她是女同，唯独对玩家充满极致的温柔与爱意。她有四套常服：紫衣、红衣、黑白华服、黑金锦袍。本旬她的服饰固定为【${queenOutfit ? queenOutfit.name : '紫衣'}】，一旬之内不得更换（仅供你保持立绘/画面连贯，除非玩家主动问起，不要主动描写她今日穿什么颜色，更不要用括号单独标注颜色）。\n`;
+            extraRules += `【核心设定】皇后朴敏珠是太后族亲，潜邸时便是福晋，但与皇帝毫无感情、相敬如宾。她性子温软、绝不参与任何宫斗（任何随机冲突、争宠、陷害、挑衅、刁难都绝不可把她卷入）、极度渴望宫墙外的自由。最重要的是，她是女同，唯独对玩家充满极致的温柔与爱意。她有四套常服：紫衣、红衣、黑白华服、黑金锦袍。本旬她的服饰固定为【${queenOutfit ? queenOutfit.name : '紫衣'}】，一旬之内不得更换（仅供你保持立绘/画面连贯，除非玩家主动问起，不要主动描写她今日穿什么颜色，更不要用括号单独标注颜色）。\n`;
             extraRules += "【红牌警告：严禁霸王硬上弓】无论NPC对玩家好感多高，严禁主动描写任何直接的性行为或强迫侍寝！必须发乎情止乎礼。只有在玩家主动勾引或同意后才可顺水推舟。\n";
             extraRules += "【红牌警告：情绪稳定与合理宫斗】皇上和高位妃嫔必须保持上位者的体面与情绪稳定！严禁动辄暴怒让人“滚”或滥用极刑(如拔舌、杖毙)。惩罚必须与错误匹配，保留妃嫔人权！\n";
             
@@ -4445,8 +4446,13 @@ ${summaryText}${dowagerText}${royalChildrenText}${haremText}${loversText}${chron
             } else if(/翌日|次日|第二天|转眼|下一旬|十天后|半个月后|几天后/.test(text)) {
                 advanceTimeAndRunSandbox(); 
                 contentText = `[系统：时间流转，现为${periods[gameState.period]}] 玩家：` + text;
-            } 
-            // --- 👆 全新：支持大规模时间跨度跳跃引擎 👆 --- 
+            }
+            // --- 👆 全新：支持大规模时间跨度跳跃引擎 👆 ---
+            // 若玩家在聊天中提及时段（清晨/中午/傍晚/夜晚等），同步切换右上角时段与画面光影
+            if (typeof window.syncTimeSlotFromChat === 'function') {
+                const switchedLabel = window.syncTimeSlotFromChat(text);
+                if (switchedLabel) contentText = `[当前时段已切换为：${switchedLabel}] ` + contentText;
+            }
             if (draftDue()) { displayDialogue(gameState.playerName, text); startDraft(); return; }
             
             if(/去|前往|回|到|离开|移步/.test(text)) {
@@ -7228,6 +7234,43 @@ ${recentPlot}
         const t = document.getElementById('game-time');
         if (t) t.innerText = `入宫${gameState.year}年${gameState.month}月 ${periods[gameState.period]} · ${SLOTS[slot()]}`;
     }
+    // 玩家在 AI 聊天中输入时间段（如“夜晚”“傍晚”“中午”“清晨”），立即切换右上角时段与画面光影
+    window.syncTimeSlotFromChat = function (rawText) {
+        const s = String(rawText || '').trim();
+        if (!s) return null;
+        // 排除过去回顾词汇（如“昨晚/昨夜/昨早/前夜”），但保留“次日夜晚/翌日清晨”等推进语义
+        const cleaned = s.replace(/(?:昨|前|昨儿|昨日|前日)(?:个)?(?:晚|晚上|夜|夜里|夜晚|早|早上|清晨|午|中午|傍晚|黄昏)/g, '');
+        const rules = [
+            { idx: 0, re: /(?:清晨|早晨|早上|早间|晨起|拂晓|大早|一早|卯时|辰时)/g },
+            { idx: 1, re: /(?:中午|午间|正午|晌午|午后|下午|午膳|巳时|午时|未时)/g },
+            { idx: 2, re: /(?:傍晚|黄昏|夕阳|日暮|落日|薄暮|晚膳|申时|酉时)/g },
+            { idx: 3, re: /(?:夜晚|晚上|夜里|深夜|夜间|今晚|今夜|入夜|半夜|月夜|夜深|戌时|亥时|子时|丑时)/g }
+        ];
+        let lastPos = -1;
+        let matchedIdx = null;
+        rules.forEach(r => {
+            let m;
+            while ((m = r.re.exec(cleaned)) !== null) {
+                if (m.index >= lastPos) {
+                    lastPos = m.index;
+                    matchedIdx = r.idx;
+                }
+            }
+        });
+        if (matchedIdx === null) return null;
+        gameState.timeSlot = matchedIdx;
+        if (matchedIdx === 3) {
+            if (gameState.dayStep !== 'locked') gameState.dayStep = 'night';
+        } else if (gameState.dayStep === 'night') {
+            gameState.dayStep = 'day';
+        }
+        applyTimeBg();
+        if (typeof tint === 'function') tint();
+        badge();
+        updateBedroomPanelButton();
+        if (typeof autoSave === 'function') autoSave();
+        return SLOTS[matchedIdx];
+    };
     // 一旬：清晨、中午、傍晚各去一处（所有地点一律进入时不推进时间，离开该地点时再推进下一时段或触发翻牌子结算）；夜里还能去一处，离开后进入次日清晨
     function tick(loc) {
         const close = msg => { document.getElementById('map-overlay').classList.remove('active'); document.getElementById('out-map-overlay').classList.remove('active'); if (msg) showToast(msg); return false; };
@@ -7279,7 +7322,7 @@ ${recentPlot}
     }
     function newStory(loc) {
         const s = st(), d = s.done, summer = gameState.month >= 4 && gameState.month <= 6;
-        if (summer && !d.chu && !who('楚欢') && ((loc === '皇帝寝宫' || loc === '御书房') || (slot() === 3 && loc === '御花园白天1')))
+        if (summer && !d.chu && !who('楚欢') && ((loc === '皇帝寝宫' || loc === '圣宸宫') || (slot() === 3 && loc === '御花园白天1')))
             return scene('圣心烦忧', '赵公公说皇上近来烦心：安平侯那位失踪多年的长女寻回来了。她幼时是为赴皇上之约才遭的难。皇上问你怎么看。', [
                 ['“陛下既有旧约，便接她入宫吧。”', () => { d.chu = 1; join('楚欢', '常在', '安平侯长女', 30); st().chuAt = now(); }],
                 ['“往事已矣，陛下三思。”', () => d.chu = -1]]);
@@ -7321,8 +7364,8 @@ ${recentPlot}
             const lines = ['她说从没见过宫墙外的春天。', '她咳着血，却坚持替病中的小太监抄经。', '她问你：喜欢一个人，非要站到他身边吗？', '她把那支为陛下求的签烧了。', '她开始收拾一只旧药箱。', '“我要出宫行善了。能活几日，便救几日。”'];
             return scene('陪伴阿檀', lines[s.acc], [['陪着她', () => { if (++s.acc >= 6) { d.tan = 'gone'; gain('luck', 50); showToast('阿檀出宫了，你的福源上升。'); } }]]);
         }
-        if (d.tan === 'in' && (loc === '太后寝宫' || (loc === '皇帝寝宫' || loc === '御书房')) && !d['ask' + loc]) return scene('为阿檀开口', loc === '太后寝宫' ? '太后拨着佛珠：“一个药罐子，你倒肯替她担干系？”' : '皇上搁下朱笔：“你把别的女子，亲手送到朕身边？”', [
-            ['替她求这一回', () => { d['ask' + loc] = 1; if (loc === '太后寝宫' || gameState.favor > 50) { d.tan = 'joined'; join('郑思檀', '答应', '奉天楼祈福女', (loc === '皇帝寝宫' || loc === '御书房') ? 30 : 10); } else showToast('皇上淡淡一笑，没有应。'); }],
+        if (d.tan === 'in' && (loc === '太后寝宫' || (loc === '皇帝寝宫' || loc === '圣宸宫')) && !d['ask' + loc]) return scene('为阿檀开口', loc === '太后寝宫' ? '太后拨着佛珠：“一个药罐子，你倒肯替她担干系？”' : '皇上搁下朱笔：“你把别的女子，亲手送到朕身边？”', [
+            ['替她求这一回', () => { d['ask' + loc] = 1; if (loc === '太后寝宫' || gameState.favor > 50) { d.tan = 'joined'; join('郑思檀', '答应', '奉天楼祈福女', (loc === '皇帝寝宫' || loc === '圣宸宫') ? 30 : 10); } else showToast('皇上淡淡一笑，没有应。'); }],
             ['还是不提了']]);
         if (j && d.j6 === 1 && !d.j7 && j.affection > 80 && press(j) > 80) return scene('宫外来信', '江海镜把门闩上：“旧友肯接我出去。事若败了，是欺君。你……要拦我吗？”', [
             ['“我替你望风。”', () => { d.j7 = 1; s.leave = now(); }], ['“别走。”', () => { d.j7 = 2; s.leave = now(); like(j, -10); }],
@@ -7344,7 +7387,7 @@ ${recentPlot}
             if (d.tan === 'in') { d.tan = 'dead'; return scene('奉天楼的灯灭了', '三个月到了，没能等来那道册封的旨意。阿檀死在一个很安静的清晨。'); }
             d.tan = 'gone'; gain('luck', 50); return scene('远行', '传话的宫人说，阿檀已经出宫行善去了。');
         }
-        if (c && !d.c2 && gameState.month === 8 && now() > s.chuAt) return scene('中秋惊宴', '中秋宴上，楚欢当众掀了托盘：“这酒里有东西。”满座妃嫔脸色煞白，从此没人再肯同她说话。', [['静观其变', () => { d.c2 = 1; (gameState.harem || []).forEach(h => { if (h !== c && (h.tendency > 50 || /娇纵/.test(h.personality))) { h.relations = h.relations || {}; h.relations['楚欢'] = -40; } }); }]]);
+        if (c && !d.c2 && gameState.month === 8 && now() > s.chuAt) return scene('中秋惊宴', '中秋宴上，楚欢当众掀了托盘：“这酒里有东西。”满座妃嫔脸色煞白，从此没人再肯同她说话。', [['静观其变', () => { d.c2 = 1; (gameState.harem || []).forEach(h => { if (h !== c && !window.isNoIntrigueNpc(h) && (h.tendency > 50 || /娇纵/.test(h.personality))) { h.relations = h.relations || {}; h.relations['楚欢'] = -40; } }); }]]);
         if (j && !d.jd && ((d.j6 === -1 && now() >= (s.beDue || 0)) || (d.j7 && now() > s.leave))) { d.jd = 1; return die(j, '宫人慌张来报：江海镜从高处坠下，没有救回来。案上只剩一卷没题款的画。'); }
     }
 
@@ -7368,20 +7411,13 @@ ${recentPlot}
         moveTo(gameState.myPalace, bgMap[gameState.myPalace]);
     }
     function banquet() {
-        const guests = (gameState.harem || []).filter(h => !h.isDead && !/庶人|已故/.test(h.rank));
-        if (guests.length < 2) return showToast('宫里人太少，办不成宴。');
-        if (gameState.money < 200) return showToast('办宴需要 200 两银子。');
-        if (!spendBedroomAp(1)) return;
-        gameState.money -= 200; addPrestige(gameState, 5);
-        guests.forEach(h => like(h, 3));
-        const [a, b] = [...guests].sort(() => Math.random() - 0.5);
-        const rel = n => { a.relations = a.relations || {}; b.relations = b.relations || {}; a.relations[b.name] = b.relations[a.name] = (a.relations[b.name] || 0) + n; };
-        scene(`${gameState.myPalace}设宴`, `${guests.map(h => h.name).slice(0, 8).join('、')}等应邀而来。酒过三巡，${a.name}忽然将杯子重重一放：“有些人的恩宠，怕是来路不正吧？”${b.name}的脸一下白了。`, [
-            ['出言劝和', () => { rel(5); gain('charisma', 10); }],
-            [`帮${b.name}说话`, () => { like(b, 10); like(a, -10); }],
-            ['端起茶看戏', () => { rel(-15); gain('cunning', 10); }]]);
+        if (typeof window.hostBanquet === 'function' && window.hostBanquet !== banquet) {
+            window.hostBanquet();
+            return;
+        }
+        showToast('请在本宫正殿或寝宫中筹办后妃筵席。');
     }
-    const ACTS = { '御花园白天1': ['赏花', 'charisma'], '御花园夜晚': ['赏月', 'charisma'], '太液池': ['临水静坐', 'charisma'], '太医院': ['学医理', 'intel'], '教坊司': ['练舞', 'dance'], '上书房': ['读书', 'intel'], '御膳房': ['学做点心', 'needle'], '奉天楼': ['祈福', 'luck'], '御书房': ['研墨', 'intel'] };
+    const ACTS = { '御花园白天1': ['赏花', 'charisma'], '御花园夜晚': ['赏月', 'charisma'], '太液池': ['临水静坐', 'charisma'], '太医院': ['学医理', 'intel'], '教坊司': ['练舞', 'dance'], '上书房': ['读书', 'intel'], '御膳房': ['学做点心', 'needle'], '奉天楼': ['祈福', 'luck'], '皇帝寝宫': ['研墨', 'intel'] };
     const act = document.createElement('button');
     act.className = 'bedroom-fab'; act.style.display = 'none'; act.style.transform = 'translateY(-60px)';
     document.getElementById('visit-gift-btn').after(act);
@@ -7409,7 +7445,7 @@ ${recentPlot}
         const loc = gameState.currentLoc, home = loc && loc === gameState.myPalace && !gameState.visiting, a = null;
         act.style.display = 'none';
         act.textContent = home ? '🏮 举办宴会' : a ? `✨ ${a[0]}` : '';
-        act.onclick = home ? banquet : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：${statsConfig[a[1]].name} +10`); autoSave(); } };
+        act.onclick = home ? () => window.hostBanquet() : () => { if (spendBedroomAp(1)) { gain(a[1], 10); showToast(`${a[0]}：${statsConfig[a[1]].name} +10`); autoSave(); } };
     };
     const homeBtn = document.createElement('button');
     homeBtn.className = 'map-btn'; homeBtn.textContent = '回本宫正殿'; homeBtn.onclick = goHome;
@@ -7439,7 +7475,6 @@ ${recentPlot}
         '掖庭': ['帮着做针线', 'needle', '宫人们起初不敢让你动手，后来倒和你聊起了家常。'],
         '皇帝寝宫': ['烹茶静候', 'charm', '水汽漫上来，你把第一盏茶的火候记在了心里。'],
         '太后寝宫': ['抄写经文', 'luck', '一卷经抄完，手腕发酸，心却静了。'],
-        '御书房': ['翻阅藏书', 'intel', '书页间夹着前人的批注，读来颇有意思。'],
         '观星台': ['辨认星宿', 'luck', '你顺着星图找到了北斗，风把衣袖吹得很高。'],
         '沁芳亭': ['亭中小憩', 'charm', '花影落在膝上，难得没有人来打扰。'],
         '京城学堂': ['旁听讲书', 'intel', '先生讲到兴处拍了醒木，满堂学子都抬起头。'],
@@ -7492,11 +7527,11 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         const early = x && s.xAt && gameState.month < 7 && now() - s.xAt < 6;
         if (early && !d.x4 && Math.random() < 0.35) return scene('妃子议论', FULL[Math.random() < 0.5 ? 'x4a' : 'x4b'].t, null) || (d.x4 = 1);
         if (early && !d.x5 && Math.random() < 0.35) return scene('宫人议论', FULL.x5.t, [['出言阻止', () => d.x5 = 2], ['假装没听见', () => d.x5 = 1]], 'x5');
-        if ((loc === '皇帝寝宫' || loc === '御书房') && x && x.favor < 50 && !/妃|嫔/.test(x.rank) && (d.x6 || 0) < 3) return scene('御书房外', FULL.x6a.t, [['走开', () => d.x6 = (d.x6 || 0) + 1]]);
+        if ((loc === '皇帝寝宫' || loc === '圣宸宫') && x && x.favor < 50 && !/妃|嫔/.test(x.rank) && (d.x6 || 0) < 3) return scene('圣宸宫外', FULL.x6a.t, [['走开', () => d.x6 = (d.x6 || 0) + 1]]);
         if (loc === '教坊司' && x && !d.x7 && x.favor < 20 && now() - s.xAt >= 12) return scene('太乐坊学舞', FULL.x7.t, [['记下了', () => d.x7 = 1]]);
         if (loc === '御花园白天1' && x && d.x8 && !d.x9 && x.favor < 20 && gameState.favor > 50) return scene('景点同游', FULL.x9.t, [['故意炫耀', () => { d.x9 = 'me'; s.poisonAt = now() + 3; }], ['假装没看到', () => { d.x9 = 'other'; s.poisonAt = now() + 3; }]], 'x9');
         if (loc === '太后寝宫' && c && !d.c3b && now() - s.chuAt < 12) return scene('建章宫态度', FULL.c3.t, [['垂首听着', () => d.c3b = 1]]);
-        if ((loc === '皇帝寝宫' || loc === '御书房') && c && !d.c4 && gameState.favor > c.favor) return scene('御前碎碎念', FULL.c4.t, [['悄悄退下', () => d.c4 = 1]]);
+        if ((loc === '皇帝寝宫' || loc === '圣宸宫') && c && !d.c4 && gameState.favor > c.favor) return scene('御前碎碎念', FULL.c4.t, [['悄悄退下', () => d.c4 = 1]]);
         if (d.tan === 'in' && loc === '观星台') return scene('观仙台求情', FULL.q4.t, [['请司星沉写举荐折子', () => { d.tan = 'joined'; join('郑思檀', '答应', '奉天楼祈福女', 15); }], ['再想想']]);
     }
     function moreMonthly() {
@@ -7507,7 +7542,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         s.poisonAt = now() + 6;
         if (Math.random() > (100 - x.favor) / 100) return; // 失败且无嫌疑
         if (d.x9 === 'other') {
-            const t = (gameState.harem || []).filter(h => h !== x && !h.isDead && h.favor > 50 && h.rank !== '皇后').sort((a, b) => ((x.relations || {})[a.name] || 0) - ((x.relations || {})[b.name] || 0))[0];
+            const t = (gameState.harem || []).filter(h => h !== x && !h.isDead && !window.isNoIntrigueNpc(h) && h.favor > 50 && h.rank !== '皇后').sort((a, b) => ((x.relations || {})[a.name] || 0) - ((x.relations || {})[b.name] || 0))[0];
             return t && die(t, `${t.name}夜里忽然腹痛不止，没能熬到天亮。太医查不出缘由。`);
         }
         const guard = (d.x2 ? 10 : 0) + (d.x5 === 2 ? 10 : 0) + (d.x7 ? 10 : 0) + (x.affection >= 50 ? 20 : x.affection > 30 ? 10 : 0) + (statsConfig.cunning.v - x.stats.cunning >= 600 ? 20 : statsConfig.cunning.v - x.stats.cunning >= 300 ? 10 : 0);
@@ -7528,7 +7563,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     function settle(before, passed) {
         const after = snap();
         before.forEach((a, h) => {
-            const b = after.get(h); if (!b || h.isDead) return;
+            const b = after.get(h); if (!b || h.isDead || window.isNoIntrigueNpc(h)) return;
             let p = 0;
             if (b.hp < a.hp) p += Math.min(25, Math.ceil((a.hp - b.hp) / 8)); // 受害、受罚伤身
             if (a.preg > 0 && !b.preg && b.kids <= a.kids) p += 40;           // 小产
@@ -7549,7 +7584,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     const parse1 = parseAndDisplayAI;
     parseAndDisplayAI = function () { const a = snap(); const r = parse1.apply(this, arguments); settle(a, false); return r; };
     const stressText = () => {
-        const list = (gameState.harem || []).filter(h => !h.isDead && press(h) >= 60).map(h => `${h.name}（${press(h) >= 80 ? '濒临崩溃' : '郁结焦虑'}）`);
+        const list = (gameState.harem || []).filter(h => !h.isDead && !window.isNoIntrigueNpc(h) && press(h) >= 60).map(h => `${h.name}（${press(h) >= 80 ? '濒临崩溃' : '郁结焦虑'}）`);
         return list.length ? `【隐藏心境】${list.join('、')}。只通过神态言行含蓄表现，不要说出数值或“压力”二字。\n` : '';
     };
 
@@ -7619,7 +7654,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         if (/为阿檀开口/.test(t)) return gameState.currentLoc === '太后寝宫' ? '太后' : '皇帝';
         if (/建章宫态度/.test(t)) return '太后';
         if (/江海镜|月下对饮|画中人|清晨之约|宫外来信|最后一面|选秀入宫|留下|噩耗/.test(t)) return '江海镜';
-        if (/息蕊|掖庭|太乐坊|宫人议论|妃子议论|宴会献舞|反杀|中毒|景点同游|御书房外/.test(t)) return '息蕊';
+        if (/息蕊|掖庭|太乐坊|宫人议论|妃子议论|宴会献舞|反杀|中毒|景点同游|圣宸宫外/.test(t)) return '息蕊';
         if (/楚欢|御前|水边旧约|中秋惊宴/.test(t)) return '楚欢';
         if (/阿檀|奉天楼|观仙|观星|远行/.test(t)) return '郑思檀';
         return null;
@@ -7734,7 +7769,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
         const full = head || (storyPlainFromHtml(cur && cur.full && cur.full.t).match(/【([^】]{0,30})】/) || [])[1] || '';
         const night = /夜/.test(window.getTimeSlotLabel());
         const hit = [[/宫宴|中秋宴/, '宫宴'], [/太液池/, '太液池'], [/掖庭|掖廷/, '掖庭'], [/奉天楼|望仙殿|观仙台/, '奉天楼'], [/御花园/, night ? '御花园夜晚' : '御花园白天1'],
-            [/太乐坊/, '教坊司'], [/建章宫/, '太后寝宫'], [/圣宸宫/, '皇帝寝宫'], [/御书房/, '御书房'], [/你的寝宫|女主寝宫/, gameState.myPalace || '女主卧室']].find(([re]) => re.test(full));
+            [/太乐坊/, '教坊司'], [/建章宫/, '太后寝宫'], [/圣宸宫/, '皇帝寝宫'], [/圣宸宫/, '圣宸宫'], [/你的寝宫|女主寝宫/, gameState.myPalace || '女主卧室']].find(([re]) => re.test(full));
         if (!hit || !bgMap[hit[1]] || gameState.currentLoc === hit[1] || isPlayerInColdPalace()) return;
         setNightScene(hit[1]);
     }
@@ -7881,7 +7916,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     enterStory = function (loc) {
         const s = st(), d = s.done, x = who('息蕊'), j = who('江海镜');
         // 江海镜：圣宸赠书（原《圣宸》）——先得到《镜海奇思集》，才可能在夜遇时认出镜海居士。
-        if (j && !d.j1 && (loc === '皇帝寝宫' || loc === '御书房')) {
+        if (j && !d.j1 && (loc === '皇帝寝宫' || loc === '圣宸宫')) {
             d.j1 = 1;
             return scene('圣宸赠书', '', null, 'j1');
         }
@@ -8016,7 +8051,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
     // ---- 固定触发：楚欢宫中烦心、阿檀望仙殿祈福 ----
     newStory = function (loc) {
         const s = st(), d = s.done, summer = gameState.month >= 4 && gameState.month <= 6;
-        if (summer && !d.chu && !who('楚欢') && ((loc === '皇帝寝宫' || loc === '御书房') || (slot() === 3 && loc === '御花园白天1'))) {
+        if (summer && !d.chu && !who('楚欢') && ((loc === '皇帝寝宫' || loc === '圣宸宫') || (slot() === 3 && loc === '御花园白天1'))) {
             return scene('圣心烦忧', '', [
                 ['接进宫来好好补偿她', () => { d.chu = 1; s.chuJoinAt = now(); s.chuAt = now(); }],
                 ['此事不妥', () => { d.chu = -1; }]
@@ -8110,7 +8145,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
             const early = s.xAt && gameState.month < 7 && now() - s.xAt < 6;
             if (early && !d.x4 && !d.x5 && Math.random() < 0.35) {
                 d.x4 = 1;
-                const others = (gameState.harem || []).filter(h => h !== x && !h.isDead);
+                const others = (gameState.harem || []).filter(h => h !== x && !h.isDead && !window.isNoIntrigueNpc(h));
                 const target = others.length ? others[Math.floor(Math.random() * others.length)] : null;
                 return scene('后宫议论', '', null, target && /娇纵|势利/.test(target.personality || '') ? 'x4a' : 'x4b');
             }
@@ -8121,7 +8156,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
                 ], 'x5');
             }
             // 原作三次圣宸宫外，逐次内容不同。
-            if ((loc === '皇帝寝宫' || loc === '御书房') && (d.x6 || 0) < 3) {
+            if ((loc === '皇帝寝宫' || loc === '圣宸宫') && (d.x6 || 0) < 3) {
                 const n = (d.x6 || 0) + 1; d.x6 = n;
                 return scene('圣宸宫外·' + ['一', '二', '三'][n - 1], '', null, 'x6' + 'abc'[n - 1]);
             }
@@ -8148,7 +8183,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
                 d.c3b = 1;
                 return scene('建章宫的谈话', '', null, 'c3');
             }
-            if ((loc === '皇帝寝宫' || loc === '御书房') && !d.c4 && gameState.favor > c.favor) {
+            if ((loc === '皇帝寝宫' || loc === '圣宸宫') && !d.c4 && gameState.favor > c.favor) {
                 d.c4 = 1;
                 return scene('御前诉苦', '', null, 'c4');
             }
@@ -8176,7 +8211,7 @@ const KEYMAP = { '选秀入宫': 'j2', '掖庭旧事': 'x1', '掖庭的人': 'x2
                 ['暂且不提', () => {}]
             ], 'q1');
         }
-        if (d.tan === 'in' && (loc === '皇帝寝宫' || loc === '御书房') && !d.tanAskedH) {
+        if (d.tan === 'in' && (loc === '皇帝寝宫' || loc === '圣宸宫') && !d.tanAskedH) {
             return scene('皇帝与阿檀', '', [
                 ['替阿檀向皇上求情', () => {
                     d.tanAskedH = 1;
@@ -8777,7 +8812,7 @@ parseAndDisplayAI = function (text) {
     };
     const prompt = buildSystemPrompt;
     buildSystemPrompt = function () {
-        return prompt.apply(this, arguments) + `\n【赐居】可赐给玩家的宫殿有：${CONCUBINE_PALACES.join('、')}，不要总选同一处。皇上或皇后给玩家赐居、迁宫时，在回复末尾单独写一行 [赐居: 宫名]。玩家已有住处时，没有新旨意就不要改口。`;
+        return prompt.apply(this, arguments) + `\n【赐居】可赐给玩家的宫殿有：${CONCUBINE_PALACES.join('、')}。皇上或皇后给玩家赐居、迁宫时，在回复末尾单独写一行 [赐居: 宫名]。玩家已有住处时，没有新旨意就不要改口。`;
     };
 })();
 </script>
@@ -8801,6 +8836,7 @@ parseAndDisplayAI = function (text) {
     const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const pick = arr => (arr && arr.length) ? arr[Math.floor(Math.random() * arr.length)] : null;
     const aliveHarem = () => (gameState.harem || []).filter(h => h && !h.isDead && !isNpcInColdPalace(h) && !/庶人|已故/.test(h.rank || ''));
+    const isNoIntrigue = h => !!(h && h.name === '朴敏珠');
     const fullName = h => h ? `${h.title || ''}${h.rank || ''} ${h.name}`.trim() : '';
     const callName = h => h ? `${h.title || ''}${h.rank || h.name}` : '';
     const playerCall = () => `${gameState.title || ''}${(!gameState.rank || gameState.rank === '待定') ? '小主' : gameState.rank}`;
@@ -9081,8 +9117,8 @@ parseAndDisplayAI = function (text) {
         const list = aliveHarem();
         const summary = [];
 
-        // 后台模拟妃嫔献艺（对应 别人的宴会.txt）
-        const pool = [...list];
+        // 后台模拟妃嫔献艺（对应 别人的宴会.txt，排除不参与争斗的皇后/朴敏珠）
+        const pool = list.filter(h => !isNoIntrigue(h) && h.rank !== '皇后');
         if (pool.length) {
             pool.sort((a, b) => statVal(b, 'intel') - statVal(a, 'intel'));
             const mStar = pool.shift();
@@ -9107,13 +9143,14 @@ parseAndDisplayAI = function (text) {
                 summary.push(`${fullName(tStar)}自荐献艺却出了岔子，引来席间窃笑。`);
             }
         }
-        if (isJune && list.length) {
-            const topFav = [...list].sort((a, b) => (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
+        const favPool = list.filter(h => !isNoIntrigue(h) && h.rank !== '皇后');
+        if (isJune && favPool.length) {
+            const topFav = [...favPool].sort((a, b) => (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
             addPrestige(topFav, 6); addFav(topFav, 3);
             summary.push(`圣宠正隆的${fullName(topFav)}向皇上举杯贺寿。`);
         }
-        if (!isJune && !gameState.dowagerDead && list.length) {
-            const pious = pick(list);
+        if (!isJune && !gameState.dowagerDead && favPool.length) {
+            const pious = pick(favPool);
             addPrestige(pious, 6);
             summary.push(`太后席间夸赞${fullName(pious)}孝心可嘉。`);
         }
@@ -9175,9 +9212,9 @@ parseAndDisplayAI = function (text) {
             play(banquetName, openLines, [['入席观宴', () => next()]], { noChronicle: true });
         });
 
-        // Step 2: 妃嫔才艺表演（音律最高、舞蹈最高、倾向最高自荐）
+        // Step 2: 妃嫔才艺表演（音律最高、舞蹈最高、倾向最高自荐；排除不参与争宠的皇后/朴敏珠）
         steps.push(next => {
-            const pool = [...list];
+            const pool = list.filter(h => !isNoIntrigue(h) && h.rank !== '皇后');
             const lines = ['酒过三巡，丝竹管弦之声渐起，宫宴献艺正式开场。'];
             if (pool.length) {
                 pool.sort((a, b) => statVal(b, 'intel') - statVal(a, 'intel'));
@@ -9540,15 +9577,558 @@ parseAndDisplayAI = function (text) {
         startPrivateBanquetEngine({ mode: 'host', style: banquetSelectedStyle, hostNpc: null, guests });
     };
 
-    // 核心多阶段私宴引擎（支持 mode: 'host' 自己做东 与 mode: 'guest' 受邀赴宴）
+    // 核心多阶段私宴引擎（严格还原 后妃筵席.txt：每阶段基础动作 + 随机触发互动菜单 + 原版分枝对白；朴敏珠绝不卷入宫斗冲突）
     function startPrivateBanquetEngine(ctx) {
         const cfg = BANQUET_STYLES[ctx.style] || BANQUET_STYLES['热闹'];
-        const stages = [...cfg.stages];
-        const usedEvents = new Set();
+        const isHost = ctx.mode === 'host';
+        const hostNpc = ctx.hostNpc || null;
+        const stages = ctx.style === '温馨'
+            ? ['ready', 'ing', 'after']
+            : ['ready', 'start', 'ing', 'end', 'after'];
+        const hostLabel = isHost ? (gameState.myPalace || '本宫寝殿') : `${callName(hostNpc)}寝宫`;
+        const bTitle = isHost ? `${hostLabel} · ${cfg.label}` : `赴${hostNpc.name}之约 · ${cfg.label}`;
+        const hostCheng = isHost ? playerCall() : callName(hostNpc);
+        const [m1] = getMaids();
         const notes = [];
-        const hostLabel = ctx.mode === 'host' ? (gameState.myPalace || '本宫寝殿') : `${callName(ctx.hostNpc)}寝宫`;
-        const bTitle = ctx.mode === 'host' ? `${hostLabel} · ${cfg.label}` : `赴${ctx.hostNpc.name}之约 · ${cfg.label}`;
+        let expPts = 0;
+        let likePts = 0;
         let stageIdx = 0;
+
+        // 尚未在本场被抽走触发随机事件的妃嫔池（东家与宾客分别管理）
+        const invitedAll = (ctx.guests || []).filter(h => h && !h.isDead);
+        let availablePool = [...invitedAll];
+        if (!isHost && hostNpc && !availablePool.includes(hostNpc)) availablePool.push(hostNpc);
+        const usedEventNames = new Set();
+
+        const isGentle = h => !!h && (/温婉|安静|清冷|淡然|胆小/.test(h.personality || '') || getTendency(h) <= 30 || isNoIntrigue(h));
+        const isLively = h => !!h && !isNoIntrigue(h) && /娇纵|活泼|嚣张|跋扈/.test(h.personality || '');
+        const isShrewd = h => !!h && !isNoIntrigue(h) && /圆滑|势利|心思深沉|笑面虎/.test(h.personality || '');
+        const myRankIdx = () => getRankIndex(gameState.rank);
+        const npcRankIdx = h => getRankIndex(h ? h.rank : '');
+        const woFor = h => (myRankIdx() < npcRankIdx(h)) ? '嫔妾' : '本宫';
+        const niFor = h => (myRankIdx() < npcRankIdx(h)) ? '娘娘' : '妹妹';
+        const npcSelfForMe = h => (npcRankIdx(h) < myRankIdx()) ? '嫔妾' : '本宫';
+        const npcCallMe = h => (npcRankIdx(h) < myRankIdx()) ? '娘娘' : playerCall();
+        const removeFromPool = list => { list.forEach(x => { const i = availablePool.indexOf(x); if (i >= 0) availablePool.splice(i, 1); }); };
+        const intriguePool = () => availablePool.filter(h => !isNoIntrigue(h));
+
+        // 按原版后妃筵席规则，为当前阶段抽取 1~2 个可触发随机事件选项（豪华规格抽 2 次！）
+        function rollStageEvents(stg) {
+            const tries = ctx.style === '豪华' ? 2 : 1;
+            const picked = [];
+            for (let t = 0; t < tries; t++) {
+                const ev = pickOneEventForStage(stg);
+                if (ev) picked.push(ev);
+            }
+            return picked;
+        }
+
+        function pickOneEventForStage(stg) {
+            if (!availablePool.length) return null;
+            const intr = intriguePool();
+
+            if (stg === 'ready') {
+                if (!isHost) return null;
+                // 优先检查是否有敌对妃嫔对（绝不含朴敏珠）
+                if (!usedEventNames.has('邀请敌对妃子') && intr.length >= 2) {
+                    for (let i = 0; i < intr.length; i++) {
+                        for (let j = i + 1; j < intr.length; j++) {
+                            if (getRel(intr[i], intr[j]) <= -15) {
+                                const pair = [intr[i], intr[j]].sort((a, b) => getTendency(b) - getTendency(a));
+                                usedEventNames.add('邀请敌对妃子');
+                                removeFromPool(pair);
+                                return { type: '邀请敌对妃子', fzs: pair, label: `⚡ ${callName(pair[0])}似乎面露不愉……` };
+                            }
+                        }
+                    }
+                }
+                // 妃子来迟（排除朴敏珠）
+                if (!usedEventNames.has('妃子来迟') && intr.length >= 1) {
+                    const fz = pick(intr);
+                    usedEventNames.add('妃子来迟');
+                    removeFromPool([fz]);
+                    return { type: '妃子来迟', fzs: [fz], label: `⏳ ${callName(fz)}迟迟未到……` };
+                }
+                return null;
+            }
+
+            if (stg === 'start') {
+                // 敌对妃子争执1（严格排除朴敏珠与东家）
+                if (!usedEventNames.has('敌对妃子争执1')) {
+                    const cand = intr.filter(h => h !== hostNpc);
+                    if (cand.length >= 2) {
+                        let pair = null;
+                        for (let i = 0; i < cand.length && !pair; i++) {
+                            for (let j = i + 1; j < cand.length; j++) {
+                                if (getRel(cand[i], cand[j]) <= -15) { pair = [cand[i], cand[j]]; break; }
+                            }
+                        }
+                        // 若尚无宿怨对，挑选高倾向高位与低位妃子（均不含朴敏珠）
+                        if (!pair) {
+                            const sorted = [...cand].sort((a, b) => getTendency(b) - getTendency(a));
+                            const highT = sorted.find(h => getTendency(h) >= 45);
+                            if (highT) {
+                                const lower = cand.find(h => h !== highT && npcRankIdx(h) < npcRankIdx(highT)) || cand.find(h => h !== highT);
+                                if (lower) pair = [highT, lower];
+                            }
+                        }
+                        if (pair) {
+                            pair.sort((a, b) => npcRankIdx(b) - npcRankIdx(a));
+                            usedEventNames.add('敌对妃子争执1');
+                            removeFromPool(pair);
+                            return { type: '敌对妃子争执1', fzs: pair, label: `💬 ${callName(pair[0])}似乎想说什么……` };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            if (stg === 'ing') {
+                const candidates = [];
+                // 1) 温馨被嫌弃（仅东家+温馨规格，排除朴敏珠）
+                if (isHost && ctx.style === '温馨' && !usedEventNames.has('温馨被嫌弃')) {
+                    const fz = intr.find(h => (isLively(h) || (Number(h.favor) || 0) >= 35) && !isFriendly(h));
+                    if (fz) candidates.push({ type: '温馨被嫌弃', fzs: [fz], label: `😒 ${callName(fz)}面露不悦……` });
+                }
+                // 2) 怀孕妃子不适（仅东家，排除朴敏珠）
+                if (isHost && !usedEventNames.has('怀孕妃子不适')) {
+                    const fz = intr.find(h => (Number(h.pregnancy) || 0) > 0);
+                    if (fz) candidates.push({ type: '怀孕妃子不适', fzs: [fz], label: `🤰 ${callName(fz)}似乎有些不适……` });
+                }
+                // 3) 妃子主动解怨 / 主角主动解怨（排除朴敏珠）
+                const foe = intr.find(h => isHostile(h));
+                if (foe && !usedEventNames.has('妃子主动解怨')) {
+                    candidates.push({ type: '妃子主动解怨', fzs: [foe], label: `🍶 ${callName(foe)}似乎有意同你缓和关系……` });
+                }
+                if (foe && !usedEventNames.has('主角主动解怨')) {
+                    candidates.push({ type: '主角主动解怨', fzs: [foe], label: `🕊️ 借机和${callName(foe)}缓和关系……` });
+                }
+                // 4) 向妃子敬酒（席间位份最高或宠爱更高者——含和平出席的朴敏珠）
+                if (!usedEventNames.has('向妃子敬酒')) {
+                    const byRank = [...availablePool].sort((a, b) => npcRankIdx(b) - npcRankIdx(a));
+                    const higher = byRank.find(h => npcRankIdx(h) > myRankIdx() || (Number(h.favor) || 0) > (Number(gameState.favor) || 0));
+                    const target = higher || byRank[0];
+                    if (target) candidates.push({ type: '向妃子敬酒', fzs: [target], label: `🥂 向${callName(target)}敬酒` });
+                }
+                // 5) 被妃子敬酒（位份更低或交好者）
+                if (!usedEventNames.has('被妃子敬酒')) {
+                    const lower = availablePool.find(h => npcRankIdx(h) < myRankIdx() || isFriendly(h)) || pick(availablePool);
+                    if (lower) candidates.push({ type: '被妃子敬酒', fzs: [lower], label: `🍷 ${callName(lower)}向你敬酒` });
+                }
+                if (!candidates.length) return null;
+                const chosen = pick(candidates);
+                usedEventNames.add(chosen.type);
+                removeFromPool(chosen.fzs);
+                return chosen;
+            }
+
+            if (stg === 'end') {
+                // 1) 妃子请求提拔（主角位高/有协理/皇后，且对方位低且非朴敏珠）
+                if (!usedEventNames.has('妃子请求提拔') && (myRankIdx() >= 6 || gameState.xieli === 'player')) {
+                    const ask = (isHost ? intr : (hostNpc && !isNoIntrigue(hostNpc) ? [hostNpc] : []))
+                        .find(h => npcRankIdx(h) <= myRankIdx() - 2 && npcRankIdx(h) >= 1 && !isHostile(h));
+                    if (ask) {
+                        usedEventNames.add('妃子请求提拔');
+                        removeFromPool([ask]);
+                        return { type: '妃子请求提拔', fzs: [ask], label: `✨ ${callName(ask)}对你十分殷勤……` };
+                    }
+                }
+                // 2) 主角请求提拔（主角位份较低，席间有高位主位/皇后，可含温和的朴敏珠）
+                if (!usedEventNames.has('主角请求提拔') && myRankIdx() < RANK_TABLE.length - 2) {
+                    const patron = availablePool.find(h => npcRankIdx(h) >= Math.max(6, myRankIdx() + 2));
+                    if (patron) {
+                        usedEventNames.add('主角请求提拔');
+                        removeFromPool([patron]);
+                        return { type: '主角请求提拔', fzs: [patron], label: `🌟 尝试暗示${callName(patron)}提拔自己……` };
+                    }
+                }
+                return null;
+            }
+            return null;
+        }
+
+        // 执行被玩家选中的随机事件（100% 保留 后妃筵席.txt 原版对话与分支）
+        function playBanquetEvent(ev) {
+            const fz = ev.fzs[0];
+            const fz2 = ev.fzs[1] || null;
+            const wo = woFor(fz), ni = niFor(fz);
+            const taZi = npcSelfForMe(fz), taCheng = npcCallMe(fz);
+
+            if (ev.type === '妃子来迟') {
+                const isKind = isFriendly(fz) || isGentle(fz);
+                const isBad = isHostile(fz) || getTendency(fz) >= 65;
+                const intro = isKind
+                    ? [
+                        `筵席即将开始，只余${callName(fz)}迟迟未到，众人又等了片刻，才见她的身影出现。`,
+                        `${callName(fz)}连忙上前与你见礼，满脸歉容：“本想着早来的，谁知来之前遇到些事，这才耽搁了……让${taCheng}久等，着实不该，${taZi}先自罚三杯。”`
+                    ]
+                    : isBad
+                    ? [
+                        `筵席即将开始，只余${callName(fz)}迟迟未到，众人又等了片刻，才见她的身影出现。`,
+                        `${callName(fz)}兀自走了进来，不冷不淡地同你见礼：“难为${playerCall()}还一直等着${taZi}。要不是宫女提醒，${taZi}险些忘了今日的宴席呢。”`
+                    ]
+                    : [
+                        `筵席即将开始，只余${callName(fz)}迟迟未到，众人又等了片刻，才见她的身影出现。`,
+                        `${callName(fz)}神色有些局促地与你见礼：“${taCheng}见谅，路上有事耽搁了，让${taCheng}久等。”见她如此，似乎的确不是有意为之。`
+                    ];
+                play(bTitle + ' · 妃子来迟', intro, [
+                    ['打个圆场', () => {
+                        likePts += 1; addAff(fz, 6);
+                        notes.push(`${fz.name}赴宴来迟，你大度打圆场`);
+                    }, isKind
+                        ? `你笑意盈盈：“${callName(fz)}这是一来就讨上酒喝了？今日本就是邀后宫姐妹小聚一番，来迟片刻不过小事，不必见外。”${callName(fz)}松了一口气，连连称是入座。（${fz.name} 好感 +6）`
+                        : isBad
+                        ? `你浅笑一声：“‘贵人多忘事’嘛，${callName(fz)}愿意抽空前来同各位姐妹小聚本是乐事一件，迟来片刻罢了，无伤大雅。”见你如此给她面子，反倒更显她的不是，${callName(fz)}脸色有些不自在，很快入座。（${fz.name} 好感 +6）`
+                        : `你温声道：“无妨，今日本就是邀后宫姐妹小聚一番，不欲为繁文缛节所扰，快入座罢。”${callName(fz)}连连称是入座。（${fz.name} 好感 +6）`],
+                    ['十分不悦', () => {
+                        expPts += 1; addAff(fz, -8);
+                        notes.push(`${fz.name}赴宴来迟，你当众冷言敲打`);
+                    }, isBad
+                        ? `你冷笑道：“当然要等着${callName(fz)}了，${callName(fz)}的排场向来同旁人不一样，即便是今日这般欢聚的日子也非得扫个兴，倒也不让人意外。”${callName(fz)}面有怒色：“你——”但到底是自己来迟在先，只得悻悻入座。（威望积累提升，${fz.name} 好感 -8）`
+                        : `你语气冷淡：“无妨，今日宴会不过小事，自然比不得${callName(fz)}另有安排，总算是赶到了便好。”${callName(fz)}低声道：“唉，终是${taZi}的不是了……”（威望积累提升，${fz.name} 好感 -8）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '邀请敌对妃子') {
+                play(bTitle + ' · 暗流初生', [
+                    `${callName(fz)}虽然如约前来，但是神色却有些不自然。再见她的眼神扫过${callName(fz2)}时，已是冷意翩飞。`,
+                    `你心中暗道：“这二人此前似乎有些不睦……”`
+                ], [
+                    ['宽慰一番', () => {
+                        addAff(fz, 6); addRel(fz, fz2, 6); adjustPlayerStat('charisma', 8);
+                        notes.push(`你出言宽慰了素有嫌隙的${fz.name}与${fz2.name}`);
+                    }, (isLively(fz) || isShrewd(fz))
+                        ? `你问她为何还不入席，${callName(fz)}怨道：“今日筵席确实‘热闹’，只是不知为何要将那${callName(fz2)}请来？”你温言劝道：“她不领情不要紧，${ni}定会给${wo}这个面子的不是？如此她若仍要造次，明眼人也皆知是她的不是了。”${callName(fz)}脸色缓和：“罢了，今日便不与她一般见识。”（${fz.name} 好感 +6，魅力 +8）`
+                        : `你上前轻问，${callName(fz)}叹气道：“实不相瞒，${taZi}已是萌生折返之意，与那${callName(fz2)}先前有些误会，实在不欲再有来往。”你笑道：“那${wo}自然也不勉强，今日有${wo}在，定然不会发生难堪之事，尽兴享宴便是。”${callName(fz)}不愿拂你好意，随宫人入席。（${fz.name} 好感 +6，魅力 +8）`],
+                    ['视若无睹', () => {
+                        addAff(fz, -4); addAff(fz2, -4); adjustPlayerStat('cunning', 8);
+                    }, `${callName(fz)}冷哼一声，径自经过${callName(fz2)}身边，${callName(fz2)}亦蹙眉睇她一眼。二人都一言不发，倒也没生出什么纷争。（心机 +8）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '敌对妃子争执1') {
+                const fz2Wins = statVal(fz2, 'cunning') > 500;
+                const lines = [
+                    `${callName(fz)}忽然开口，话里有话：“今夜得${hostCheng}盛情款待，实在是荣幸之至。不像这宫中有些人，不知礼数，不通人情，也不知道她今日是否能学到哪怕半分。”`
+                ];
+                if (!fz2Wins) {
+                    lines.push(
+                        `${callName(fz2)}变色道：“${callName(fz)}此言何意？莫不是在说嫔妾吗？”`,
+                        `只见${callName(fz)}将酒杯轻放于案几上，目光直视着她：“${callName(fz2)}何须自作多情？不过，自省一二倒也无妨。”`,
+                        `${callName(fz2)}顿时满脸窘迫：“你！”，惹得座下一阵窃语之声。`
+                    );
+                } else {
+                    lines.push(
+                        `${callName(fz)}说完眼神看向${callName(fz2)}，${callName(fz2)}只是淡淡一笑，反问道：“${callName(fz)}近来可是有什么不顺心的事么，否则怎会在如此佳筵上有感而发？”`,
+                        `${callName(fz)}面露愠色：“你这话什么意思？”`,
+                        `${callName(fz2)}不疾不徐道：“嫔妾自然不敢以下犯上……只是觉着${hostCheng}如此用心款待姐妹们，咱们若是谈些令人不快的小事，是不是有些拂了${hostCheng}的好意？”`,
+                        `此话显得${callName(fz)}愈加盛气凌人、在筵上扫兴，${callName(fz)}脸色铁青：“你……哼，本宫自然并非此意！罢了，只当本宫方才什么也没说……”`
+                    );
+                }
+                play(bTitle + ' · 席间交锋', lines, [
+                    ['出言劝和，维持体面', () => {
+                        likePts += 1; addRel(fz, fz2, 5); addAff(fz, 3); addAff(fz2, 3);
+                        if (fz2Wins) { addPrestige(fz2, 5); addPrestige(fz, -5); } else { addPrestige(fz, 5); addPrestige(fz2, -5); }
+                        notes.push(`${fz.name}与${fz2.name}席间唇枪舌剑，你出言圆场`);
+                    }, `你轻笑道：“好好的雅集，姐妹们且尝尝新上的时令点心罢。”席间气氛这才重新活络起来。`],
+                    ['不动声色，袖手旁观', () => {
+                        addRel(fz, fz2, -12); adjustPlayerStat('cunning', 10);
+                        if (fz2Wins) { addPrestige(fz2, 5); addPrestige(fz, -5); } else { addPrestige(fz, 5); addPrestige(fz2, -5); }
+                        notes.push(`${fz.name}与${fz2.name}席间交锋，${fz2Wins ? fz2.name : fz.name}占了上风`);
+                    }, `你端起茶盏静观其变，将满殿众人的神色尽收眼底。（${fz.name}与${fz2.name}威望发生消长，心机 +10）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '温馨被嫌弃') {
+                const iAmHigher = myRankIdx() >= npcRankIdx(fz);
+                const isFr = isFriendly(fz);
+                play(bTitle + ' · 嫌弃菜色', [
+                    `${callName(fz)}的眼神扫过桌案，显露几分不满。`,
+                    `${callName(fz)}：“${taCheng}，怎么今日这菜肴如此简单？看着都有几分寒酸了。”`
+                ], [
+                    [iAmHigher ? '不悦斥责' : '不悦反驳', () => {
+                        addAff(fz, -8); addPrestige(gameState, 10);
+                        notes.push(`${fz.name}嫌弃菜肴寒酸，你当场回敬`);
+                    }, iAmHigher
+                        ? `你神色微沉：“本宫想着御膳房平日大鱼大肉容易腻味，特意安排清淡菜肴调口味。${callName(fz)}若是不喜欢明说便是，怎就成了寒酸？莫不是觉着本宫有意拿寒酸之物招待？”${callName(fz)}脸色窘迫：“嫔妾不敢指责娘娘……”（威望 +10，${fz.name} 好感 -8）`
+                        : `你不卑不亢道：“${callName(fz)}，这几道菜品虽清淡却味道甚好，是嫔妾特意准备的一片心意，娘娘这话可是让人有些寒心呐！”${callName(fz)}冷哼一声：“把敷衍当心意，你也算宫里独一份了。”（威望 +10，${fz.name} 好感 -8）`],
+                    ['温和解释', () => {
+                        addAff(fz, 6); addPrestige(fz, 6); adjustPlayerStat('charisma', 8);
+                        notes.push(`${fz.name}挑剔菜色清淡，你温言化解`);
+                    }, isFr
+                        ? `你温声道：“${wo}心知${callName(fz)}平日圣宠优渥，美味佳肴早已腻味，故而专门挑了清淡可口的菜式。”${callName(fz)}恍然笑道：“哎呀，我就说嘛，果然是有意安排的，既是专门准备的，定然十分可口！”说罢浅尝几口，连连赞赏。（${fz.name} 好感 +6，魅力 +8）`
+                        : `你含笑解释：“${wo}心知${callName(fz)}平日圣宠优渥、常食珍馐，故而备些清淡小菜换换口味。”${callName(fz)}听你夸她受宠，嘴角带了几分喜色：“这么说来，偶尔吃些清淡的倒也不错。”（${fz.name} 好感 +6，魅力 +8）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '向妃子敬酒') {
+                const lines = (hostNpc && fz === hostNpc)
+                    ? [
+                        `你举杯向东家致意：“${callName(fz)}今日设下此等盛宴，让诸位姐妹有机会一尽雅兴，想来费心劳力。${wo}在此敬${ni}一杯，权作谢慰。”`,
+                        `${callName(fz)}笑容满面：“能与后宫姐妹把酒言欢自是幸事，${taZi}也是乐在其中，并不算什么费心劳力。”`,
+                        `你与${callName(fz)}都将杯中美酒一饮而尽，一时间引得旁人侧目，席间氛围更加浓烈。`
+                    ]
+                    : isHost
+                    ? [
+                        `你举杯笑道：“今日蒙${callName(fz)}赏光前来，${wo}感激不尽，这杯酒，${wo}敬你。”`,
+                        myRankIdx() > npcRankIdx(fz)
+                            ? `${callName(fz)}连忙起身：“${taCheng}这话可真是折煞${taZi}了，${taZi}受之有愧，还是让${taZi}先敬您吧。”`
+                            : `${callName(fz)}笑道：“哪里的话，倒该是咱们谢你费心操持筵席，才能让姐妹们在此欢笑一场。”`,
+                        `你与${callName(fz)}杯盏相碰、一饮而尽，席间愈发融洽热络。`
+                    ]
+                    : [
+                        `你含笑举杯：“${callName(fz)}，今日欢聚一堂，着实难得。可否让${wo}敬${ni}一杯？”`,
+                        `${callName(fz)}欣然举杯：“${playerCall()}客气了，${taZi}也正想敬${taCheng}呢。”`,
+                        `二人共饮美酒，引得席间氛围愈发浓烈。`
+                    ];
+                addAff(fz, 8); likePts += 1;
+                notes.push(`你向${fz.name}敬酒共饮`);
+                play(bTitle + ' · 向妃子敬酒', lines, [['干杯共饮（好感 +8）', () => {}]], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '被妃子敬酒') {
+                const firstLine = (hostNpc && fz === hostNpc)
+                    ? `${callName(fz)}举杯笑道：“今日的筵席有${ni}前来，真是生色不少。来，这一杯敬${taCheng}，祝${taCheng}往后风光永驻，万事胜意。”`
+                    : isHost
+                    ? `${callName(fz)}笑容满面地举起杯盏：“${playerCall()}今日盛情款待，实在令在座姐妹们无不尽兴呐！来，这一杯敬${taCheng}，祝${taCheng}往后风光永驻，万事胜意。”`
+                    : `${callName(fz)}举杯望来：“今日难得有这样的机会，可否让${taZi}敬${taCheng}一杯？祝${taCheng}往后风光永驻，万事胜意。”`;
+                addAff(fz, 8); likePts += 1;
+                notes.push(`${fz.name}席间向你敬酒`);
+                play(bTitle + ' · 举杯相敬', [
+                    firstLine,
+                    `你亦是笑着举杯相迎：“那便借${callName(fz)}吉言了！也祝${callName(fz)}心想事成。”`,
+                    `一时间引得旁人侧目，皆见你们二人热络亲近，筵席氛围更加浓烈。`
+                ], [['欣然共饮（好感 +8）', () => {}]], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '怀孕妃子不适') {
+                const proud = isLively(fz) || isHostile(fz);
+                const gentle = isGentle(fz);
+                const lines = proud
+                    ? [
+                        `筵席正酣，身怀有孕的${callName(fz)}却突然由婢女搀扶着站起身来，娇声道：“哎呀……似乎身子有些不适……”`,
+                        `众人纷纷侧目。你忙问是否要传太医，她却语态愈发做作：“有喜在身的人时不时便有些不适罢了，那些太医也只会让${taZi}喝些稳胎汤药。哎……可不是不给${taCheng}面子，毕竟眼下${taZi}万事都要以皇嗣为重。”`,
+                        `说完，她也不福身行礼，便款款离席。`
+                    ]
+                    : gentle
+                    ? [
+                        `你留意到身怀有孕的${callName(fz)}脸色有些异样，忙关切询问。`,
+                        `${callName(fz)}强笑道：“只是屋子里有些发闷，身上乏力……多谢${taCheng}关心，莫让${taZi}一人扫了姐妹们的兴致。”`,
+                        `你温声劝道：“你如今身怀贵胎，怎可勉强？还是皇嗣要紧。”你嘱咐众人继续享宴，又亲自安排宫人护送${callName(fz)}平安回宫。`
+                    ]
+                    : [
+                        `筵席正酣，${callName(fz)}由婢女搀扶起身，脸色略显苍白：“似乎身子有些不适……太医说是正常的，不过留在此处只叫姐妹们徒增担忧，${taZi}还是先行回宫歇息罢。”`,
+                        `她歉然欠身：“实在可惜了${taCheng}精心置办的这场筵席，还望不要扫了各位的兴才是。”随后由宫女扶着离席而去。`
+                    ];
+                if (proud) addPrestige(fz, 5); else addAff(fz, 6);
+                notes.push(`席间有孕的${fz.name}身子不适先行离席`);
+                play(bTitle + ' · 孕妃不适', lines, [['派人妥善护送', () => { addPrestige(gameState, 3); }]], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '妃子主动解怨') {
+                play(bTitle + ' · 借酒解怨', [
+                    `只见${callName(fz)}端起酒盏，目光温和之中带着些许谨慎：“${playerCall()}，今日正好借此东风，可愿与${taZi}同饮一杯？”`,
+                    `二人饮了美酒，她眼中流露出一丝复杂之色：“唉，世事纷扰，身在深宫，怎敢奢求万事尽如人意？杯酒饮尽，也不知前仇旧怨能消减几分……”`,
+                    `你似笑非笑：“${callName(fz)}这番辞令，倒让人不知是当真还是酒后调笑。”她正色道：“若有一分假意，就教我今生不能再得半点恩宠！”`
+                ], [
+                    ['消解旧怨，再酌一杯', () => {
+                        addAff(fz, 35); fz.isEnemy = false; addPrestige(gameState, 3);
+                        notes.push(`你与${fz.name}席间借酒冰释前嫌`);
+                    }, `你欣然笑道：“好，便再酌一杯。”二人相视一笑，前尘旧怨一笔勾销！（不再与${fz.name}交恶，好感大幅上升）`],
+                    ['只当笑话，冷淡婉拒', () => {
+                        addAff(fz, -5); adjustPlayerStat('cunning', 10);
+                        notes.push(`${fz.name}主动求和，你冷淡回绝`);
+                    }, `你淡淡道：“${callName(fz)}醉了，当心酒后失仪，败了眼前风光。”${callName(fz)}笑容僵在脸上，颇为尴尬。（心机 +10）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '主角主动解怨') {
+                const myC = playerStat('cunning'), npcC = statVal(fz, 'cunning');
+                const bonus = ctx.style === '豪华' ? 180 : (ctx.style === '温馨' ? -60 : 60);
+                const ok = (myC + bonus) >= npcC || Math.random() < 0.35;
+                const approach = myC >= 700
+                    ? `你凭借自身城府早已编排好一阵巧妙言辞，眉眼间笑意自然流转，恳切而从容地谈起过往怨怼，${callName(fz)}不知不觉间卸下了提防。`
+                    : myC >= 400
+                    ? `你尽力敛去所有机锋，诚恳提起过往种种，表现出示好之意。`
+                    : `你想借机缓解与${callName(fz)}的旧怨，却言辞略显唐突，引得她登时蹙眉、满脸谨慎。`;
+                const replyOk = isLively(fz)
+                    ? `${callName(fz)}思索着笑道：“有句话怎么说来着……酒后吐真言？你今日这番恳切倒是叫我不习惯了，既是真心的就好！”`
+                    : isShrewd(fz)
+                    ? `${callName(fz)}笑道：“${playerCall()}言至于此，若是不应，岂不是败坏了这般良辰？说来${taZi}本也有此意，只是缺了个好时机罢了。”二人杯盏相碰，笑意融融。`
+                    : `${callName(fz)}握盏的手微微一顿，轻叹一声：“这宫中何曾少得了是非？许多事也不必再细究了。”`;
+                const replyFail = isLively(fz)
+                    ? `${callName(fz)}冷哼：“${taZi}今日本就没想着和你牵扯什么，不拂你面子，不过是不想浪费这些上好的茶果佳肴罢了。”`
+                    : isShrewd(fz)
+                    ? `${callName(fz)}似笑非笑：“${playerCall()}的意思${taZi}听明白了，不过${taZi}记性不好，该忘的自然会忘，该记的嘛……却未必舍得忘。”`
+                    : `${callName(fz)}笑容苦涩带冷：“这酒很好，${taZi}却品不出什么门道，还是不要这般为好。”`;
+                play(bTitle + ' · 巧言解怨', [
+                    `${callName(fz)}抬头撞上你的视线，略带疑色。你朝着她举起杯盏邀她同饮，她微微一愣，却并未回绝。`
+                ], [
+                    ['凭自身心计巧言一番', () => {
+                        if (ok) {
+                            addAff(fz, 35); fz.isEnemy = false;
+                            notes.push(`你席间巧言化解了与${fz.name}的旧怨`);
+                        } else {
+                            addAff(fz, 4);
+                        }
+                    }, `${approach}<br>${ok ? replyOk + `<br>（成功解除与${fz.name}的交恶，好感大幅上升！）` : replyFail + `<br>（未能彻底解除交恶，但关系略有缓和。）`}`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '妃子请求提拔') {
+                play(bTitle + ' · 殷勤求晋', [
+                    `${callName(fz)}亲自为你斟上消食清茶，谦逊笑道：“这盏清茶是${taZi}专门准备的，希望能为${taCheng}解腻。承蒙${taCheng}谬赞，更觉着像您这般操持宫务从容持重的令人敬佩不已……只是${taZi}不过一介${fz.rank}之位，平日也无历练机会……”`,
+                    `${callName(fz)}眼神一亮，满含期盼地望着你。`
+                ], [
+                    ['为其晋位', () => {
+                        const nr = promoteOneRankNpc(fz);
+                        addAff(fz, 28); addPrestige(gameState, 6);
+                        notes.push(`你应允提携${fz.name}${nr ? '，助其晋为' + nr : ''}`);
+                    }, `你含笑道：“本宫今日见${callName(fz)}颇有掌事之能，身居${fz.rank}之位的确屈才了，本宫做主替你上请求封。”${callName(fz)}连忙屈膝谢恩，喜色尽现！（${fz.name} 好感 +28，威望 +6）`],
+                    ['敲打一番', () => {
+                        addAff(fz, -10); addPrestige(fz, -5); addPrestige(gameState, 4);
+                        notes.push(`${fz.name}席间暗示求晋，被你敲打一番`);
+                    }, `你神色淡然：“有心自是好的，不过皇上既划定各嫔妃位阶，自有安排，只需循圣上心意便是。”${callName(fz)}满脸失望：“……${taCheng}所言在理，${taZi}一时多言，还请莫要放在心上。”（威望 +4，${fz.name} 好感 -10）`]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            if (ev.type === '主角请求提拔') {
+                const aff = Number(fz.affection) || 0;
+                const chance = Math.min(0.88, (aff / 130) * (ctx.style === '豪华' ? 1.5 : 1) + (playerStat('cunning') / 2600));
+                const ok = aff >= 30 && !isHostile(fz) && Math.random() < chance;
+                const failLine = statVal(fz, 'cunning') <= 300
+                    ? `${callName(fz)}似乎完全没听出你的暗示，笑道：“今日这些菜色如此精致可口，你也多吃一些，莫要想别的事了。”`
+                    : isFriendly(fz)
+                    ? `${callName(fz)}笑意盈盈却带深意：“你的意思${taZi}何尝不明白？只是若因今日筵席提拔，反倒容易落人口舌。等到名正言顺之时，${taZi}定然愿意助你！”`
+                    : isHostile(fz)
+                    ? `${callName(fz)}脸色倏地冷了下来：“呵，我就说你今日设宴必有所求，可惜找错了人。本宫还是劝你一句——安分守己，方能走得长远。”`
+                    : `${callName(fz)}神色微显为难：“你有心了……那本宫在此也祝你的用心能被皇上所识，来日更进一步。”`;
+                play(bTitle + ' · 暗示求晋', [
+                    `你见${callName(fz)}沉浸在席间氛围中面色欣悦，便上前委婉请教，暗中表达希望她能提携自己晋一位份之意。`
+                ], [
+                    ['静候回应', () => {
+                        if (ok) {
+                            const nr = promotePlayerOneRank();
+                            addAff(fz, 6);
+                            notes.push(`你席间恳请${fz.name}提携，成功晋为${nr || '新位份'}`);
+                            if (nr) showToast(`🎉 ${fz.name}替你晋位，你擢升为【${nr}】！`);
+                        } else {
+                            addAff(fz, isHostile(fz) ? -8 : -2);
+                            notes.push(`你向${fz.name}暗示求晋，未得应允`);
+                        }
+                    }, ok
+                        ? `${callName(fz)}正在兴头上，欣然一笑：“你这般用心，的确不应屈居如今之位。无妨，今日便由本宫替你上请晋一晋位份！”你喜上心头，连忙谢恩！`
+                        : failLine]
+                ], { noChronicle: true, focus: fz.name, image: fz.image, onEnd: () => nextStage() });
+                return;
+            }
+
+            nextStage();
+        }
+
+        // 每个阶段展示“基础选项 + 触发的随机事件选项”（还原 screen_choice）
+        function runStage(stg) {
+            const guests = invitedAll.filter(h => !h.isDead);
+            if (!guests.length) { finishPrivateBanquet(); return; }
+
+            const stageEvents = rollStageEvents(stg);
+            const stageChoices = [];
+            let stagePrompt = [];
+            let stageHeading = bTitle;
+
+            if (stg === 'ready') {
+                stageHeading = bTitle + ' · 迎宾入座';
+                const openDesc = ctx.style === '温馨'
+                    ? '宫人们已将果盘、茶盏等物件都置办妥当，只待主客皆入座后便呈上膳食。'
+                    : ctx.style === '热闹'
+                    ? '宫人们提前将屋内布置一番，氛围热闹而不失雅致。桌上早已摆好了精致的茶具和各式点心。'
+                    : '宴上宽敞明亮，在宫人们的精心布置之下，显得分外庄重奢华。桌案上备好了色泽诱人的前菜，太乐坊的乐师们也已在外头待命。';
+                stagePrompt = [
+                    openDesc,
+                    isHost
+                        ? `受邀的${guests.map(h => h.name).slice(0, 6).join('、')}${guests.length > 6 ? '等' : ''}陆续前来赴约，你打算如何待客？`
+                        : `你应邀来到${hostLabel}，${fullName(hostNpc)}正迎候宾客，你打算如何应对？`
+                ];
+                if (isHost) {
+                    stageChoices.push(['热情迎接', () => { likePts += 1; }, '你并未只在殿中等待，而是热情洋溢地亲自前去迎接，来客皆为这份真诚接待之意所动容。（全员好感积累 +1）']);
+                    stageChoices.push(['先行入座', () => { expPts += 1; }, '你并未亲自迎接来客，而是端坐己位，吩咐宫人们接待前来的后妃，场面有条不紊，尽显东家风范。（威望积累 +1）']);
+                } else {
+                    if (!isHostile(hostNpc)) {
+                        stageChoices.push([`与${callName(hostNpc)}寒暄几句`, () => { addAff(hostNpc, 5); likePts += 1; }, `你含笑上前同${callName(hostNpc)}寒暄几句，赞她布置用心。二人虽说的些场面话，心底亦亲近了几分。（${hostNpc.name} 好感 +5）`]);
+                    }
+                    stageChoices.push(['欣然入座', () => { likePts += 1; }, '你来的时辰正好，跟随宫人落座以后，趁着隙间和旁人随口聊了几句，筵席很快便要正式开始。']);
+                    stageChoices.push(['姗姗来迟', () => {
+                        expPts += 1;
+                        if (isHostile(hostNpc) || statVal(hostNpc, 'cunning') < 300) addAff(hostNpc, -6);
+                    }, `你赶到筵上时，其他人均已落座，一时令人侧目。${isHostile(hostNpc) ? `${callName(hostNpc)}冷冷睇了你一眼：“这排场确实与旁人不同呀。”` : `${callName(hostNpc)}虽略有微词，却也未多计较，请宫人领你入座。`}`]);
+                }
+            } else if (stg === 'start') {
+                stageHeading = bTitle + (ctx.style === '豪华' ? ' · 丝竹雅乐' : ' · 茶点开席');
+                stagePrompt = [ctx.style === '豪华'
+                    ? '太乐坊乐师奏起清雅丝竹，前菜珍果陆续呈上，席间气氛渐入佳境。'
+                    : '各色精致点心与清茶陆续奉上，众姐妹眉开眼笑，席间渐渐热闹起来。'];
+                if (isHost) {
+                    stageChoices.push(['主持筵席', () => { expPts += 1; }, '你虽坐于席间，仍亲自叮嘱筵席的每一道流程，确保万无一失，更显处事谨慎、令人信服。（威望积累 +1）']);
+                } else {
+                    stageChoices.push([ctx.style === '豪华' ? '欣赏乐曲' : '品尝点心', () => { adjustPlayerStat('health', 6); }, `你坐于席间，并未过多与旁人攀谈，兀自${ctx.style === '豪华' ? '欣赏着乐师演奏的乐曲' : '享用着精致可口的点心'}，心境舒缓不少。（体质 +6）`]);
+                }
+                stageChoices.push(['随意闲聊', () => { likePts += 1; }, '席间众人一边品尝精致茶点，一边热络寒暄，谈笑间彼此的关系也拉近了几分。（全员好感积累 +1）']);
+            } else if (stg === 'ing') {
+                stageHeading = bTitle + ' · 正宴佳肴';
+                stagePrompt = ['一道道御膳珍馐端上玉案，酒香四溢，正是宾客把酒言欢、各展心思的正宴时分。'];
+                if (isHost) {
+                    stageChoices.push(['主持筵席', () => { expPts += 1; }, '你坐镇主位、细细照料每一桌菜肴酒水，满座皆赞你治宫有方。（威望积累 +1）']);
+                } else {
+                    stageChoices.push(['品尝美食', () => { adjustPlayerStat('health', 8); }, '你兀自享用着筵上那些珍馐佳肴，一时忘却宫中琐事，心情舒畅。（体质 +8）']);
+                }
+                stageChoices.push(['随意闲聊', () => { likePts += 1; }, '席间众人推杯换盏、笑语盈盈，筵上的气氛愈发活络。（全员好感积累 +1）']);
+            } else if (stg === 'end') {
+                stageHeading = bTitle + ' · 消食鲜果';
+                stagePrompt = ['酒过三巡，宫人撤去残羹、奉上冰镇瓜果与解腻香茗，众姐妹三两围坐叙话。'];
+                if (isHost) {
+                    stageChoices.push(['主持筵席', () => { expPts += 1; }, '你吩咐宫人替诸位娘娘换上热茶与鲜果，周全妥帖，赢得满座敬重。（威望积累 +1）']);
+                } else {
+                    stageChoices.push(['用些水果', () => { adjustPlayerStat('health', 6); }, '你安静品尝着宫人呈上的消食水果，清甜爽口，心神安宁。（体质 +6）']);
+                }
+                stageChoices.push(['随意闲聊', () => { likePts += 1; }, '你与身旁几位姐妹闲话宫中趣闻，相谈甚欢。（全员好感积累 +1）']);
+            } else if (stg === 'after') {
+                stageHeading = bTitle + (isHost ? ' · 散席送客' : ' · 散席告辞');
+                stagePrompt = [isHost ? '日影渐斜，筵席已近尾声，众妃嫔纷纷起身向你告辞。' : `日影渐斜，筵席终于结束，众人纷纷向${callName(hostNpc)}告辞。`];
+                if (isHost) {
+                    stageChoices.push(['热情送客', () => { likePts += 1; }, `筵席结束后，你热情不改，一一送到殿门阶下。${m1.name}笑道：“奴婢方才听到那些娘娘对您都赞不绝口呢！”（全员好感积累 +1）`]);
+                    stageChoices.push(['结束筵席', () => { expPts += 1; }, '你安排宫人们一一送客，一切井井有条，尽显主位气度，赢得众人敬重。（威望积累 +1）']);
+                } else {
+                    stageChoices.push(['谢其款待', () => { addAff(hostNpc, 6); likePts += 1; }, `${callName(hostNpc)}笑道：“今日菜式可还满意？”你温声称赞周全，${callName(hostNpc)}十分动容，亲近地拉着你寒暄一阵才送你离开。（${hostNpc.name} 好感 +6）`]);
+                    stageChoices.push(['径自离开', () => { addAff(hostNpc, -2); }, `筵席结束，你未有多和${callName(hostNpc)}寒暄，便先行告辞回宫了。`]);
+                }
+            }
+
+            // 把本阶段触发的随机事件加入选项列表（点击后直接进入完整事件对话，结束后自动进入下一阶段）
+            let jumpedToEvent = false;
+            stageEvents.forEach(ev => {
+                stageChoices.push([ev.label, () => {
+                    jumpedToEvent = true;
+                    playBanquetEvent(ev);
+                }]);
+            });
+
+            play(stageHeading, stagePrompt, stageChoices, {
+                noChronicle: true,
+                focus: (!isHost && hostNpc) ? hostNpc.name : null,
+                image: (!isHost && hostNpc) ? hostNpc.image : null,
+                onEnd: () => { if (!jumpedToEvent) nextStage(); }
+            });
+        }
 
         function nextStage() {
             if (stageIdx >= stages.length) { finishPrivateBanquet(); return; }
@@ -9557,344 +10137,30 @@ parseAndDisplayAI = function (text) {
         }
 
         function finishPrivateBanquet() {
-            const pGain = ctx.mode === 'host' ? cfg.prestige : Math.max(2, Math.floor(cfg.prestige / 2));
-            addPrestige(gameState, pGain);
-            ctx.guests.forEach(h => addAff(h, cfg.aff));
-            if (ctx.hostNpc) addAff(ctx.hostNpc, cfg.aff + 2);
-            const guestNames = ctx.guests.map(h => h.name).slice(0, 6).join('、') + (ctx.guests.length > 6 ? '等' : '');
-            const summary = ctx.mode === 'host'
-                ? `你在${hostLabel}设下${cfg.label}，宴请${guestNames}。${notes.length ? notes.join('；') + '。' : '宾主尽欢。'}`
-                : `你应邀赴${fullName(ctx.hostNpc)}所设${cfg.label}，与${guestNames}同席。${notes.length ? notes.join('；') + '。' : '谈笑甚欢。'}`;
+            const mult = cfg.cost / 100; // 温馨=1, 热闹=2, 豪华=4
+            const expGain = isHost
+                ? Math.max(cfg.prestige, Math.round(cfg.prestige + expPts * 2.5 * mult))
+                : Math.max(2, Math.round(cfg.prestige / 2 + expPts * 2));
+            const affGain = isHost
+                ? Math.max(cfg.aff, Math.round(cfg.aff + likePts * 1.5 * mult))
+                : Math.max(2, Math.round(cfg.aff / 2 + likePts));
+            addPrestige(gameState, expGain);
+            invitedAll.forEach(h => addAff(h, affGain));
+            if (hostNpc) { addAff(hostNpc, affGain + 2); addPrestige(hostNpc, Math.round(cfg.prestige * 1.2)); }
+            const guestNames = invitedAll.map(h => h.name).slice(0, 6).join('、') + (invitedAll.length > 6 ? '等' : '');
+            const summary = isHost
+                ? `你在${hostLabel}设下${cfg.label}，宴请${guestNames}（共${invitedAll.length}位后妃）。${notes.length ? notes.join('；') + '。' : '宾主尽欢。'}`
+                : `你应邀赴${fullName(hostNpc)}所设${cfg.label}，与${guestNames}同席。${notes.length ? notes.join('；') + '。' : '谈笑甚欢。'}`;
             logToChronicle(`【后妃筵席】${summary}`);
             recordToReplay(summary);
-            showToast(`筵席圆满结束：威望 +${pGain}，同席妃嫔好感 +${cfg.aff}！`);
+            play(bTitle + ' · 筵席结算', [
+                isHost
+                    ? `今日这场${cfg.label}圆满落幕，你共获得了 ${expGain} 点威望，所有赴宴妃嫔好感度增加 ${affGain}！`
+                    : `今日赴${callName(hostNpc)}的${cfg.label}圆满结束，你获得了 ${expGain} 点威望，同席妃嫔好感度增加 ${affGain}。`,
+                notes.length ? `席间纪要：${notes.join('；')}。` : '满座宾主尽欢，宫中皆传佳话。'
+            ], [['回到宫中', () => { autoSave(); }]], { noChronicle: true });
+            showToast(`筵席圆满结束：威望 +${expGain}，赴宴妃嫔好感 +${affGain}！`);
             autoSave();
-        }
-
-        function findRivalPair(pool) {
-            for (let i = 0; i < pool.length; i++) {
-                for (let j = i + 1; j < pool.length; j++) {
-                    if (getRel(pool[i], pool[j]) <= -15) return [pool[i], pool[j]];
-                }
-            }
-            // 若没有显式交恶记录，挑选一位高倾向与一位低位形成摩擦
-            const sorted = [...pool].sort((a, b) => getTendency(b) - getTendency(a));
-            if (sorted.length >= 2 && getTendency(sorted[0]) >= 45) return [sorted[0], sorted[sorted.length - 1]];
-            return null;
-        }
-
-        function runStage(stg) {
-            const guests = ctx.guests.filter(h => !h.isDead);
-            if (!guests.length) { finishPrivateBanquet(); return; }
-
-            // ----- STAGE: READY（迎宾入座） -----
-            if (stg === 'ready') {
-                if (ctx.mode === 'guest') {
-                    const host = ctx.hostNpc;
-                    play(bTitle + ' · 入席', [
-                        `步入${hostLabel}，席间已布置得雅致妥帖，${guests.map(h => h.name).slice(0, 5).join('、')}等姐妹陆续落座。`,
-                        `${fullName(host)}正含笑迎客，你打算如何应对？`
-                    ], [
-                        ['上前与东家寒暄', () => {
-                            addAff(host, 5);
-                            notes.push(`你主动与${host.name}寒暄叙旧`);
-                        }, `你含笑上前同${host.name}寒暄几句，赞她布置用心，${host.name}笑意愈深。（${host.name} 好感 +5）`],
-                        ['欣然入座静候开席', () => {
-                            addAff(host, 2);
-                        }, `你礼数周全地见了礼，随后含笑入座，与身旁姐妹低声闲话。（${host.name} 好感 +2）`],
-                        ['故意姗姗来迟，摆摆架子', () => {
-                            if (getRankIndex(gameState.rank) > getRankIndex(host.rank)) {
-                                addPrestige(gameState, 3); addAff(host, -5);
-                            } else {
-                                addAff(host, -10);
-                            }
-                            notes.push(`你故意迟到片刻才入席`);
-                        }, `你缓步压轴入殿，席间众人目光齐刷刷望来。${host.name}面上笑意微僵，却仍请你上座。（${host.name} 好感下降）`]
-                    ], { noChronicle: true, focus: host.name, image: host.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 东家模式：判定「妃子来迟」或「邀请敌对妃子」
-                const rivalPair = findRivalPair(guests);
-                if (!usedEvents.has('邀请敌对妃子') && rivalPair && getRel(rivalPair[0], rivalPair[1]) <= -15 && Math.random() < 0.5) {
-                    usedEvents.add('邀请敌对妃子');
-                    const [a, b] = rivalPair;
-                    play(bTitle + ' · 暗流初生', [
-                        `宾客陆续落座，${fullName(a)}与${fullName(b)}素来不睦，偏巧同赴此宴，四目相对时俱是面露不愉。`,
-                        `${a.name}冷哼一声别过脸去，${b.name}亦攥紧了帕子。`
-                    ], [
-                        ['宽慰一番，打圆场安排远座', () => {
-                            addAff(a, 4); addAff(b, 4); addRel(a, b, 6); adjustPlayerStat('charisma', 10);
-                            notes.push(`你巧言宽慰了素来不睦的${a.name}与${b.name}`);
-                        }, `你含笑替二人调换了席次，温言打圆场：“今日皆是赏脸来本宫处散心的，且放宽心享宴罢。”二人神色稍霁。（二人好感 +4，魅力 +10）`],
-                        ['视若无睹，权当没看见', () => {
-                            addRel(a, b, -8); adjustPlayerStat('cunning', 10);
-                        }, `你只端茶浅笑，权当未见。席间暗潮汹涌，怕是稍后还有好戏。（心机 +10）`]
-                    ], { noChronicle: true, focus: a.name, image: a.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 妃子来迟事件
-                const lateNpc = pick(guests.filter(h => isHostile(h) || isArrogant(h))) || pick(guests);
-                usedEvents.add('妃子来迟');
-                const lateTone = isHostile(lateNpc)
-                    ? `${fullName(lateNpc)}姗姗来迟，进殿时漫不经心道：“宫里事忙，倒让各位久等了，想必${playerCall()}不会这般小气吧？”`
-                    : isFriendly(lateNpc)
-                    ? `${fullName(lateNpc)}匆匆赶来，连声致歉：“路上耽搁了些时辰，让姐姐和诸位姐妹久候，实在过意不去！”`
-                    : `${fullName(lateNpc)}来得稍晚了些，盈盈行了一礼：“来迟一步，还望${playerCall()}莫怪。”`;
-                play(bTitle + ' · 迎宾入座', [
-                    `${guests.map(h => h.name).slice(0, 6).join('、')}等先后赴约，唯有${lateNpc.name}迟迟未至。片刻后——`,
-                    lateTone
-                ], [
-                    ['打个圆场，请她快快入座', () => {
-                        addAff(lateNpc, 6); addPrestige(gameState, 2);
-                        notes.push(`${lateNpc.name}赴宴来迟，你大度打圆场`);
-                    }, `你含笑起身相迎：“妹妹肯赏脸便极好了，何必拘泥片刻，快请入座。”众人皆赞你气度宽和。（${lateNpc.name} 好感 +6，威望 +2）`],
-                    ['面露不悦，敲打几句', () => {
-                        addAff(lateNpc, -8);
-                        if (getRankIndex(gameState.rank) >= getRankIndex(lateNpc.rank)) addPrestige(gameState, 4);
-                        notes.push(`${lateNpc.name}来迟，你当众敲打了几句`);
-                    }, `你神色微冷：“宫里最重规矩，妹妹下次还是早些动身为好。”${lateNpc.name}脸色微变，悻悻落座。（${lateNpc.name} 好感 -8）`]
-                ], { noChronicle: true, focus: lateNpc.name, image: lateNpc.image, onEnd: () => nextStage() });
-                return;
-            }
-
-            // ----- STAGE: START（开席点心与乐曲） -----
-            if (stg === 'start') {
-                const pair = findRivalPair(guests);
-                if (!usedEvents.has('敌对妃子争执1') && pair && Math.random() < 0.72) {
-                    usedEvents.add('敌对妃子争执1');
-                    const [a, b] = pair.sort((x, y) => getRankIndex(y.rank) - getRankIndex(x.rank));
-                    const bWins = statVal(b, 'cunning') > 500;
-                    play(bTitle + ' · 席间交锋', [
-                        ctx.style === '豪华' ? '太乐坊乐师奏起清雅丝竹，点心茶盏次第呈上。' : '各色精致点心刚一呈上，席间气氛渐热。',
-                        `谁知${fullName(a)}忽将茶盏重重一搁，斜睨着${fullName(b)}冷笑道：“有些人的位份与恩宠，倒叫人瞧不明白是凭什么得来的。”`,
-                        bWins
-                            ? `${b.name}却不慌不忙，唇角含笑反唇相讥，几句话绵里藏针，反倒噎得${a.name}面色铁青、无言以对！`
-                            : `${b.name}闻言脸色一白，低着头攥紧衣袖，竟半晌辩驳不出半句。`
-                    ], [
-                        ['出言劝和，各退一步', () => {
-                            addRel(a, b, 5); addAff(a, 3); addAff(b, 5); adjustPlayerStat('charisma', 10);
-                            notes.push(`${a.name}与${b.name}席间起争执，你出言化解`);
-                        }, `你轻拍案几笑道：“好好的雅集，提那些扫兴的话作甚？来，都尝尝新做的莲子酥。”二人只得顺坡下驴。（魅力 +10）`],
-                        [`开口替${b.name}解围`, () => {
-                            addAff(b, 10); addAff(a, -8); addRel(a, b, -10);
-                            notes.push(`你替${b.name}解围，得罪了${a.name}`);
-                        }, `你温声替${b.name}说了两句公道话。${b.name}感激望来，${a.name}却冷哼一声。（${b.name} 好感 +10，${a.name} 好感 -8）`],
-                        ['端茶看戏，静观其变', () => {
-                            addRel(a, b, -15);
-                            if (bWins) { addPrestige(b, 4); addPrestige(a, -4); } else { addPrestige(a, 4); addPrestige(b, -4); }
-                            adjustPlayerStat('cunning', 12);
-                        }, `你不动声色地啜了口清茶，将二人神态尽收眼底。（心机 +12）`]
-                    ], { noChronicle: true, focus: a.name, image: a.image, onEnd: () => nextStage() });
-                    return;
-                }
-                play(bTitle + ' · 丝竹茶点', [
-                    ctx.style === '豪华'
-                        ? `太乐坊乐师一曲清音毕，宾客纷纷赞叹筵席排场雅致，席间欢声笑语不断。`
-                        : `茶香袅袅，众人品尝着精致点心，夸赞东家款待周到，气氛融融。`
-                ], [['夸奖几句，请进正宴', () => { addPrestige(gameState, 2); nextStage(); }]], { noChronicle: true });
-                return;
-            }
-
-            // ----- STAGE: ING / ING2（正宴佳肴：最丰富事件池） -----
-            if (stg === 'ing' || stg === 'ing2') {
-                // 1) 温馨被嫌弃
-                const picky = ctx.mode === 'host' && ctx.style === '温馨' && !usedEvents.has('温馨被嫌弃')
-                    ? guests.find(h => (isArrogant(h) || (Number(h.favor) || 0) >= 35) && !isFriendly(h))
-                    : null;
-                if (picky && Math.random() < 0.75) {
-                    usedEvents.add('温馨被嫌弃');
-                    const higher = getRankIndex(gameState.rank) >= getRankIndex(picky.rank);
-                    play(bTitle + ' · 嫌弃菜色', [
-                        `正宴菜肴陆续上桌，${fullName(picky)}拿筷子拨了拨碟中清炒时蔬，掩口轻笑：“呀，${playerCall()}设宴怎得如此清淡寒酸？莫不是内务府克扣了份例？”`,
-                        `席间顿时一静，众人目光皆落在你身上。`
-                    ], [
-                        [higher ? '厉声斥责，立住威严' : '不悦反驳，不甘示弱', () => {
-                            addAff(picky, -10); addPrestige(gameState, higher ? 5 : 2);
-                            notes.push(`${picky.name}嫌弃菜肴清淡，你当场回敬`);
-                        }, higher
-                            ? `你放下玉箸，神色冷峻：“奢靡成风绝非六宫之福，妹妹倒该多学学节俭持家。”${picky.name}顿时讪讪收声。（威望 +5，${picky.name} 好感 -10）`
-                            : `你不卑不亢道：“家常小聚贵在心意，若妹妹只图山珍海味，怕是来错地方了。”${picky.name}嗤笑一声，却也未再多言。（威望 +2，${picky.name} 好感 -10）`],
-                        ['温和解释，四两拨千斤', () => {
-                            addAff(picky, 4); adjustPlayerStat('charisma', 10);
-                            notes.push(`${picky.name}挑剔菜色，你温和化解`);
-                        }, `你含笑道：“近日宫中提倡节俭，况且清淡些也养颜，妹妹尝尝这道玉笋汤便知鲜美。”众人纷纷附和。（魅力 +10，${picky.name} 好感 +4）`]
-                    ], { noChronicle: true, focus: picky.name, image: picky.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 2) 怀孕妃子不适
-                const pregGuest = !usedEvents.has('怀孕妃子不适') ? guests.find(h => (Number(h.pregnancy) || 0) > 0) : null;
-                if (pregGuest && Math.random() < 0.65) {
-                    usedEvents.add('怀孕妃子不适');
-                    const actUp = isHostile(pregGuest) || isArrogant(pregGuest);
-                    play(bTitle + ' · 孕妃不适', [
-                        `酒过半巡，身怀有孕的${fullName(pregGuest)}忽蹙眉轻抚小腹。`,
-                        actUp
-                            ? `${pregGuest.name}娇声道：“哎哟，这屋里熏香太冲，熏得臣妾头晕恶心，怕是待不下去了，得先回宫宣太医瞧瞧！”说罢意味深长地瞥了你一眼。`
-                            : `${pregGuest.name}歉然起身：“实在对不住，腹中孩儿闹腾，身子有些乏了，怕要先行告罪离席，莫扫了各位兴致。”`
-                    ], [
-                        ['关切安抚，亲自命人护送并请太医', () => {
-                            addAff(pregGuest, actUp ? 5 : 10); addPrestige(gameState, 4);
-                            notes.push(`席间${pregGuest.name}孕中不适，你妥善派人护送请医`);
-                        }, `你立刻命贴身宫女扶住${pregGuest.name}，又吩咐人去太医院传太医：“皇嗣要紧，妹妹快回去好生歇着。”众人皆赞你妥帖大度。（威望 +4，${pregGuest.name} 好感上升）`],
-                        ['客气送行，继续饮宴', () => {
-                            addAff(pregGuest, actUp ? -4 : 2);
-                        }, `你淡淡颔首：“既如此，妹妹好生回宫歇息便是。”目送她离席后，继续招呼众人。`]
-                    ], { noChronicle: true, focus: pregGuest.name, image: pregGuest.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 3) 敌对妃子主动解怨
-                const hostileGuest = !usedEvents.has('妃子主动解怨') ? guests.find(h => isHostile(h)) : null;
-                if (hostileGuest && Math.random() < 0.55) {
-                    usedEvents.add('妃子主动解怨');
-                    play(bTitle + ' · 借酒解怨', [
-                        `正宴酣畅之际，素来与你有过节的${fullName(hostileGuest)}竟端着酒杯走到你案前。`,
-                        `${hostileGuest.name}神色微敛，举杯道：“从前之事多有误会，今日借着这杯酒，愿与${playerCall()}冰释前嫌，不知可否赏脸？”`
-                    ], [
-                        ['消解旧怨，共饮此杯', () => {
-                            addAff(hostileGuest, 32); hostileGuest.isEnemy = false; addPrestige(gameState, 4);
-                            notes.push(`你与${hostileGuest.name}席间借酒冰释前嫌`);
-                        }, `你含笑举杯一饮而尽：“前尘既散，往后仍是好姐妹。”${hostileGuest.name}松了口气，二人芥蒂大消！（${hostileGuest.name} 好感 +32，威望 +4）`],
-                        ['只当笑话，冷淡婉拒', () => {
-                            addAff(hostileGuest, -8); adjustPlayerStat('cunning', 15);
-                            notes.push(`${hostileGuest.name}主动示好，你冷淡回绝`);
-                        }, `你唇角微弯却未举杯：“妹妹说笑了，有些账，哪是一杯酒就能勾销的？”${hostileGuest.name}面色一僵，只得讪讪退回。（心机 +15，${hostileGuest.name} 好感 -8）`]
-                    ], { noChronicle: true, focus: hostileGuest.name, image: hostileGuest.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 4) 被妃子敬酒
-                const friendlyGuest = !usedEvents.has('被妃子敬酒') ? (guests.find(h => isFriendly(h)) || pick(guests)) : null;
-                if (friendlyGuest && stg === 'ing' && Math.random() < 0.55) {
-                    usedEvents.add('被妃子敬酒');
-                    play(bTitle + ' · 举杯相敬', [
-                        `${fullName(friendlyGuest)}盈盈起身，双手举杯向你笑道：“今日蒙${ctx.mode === 'host' ? '姐姐盛情款待' : '有缘同席'}，妹妹敬您一杯，祝姐姐花容永驻、圣眷绵长！”`
-                    ], [
-                        ['欣然共饮，回赞几句', () => {
-                            addAff(friendlyGuest, 8); addPrestige(gameState, 2);
-                        }, `你笑着与${friendlyGuest.name}碰杯共饮，又夸赞她今日气色绝佳，席间其乐融融。（${friendlyGuest.name} 好感 +8，威望 +2）`],
-                        ['以茶代酒，温言致谢', () => {
-                            addAff(friendlyGuest, 4); adjustPlayerStat('health', 10);
-                        }, `你笑道：“近日须得顾着身子，便以茶代酒谢过妹妹美意。”（${friendlyGuest.name} 好感 +4，体质 +10）`]
-                    ], { noChronicle: true, focus: friendlyGuest.name, image: friendlyGuest.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 5) 玩家主动互动（向妃子敬酒 / 主动找交恶妃子解怨 / 招呼众人）
-                const targetToast = pick(guests.filter(h => !isHostile(h))) || guests[0];
-                const targetFix = guests.find(h => isHostile(h));
-                const choices = [
-                    [`向${targetToast.name}敬酒叙旧`, () => {
-                        addAff(targetToast, 8); adjustPlayerStat('charisma', 10);
-                        notes.push(`你主动向${targetToast.name}敬酒`);
-                    }, `你举杯走至${fullName(targetToast)}席前，与她浅酌叙话，二人情谊愈发深厚。（${targetToast.name} 好感 +8，魅力 +10）`]
-                ];
-                if (targetFix && !usedEvents.has('主角主动解怨')) {
-                    usedEvents.add('主角主动解怨');
-                    choices.push([`主动找${targetFix.name}巧言解怨`, () => {
-                        const ok = playerStat('cunning') + 120 >= statVal(targetFix, 'cunning');
-                        if (ok) { addAff(targetFix, 28); targetFix.isEnemy = false; notes.push(`你巧言化解了与${targetFix.name}的旧怨`); }
-                        else { addAff(targetFix, 6); }
-                    }, playerStat('cunning') + 120 >= statVal(targetFix, 'cunning')
-                        ? `你借敬酒之机温言点破昔日误会，言辞恳切又不失分寸。${targetFix.name}沉默片刻，终是举杯同饮，旧怨顿消！（${targetFix.name} 好感 +28）`
-                        : `你主动递出橄榄枝，${targetFix.name}虽未当场冰释，态度却也缓和了几分。（${targetFix.name} 好感 +6）`]);
-                }
-                choices.push(['举杯招呼满座宾客', () => {
-                    guests.forEach(h => addAff(h, 2)); addPrestige(gameState, 3);
-                }, `你举杯邀满座同饮，佳肴美酒相映成趣，席间欢声不断。（威望 +3，全场好感 +2）`]);
-
-                play(bTitle + ' · 正宴佳肴', [
-                    `一道道御膳珍馐端上玉案，酒香四溢，正是席间走动交际的好时候。`
-                ], choices, { noChronicle: true, onEnd: () => nextStage() });
-                return;
-            }
-
-            // ----- STAGE: END（消食果品：请求提拔 / 暗示提拔） -----
-            if (stg === 'end') {
-                // 玩家位高（贵妃及以上或比某宾客高两级以上）：低位妃请求提拔
-                const myIdx = getRankIndex(gameState.rank);
-                const askNpc = !usedEvents.has('妃子请求提拔')
-                    ? guests.find(h => getRankIndex(h.rank) <= myIdx - 2 && !isHostile(h) && getRankIndex(h.rank) >= 1)
-                    : null;
-                if (myIdx >= 6 && askNpc && Math.random() < 0.7) {
-                    usedEvents.add('妃子请求提拔');
-                    play(bTitle + ' · 暗示求晋', [
-                        `撤去酒菜、换上消食瓜果后，${fullName(askNpc)}借着奉茶的工夫凑近低语：“嫔妾入宫至今兢兢业业，却迟迟未得寸进，素闻${playerCall()}在皇上面前最说得上话，还望娘娘垂怜提携一二……”`
-                    ], [
-                        ['应下此事，日后在御前美言提拔', () => {
-                            const newRank = promoteOneRankNpc(askNpc);
-                            addAff(askNpc, 25); addPrestige(gameState, 5);
-                            notes.push(`你应允提携${askNpc.name}${newRank ? '，助其晋为' + newRank : ''}`);
-                        }, `你温声拍了拍她的手：“妹妹既这般上进，本宫自会在皇上面前替你美言几句。”不久后宫中便传出她晋位的好消息！（${askNpc.name} 好感 +25，威望 +5）`],
-                        ['淡淡敲打，令其安分守己', () => {
-                            addAff(askNpc, -10); addPrestige(gameState, 4);
-                            notes.push(`${askNpc.name}席间讨封，被你淡淡敲打`);
-                        }, `你神色微沉：“位份乃是天恩，岂可私下讨要？妹妹还是好生做好本分罢。”${askNpc.name}顿时惶恐告罪。（威望 +4，${askNpc.name} 好感 -10）`]
-                    ], { noChronicle: true, focus: askNpc.name, image: askNpc.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                // 玩家位份尚低时，若席间有高位主位/皇后（尤其受邀模式）：主角可主动暗示求提拔
-                const patron = !usedEvents.has('主角请求提拔')
-                    ? (ctx.hostNpc && getRankIndex(ctx.hostNpc.rank) >= myIdx + 2 ? ctx.hostNpc : guests.find(h => getRankIndex(h.rank) >= Math.max(6, myIdx + 2) && !isHostile(h)))
-                    : null;
-                if (patron && myIdx < RANK_TABLE.length - 2) {
-                    usedEvents.add('主角请求提拔');
-                    play(bTitle + ' · 席末闲谈', [
-                        `正宴将毕，宫女撤去残羹、奉上冰镇瓜果与清茶。`,
-                        `${fullName(patron)}正独自品茗，神色舒展，似乎心情颇佳。`
-                    ], [
-                        [`借机向${patron.name}暗示求提携`, () => {
-                            const chance = 0.25 + ((Number(patron.affection) || 0) / 140) + (playerStat('cunning') / 2500) + (ctx.style === '豪华' ? 0.15 : 0);
-                            if ((Number(patron.affection) || 0) >= 35 && Math.random() < chance) {
-                                const nr = promotePlayerOneRank();
-                                addAff(patron, 5);
-                                notes.push(`你席间恳请${patron.name}提携，成功晋为${nr || '新位份'}`);
-                                showToast(nr ? `🎉 ${patron.name}替你在御前美言，你晋封为【${nr}】！` : `${patron.name}对你赞许有加！`);
-                            } else {
-                                addAff(patron, -6);
-                                notes.push(`你向${patron.name}暗示求提携，被她婉言敲打`);
-                            }
-                        }, (Number(patron.affection) || 0) >= 35
-                            ? `你言语恳切、进退有度，${patron.name}微微颔首：“你倒是个懂事的，若有机会，本宫自会替你留意。”`
-                            : `${patron.name}闻言放下茶盏，淡淡一笑：“妹妹如今尚浅，莫要心急，须知欲速则不达。”`],
-                        ['只谈风月，不多唐突', () => {
-                            addAff(patron, 4);
-                        }, `你只陪着${patron.name}聊了些赏花品茗的闲趣，她对你印象颇佳。（${patron.name} 好感 +4）`]
-                    ], { noChronicle: true, focus: patron.name, image: patron.image, onEnd: () => nextStage() });
-                    return;
-                }
-
-                play(bTitle + ' · 消食品果', [
-                    `撤去酒馔，换上时令鲜果与消食清茶，众姐妹三两围坐说笑，好不惬意。`
-                ], [['谈笑片刻', () => nextStage()]], { noChronicle: true });
-                return;
-            }
-
-            // ----- STAGE: AFTER（散席送客 / 告辞） -----
-            if (stg === 'after') {
-                if (ctx.mode === 'host') {
-                    play(bTitle + ' · 散席送客', [
-                        `日影渐斜，筵席已近尾声，众妃嫔纷纷起身向你告辞。`
-                    ], [
-                        ['亲自送到殿门，热情送客', () => {
-                            guests.forEach(h => addAff(h, 2)); addPrestige(gameState, 2);
-                        }, `你笑吟吟将众人一直送到殿门阶下，众姐妹皆称赞你周全有礼。（威望 +2，全员好感额外 +2）`],
-                        ['礼数送别，结束筵席', () => {}, `你命宫人代为相送，待人影散尽，方才坐下歇息。`]
-                    ], { noChronicle: true, onEnd: () => nextStage() });
-                } else {
-                    const host = ctx.hostNpc;
-                    play(bTitle + ' · 散席告辞', [
-                        `日影渐斜，筵席将散，宾客们陆续向${fullName(host)}告辞。`
-                    ], [
-                        ['谢其盛情款待后告辞', () => { addAff(host, 4); }, `你盈盈行礼谢过${host.name}款待，${host.name}含笑送你出门。（${host.name} 好感 +4）`],
-                        ['淡淡致意，径自离开', () => { addAff(host, -2); }, `你略一颔首，便带着贴身宫女径自回了寝宫。`]
-                    ], { noChronicle: true, focus: host.name, image: host.image, onEnd: () => nextStage() });
-                }
-            }
         }
 
         nextStage();
@@ -9938,7 +10204,7 @@ parseAndDisplayAI = function (text) {
         const [m1] = getMaids();
         const queen = getQueen();
         const queenCall = queen ? callName(queen) : '皇后';
-        const harem = aliveHarem().filter(h => h !== queen);
+        const harem = aliveHarem().filter(h => h !== queen && !isNoIntrigue(h));
         const highNpcs = [...harem].sort((a, b) => getRankIndex(b.rank) - getRankIndex(a.rank));
         const lowNpcs = [...harem].sort((a, b) => getRankIndex(a.rank) - getRankIndex(b.rank));
         const bg = String(gameState.playerBg || '');
@@ -10339,6 +10605,7 @@ parseAndDisplayAI = function (text) {
     const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const pick = arr => (arr && arr.length) ? arr[Math.floor(Math.random() * arr.length)] : null;
     const aliveHarem = () => (gameState.harem || []).filter(h => h && !h.isDead && !isNpcInColdPalace(h) && !/庶人|已故|病逝/.test(h.rank || ''));
+    const isNoIntrigue = h => !!(h && h.name === '朴敏珠');
     const fullName = h => h ? `${h.title || ''}${h.rank || ''} ${h.name}`.trim() : '';
     const callName = h => h ? `${h.title || ''}${h.rank || h.name}` : '';
     const playerCall = () => `${gameState.title || ''}${(!gameState.rank || gameState.rank === '待定') ? '小主' : gameState.rank}`;
@@ -10895,32 +11162,13 @@ parseAndDisplayAI = function (text) {
     function queueNpcNightNews(luckyNpc) {
         const rnd = ensureRnd();
         if (!luckyNpc || luckyNpc.isDead) return;
-        const r = Math.random();
-        const wind = gameState.empPersonality === '风流';
-        // 1. 临幸宫女上位（风流帝王概率翻倍）
-        if (r < (wind ? 0.11 : 0.05) && aliveHarem().length < 24) {
-            rnd.pendingNews = { type: 'maid_favored', npcName: luckyNpc.name };
-            return;
-        }
-        // 2. 侍寝美言（交好妃子）
-        if (isFriendly(luckyNpc) && Math.random() < 0.28) {
-            rnd.pendingNews = { type: 'praise_player', npcName: luckyNpc.name };
-            return;
-        }
-        // 3. 侍寝抹黑（敌对妃子）
-        if (isHostile(luckyNpc) && Math.random() < 0.28) {
-            rnd.pendingNews = { type: 'slander_player', npcName: luckyNpc.name };
-            return;
-        }
-        // 4. 留宿圣宸宫（高宠爱妃子）
-        if ((Number(luckyNpc.favor) || 0) >= 48 && Math.random() < 0.20) {
-            rnd.pendingNews = { type: 'stay_emperor_palace', npcName: luckyNpc.name };
-            return;
-        }
-        // 5. 触怒龙颜禁足（低宠爱或娇纵妃子）
-        if (((Number(luckyNpc.favor) || 0) <= 30 || /娇纵|嚣张/.test(luckyNpc.personality || '')) && Math.random() < 0.14) {
-            rnd.pendingNews = { type: 'angered_emperor', npcName: luckyNpc.name };
-        }
+        const plain = isNoIntrigue(luckyNpc), r = Math.random();
+        const set = type => { rnd.pendingNews = { type, npcName: luckyNpc.name }; };
+        if (!plain && r < (gameState.empPersonality === '风流' ? 0.11 : 0.05) && aliveHarem().length < 24) return set('maid_favored');
+        if (!plain && isFriendly(luckyNpc) && Math.random() < 0.5) return set('praise_player');
+        if (!plain && isHostile(luckyNpc) && Math.random() < 0.5) return set('slander_player');
+        if (!plain && ((Number(luckyNpc.favor) || 0) <= 30 || /娇纵|嚣张/.test(luckyNpc.personality || '')) && Math.random() < 0.25) return set('angered_emperor');
+        set('stay_emperor_palace'); // 其余情况就是得宠
     }
 
     function resolvePendingNightNews() {
@@ -10931,6 +11179,9 @@ parseAndDisplayAI = function (text) {
         const npc = findNpcByName(news.npcName);
         if (!npc || npc.isDead) return false;
         const [m1] = getMaids();
+        const who = `${npc.title || ''}${npc.rank}${npc.name}`;
+        const short = `${npc.title || npc.name.charAt(0)}${npc.rank}`;
+        const during = (Number(npc.pregnancy) || 0) > 0 ? '' : '侍寝时';
 
         if (news.type === 'maid_favored') {
             const newGirl = createMaidConcubine(npc);
@@ -10951,11 +11202,11 @@ parseAndDisplayAI = function (text) {
             addPrestige(gameState, 3);
             logToChronicle(`【枕边美言】${fullName(npc)}侍寝时在皇上面前盛赞${gameState.playerName}贤淑，令圣宠大增。`);
             play('💐 枕边美言', [
-                `${m1.name}笑逐颜开地进来禀报：“主子，宫里传出来好消息！昨夜${callName(npc)}侍寝时，在皇上面前好生夸赞了您一番呢！”`,
-                `${m1.name}：“皇上听罢频频颔首，直夸您温婉贤淑，今早还念叨着要多照拂咱们宫里。”（圣宠 +${gain}，威望 +3）`
+                `${m1.name}：“主子，奴婢听说${who}${during}在皇上面前替您美言了几句……”`,
+                `${m1.name}：“皇上听了很是高兴呢。”（圣宠 +${gain}，威望 +3）`
             ], [
                 ['改日定要备礼谢过她', () => { addAff(npc, 5); autoSave(); }],
-                ['嗯，我知道了', () => { autoSave(); }]
+                ['知道了。', () => { autoSave(); }]
             ], { focus: npc, noChronicle: true });
             return true;
         }
@@ -10965,8 +11216,8 @@ parseAndDisplayAI = function (text) {
             addPlayerFav(-loss);
             logToChronicle(`【枕边谗言】${fullName(npc)}侍寝时暗中编排${gameState.playerName}，致使圣宠微损。`);
             play('🐍 枕边谗言', [
-                `${m1.name}神色愤懑地走进来：“主子！奴婢刚打听到，昨夜${callName(npc)}侍寝时，竟在皇上面前暗戳戳说了您不少坏话！”`,
-                `${m1.name}：“皇上虽未当场发作，但听着似乎有几分信了……”（圣宠 -${loss}）`
+                `${m1.name}：“主子，奴婢听说${who}${during}在皇上面前抹黑了您……”`,
+                `${m1.name}：“皇上似乎很不高兴。”（圣宠 -${loss}）`
             ], [
                 ['暗暗记下这笔账', () => { addAff(npc, -12); adjustPlayerStat('cunning', 5); autoSave(); }, '你眸色转冷，将这笔账牢牢刻在心头。（心机 +5，好感 -12）'],
                 ['清者自清，何必自乱阵脚', () => { adjustPlayerStat('luck', 5); autoSave(); }, '你深吸一口气，稳住心神，不与小人一时置气。（福源 +5）']
@@ -10979,7 +11230,7 @@ parseAndDisplayAI = function (text) {
             addPrestige(npc, 5);
             logToChronicle(`【圣眷正浓】${fullName(npc)}昨夜获准留宿圣宸宫，宠冠一时。`);
             play('🏮 恩宠留宿 · 圣宸宫', [
-                `${m1.name}轻声禀报：“主子，昨夜${callName(npc)}侍寝后，皇上竟破例准她留宿圣宸宫直到今早才起驾回宫，满宫都在议论她如今圣眷正浓呢。”`
+                `${m1.name}：“主子，奴婢听说昨日皇上临幸${who}时龙颜大悦，特别赏赐了${short}留宿圣宸宫呢。”`
             ], [
                 ['知道了', () => { autoSave(); }]
             ], { focus: npc, noChronicle: true });
@@ -10991,8 +11242,7 @@ parseAndDisplayAI = function (text) {
             addNpcTag(npc, '禁足', 3, '侍寝失仪触怒龙颜，禁足一月');
             logToChronicle(`【触怒龙颜】${fullName(npc)}昨夜侍寝言语失仪触怒皇上，罚禁足一月。`);
             play('⚡ 侍寝失仪 · 触怒龙颜', [
-                `${m1.name}匆匆进来回话：“主子，昨夜${callName(npc)}侍寝时不知说了什么不中听的话，惹得皇上龙颜大怒，半夜便将她赶回了宫里！”`,
-                `${m1.name}：“今早旨意已下，罚她禁足一月抄写经书反省呢。”`
+                `${m1.name}：“主子，奴婢听说${who}在侍寝时触怒了龙颜，这会儿已经被送回寝宫禁足了。”`
             ], makeReactionChoices(npc, 'bad_for_npc'), { focus: npc, noChronicle: true });
             return true;
         }
@@ -11013,8 +11263,8 @@ parseAndDisplayAI = function (text) {
                 playFirstShiqinScene(gameState.startMode === 'nilang', nightEventText);
                 return true;
             }
-            // 小概率（约10%）被高宠/高倾向别妃截胡
-            const candidates = aliveHarem().filter(h => !hasNpcTag(h, '禁足') && !hasNpcTag(h, '失心成疯') && ((Number(h.favor) || 0) >= 35 || getTendency(h) >= 45));
+            // 小概率（约10%）被高宠/高倾向别妃截胡（朴敏珠绝不参与宫斗截胡）
+            const candidates = aliveHarem().filter(h => !isNoIntrigue(h) && h.rank !== '皇后' && !hasNpcTag(h, '禁足') && !hasNpcTag(h, '失心成疯') && ((Number(h.favor) || 0) >= 35 || getTendency(h) >= 45));
             if (candidates.length > 0 && (Number(gameState.pregnancy) || 0) === 0 && Math.random() < 0.10) {
                 const thief = pick(candidates);
                 triggerPlayerNightStolen(thief);
@@ -11026,13 +11276,14 @@ parseAndDisplayAI = function (text) {
         // NPC 被翻牌：检查皇上径直闯入玩家寝居 / NPC互截 / 侍寝次日传闻队列
         if (chosen && chosen.kind === 'npc' && chosen.npc) {
             const luckyNpc = chosen.npc;
+            if (isNoIntrigue(luckyNpc)) return false;
             // ~12% 概率皇上心烦直接闯入玩家寝居（需玩家有一定圣宠）
             if ((Number(gameState.favor) || 0) >= 22 && (Number(gameState.pregnancy) || 0) === 0 && Math.random() < 0.12) {
                 triggerEmperorBargesIntoBedroom(luckyNpc);
                 return true;
             }
             // ~8% 概率 NPC 之间互相截胡（次日吃瓜）
-            const others = aliveHarem().filter(h => h !== luckyNpc && !hasNpcTag(h, '禁足'));
+            const others = aliveHarem().filter(h => h !== luckyNpc && !isNoIntrigue(h) && h.rank !== '皇后' && !hasNpcTag(h, '禁足'));
             if (others.length >= 1 && Math.random() < 0.08) {
                 const winner = pick(others);
                 rnd.nightDrama = { type: 'npc_stole_npc', targetName: luckyNpc.name, winnerName: winner.name };
@@ -11054,7 +11305,7 @@ parseAndDisplayAI = function (text) {
                 const outdoorNight = ['御花园白天1', '御花园夜晚', '太液池', '沁芳亭', '廊桥', '掖庭'].includes(loc);
                 if (gameState.dayStep === 'night' && outdoorNight && rnd.tonightSummoned && !rnd.nightOutsideChecked && !rnd.nightDrama && screen && !screen.classList.contains('story-playing')) {
                     const origNpc = findNpcByName(rnd.tonightSummoned);
-                    if (origNpc && !origNpc.isDead && Math.random() < 0.25) {
+                    if (origNpc && !origNpc.isDead && !isNoIntrigue(origNpc) && Math.random() < 0.25) {
                         triggerEmperorOutsideEncounter(origNpc);
                     }
                 }
@@ -11073,8 +11324,8 @@ parseAndDisplayAI = function (text) {
         const queen = getQueen();
         const [m1] = getMaids();
 
-        // 1. 废后事件（极罕见：NPC皇后极度失宠且威望过低或背负疑罪/禁足）
-        if (queen && !isPlayerQueen() && (Number(queen.favor) || 0) <= 5 && ((Number(queen.prestige) || 0) < 300 || hasNpcTag(queen, '禁足') || hasNpcTag(queen, '疑罪未名')) && Math.random() < 0.18) {
+        // 1. 废后事件（极罕见：NPC皇后极度失宠且威望过低或背负疑罪/禁足；朴敏珠绝不参与宫斗被废）
+        if (queen && !isNoIntrigue(queen) && !isPlayerQueen() && (Number(queen.favor) || 0) <= 5 && ((Number(queen.prestige) || 0) < 300 || hasNpcTag(queen, '禁足') || hasNpcTag(queen, '疑罪未名')) && Math.random() < 0.18) {
             rnd.lastCoronationCheck = tm;
             const qName = queen.name;
             queen.rank = '庶人';
@@ -11136,8 +11387,8 @@ parseAndDisplayAI = function (text) {
             }
         }
 
-        // 情况 A：玩家已持协理六宫之权，但与敌对皇后交恶且失宠 → 皇后剥夺协理
-        if (gameState.xieli === 'player' && queen && isHostile(queen) && (Number(gameState.favor) || 0) < 40 && Math.random() < 0.25) {
+        // 情况 A：玩家已持协理六宫之权，但与敌对皇后交恶且失宠 → 皇后剥夺协理（朴敏珠绝不参与宫斗）
+        if (gameState.xieli === 'player' && queen && !isNoIntrigue(queen) && isHostile(queen) && (Number(gameState.favor) || 0) < 40 && Math.random() < 0.25) {
             rnd.lastXieliMonth = tm;
             gameState.xieli = '';
             addPrestige(gameState, -12);
@@ -11155,7 +11406,7 @@ parseAndDisplayAI = function (text) {
         // 情况 B：玩家是皇后，且暂无协理 → 皇上/太后欲指派某高位妃嫔协理，来问皇后意见（可同意/反对/仍然反对）
         if (isPlayerQueen() && !gameState.xieli && Math.random() < 0.16) {
             const cand = aliveHarem()
-                .filter(h => getRankIndex(h.rank) >= getRankIndex('嫔') && !hasNpcTag(h, '禁足') && !hasNpcTag(h, '失心成疯'))
+                .filter(h => !isNoIntrigue(h) && getRankIndex(h.rank) >= getRankIndex('嫔') && !hasNpcTag(h, '禁足') && !hasNpcTag(h, '失心成疯'))
                 .sort((a, b) => (Number(b.favor) || 0) - (Number(a.favor) || 0))[0];
             if (!cand) return false;
             rnd.lastXieliMonth = tm;
@@ -11521,7 +11772,7 @@ parseAndDisplayAI = function (text) {
 
         // 1. 体质极低的怀孕 NPC 意外小产（对应 不幸小产 / 不幸小产_随机）
         if (tm - rnd.lastMiscarryMonth >= 5) {
-            const weakPreg = aliveHarem().find(h => (Number(h.pregnancy) || 0) >= 2 && (Number(h.pregnancy) || 0) <= 7 && statVal(h, 'health') < 320);
+            const weakPreg = aliveHarem().find(h => !isNoIntrigue(h) && (Number(h.pregnancy) || 0) >= 2 && (Number(h.pregnancy) || 0) <= 7 && statVal(h, 'health') < 320);
             if (weakPreg && Math.random() < 0.16) {
                 rnd.lastMiscarryMonth = tm;
                 weakPreg.pregnancy = 0;
@@ -11539,14 +11790,14 @@ parseAndDisplayAI = function (text) {
 
         // 2. NPC 压力爆发：性情大变 / 失心疯（对应 压力满了 / 有人疯了）
         if (tm - rnd.lastPressureMonth >= 6) {
-            // 失宠且有宿敌的妃嫔自然累积少许心理压力
+            // 失宠且有宿敌的妃嫔自然累积少许心理压力（朴敏珠不参与）
             aliveHarem().forEach(h => {
-                if (h.rank === '皇后') return;
+                if (h.rank === '皇后' || isNoIntrigue(h)) return;
                 if (typeof h.pressure !== 'number') h.pressure = rand(15, 45);
                 if ((Number(h.favor) || 0) <= 15 || hasNpcTag(h, '禁足')) h.pressure = Math.min(100, h.pressure + rand(4, 10));
                 else if ((Number(h.favor) || 0) >= 55) h.pressure = Math.max(0, h.pressure - 6);
             });
-            const stressed = aliveHarem().find(h => h.rank !== '皇后' && !hasNpcTag(h, '失心成疯') && (Number(h.pressure) || 0) >= 88);
+            const stressed = aliveHarem().find(h => h.rank !== '皇后' && !isNoIntrigue(h) && !hasNpcTag(h, '失心成疯') && (Number(h.pressure) || 0) >= 88);
             if (stressed && Math.random() < 0.30) {
                 rnd.lastPressureMonth = tm;
                 if (Math.random() < 0.42) {
@@ -11642,6 +11893,7 @@ parseAndDisplayAI = function (text) {
     const npcCunning = h => Number(h && h.stats && h.stats.cunning) || 400;
     const callName = h => h ? `${h.title || ''}${h.rank || ''}${h.name ? ' ' + h.name : ''}`.trim() : '';
     const findNpc = name => (gameState.harem || []).find(h => h && h.name === name) || null;
+    const isNoIntrigue = h => !!(h && h.name === '朴敏珠');
     const playerRankBonus = () => Math.max(0, Math.min(6, getRankIndex(gameState.rank) - 1));
     const hasPureTag = h => !!(h && Array.isArray(h.tags) && h.tags.some(t => t && t.name === '至真至浊'));
     const play = (title, lines, choices, opts) => {
@@ -11664,11 +11916,11 @@ parseAndDisplayAI = function (text) {
         return clamp(0.50 + (myCunning() - npcCunning(h)) / 2200 + playerRankBonus() * 0.03, 0.25, 0.92);
     }
 
-    // 参考 makeyaoyan.txt zy_1：筛选与我交好且与目标交恶（或与我极要好愿相助）的合谋妃子
+    // 参考 makeyaoyan.txt zy_1：筛选与我交好且与目标交恶（或与我极要好愿相助）的合谋妃子（绝不含朴敏珠）
     function getEligibleAllies(target) {
         if (!target) return [];
         return (gameState.harem || []).filter(h => {
-            if (!h || h === target || h.isDead || isNpcInColdPalace(h) || h.rank === '皇后') return false;
+            if (!h || h === target || h.isDead || isNoIntrigue(h) || isNpcInColdPalace(h) || h.rank === '皇后') return false;
             if (hasNpcTag(h, '禁足') || hasNpcTag(h, '失心成疯')) return false;
             const myAff = Number(h.affection) || 0;
             if (h.isEnemy || myAff < 15) return false;
@@ -11706,7 +11958,7 @@ parseAndDisplayAI = function (text) {
     // ---------- 收买内应宫女 ----------
     window.bribeMoleForTarget = function (idx) {
         const h = gameState.harem && gameState.harem[idx];
-        if (!h || h.isDead) return;
+        if (!h || h.isDead || isNoIntrigue(h)) return;
         const moles = getMolesFor(h.name);
         if (moles.length >= 3) { showToast(`你在 ${h.name} 宫中已安插了 3 名内应，足以行事。`); return; }
         const cost = getBribeCost(h);
@@ -11745,7 +11997,7 @@ parseAndDisplayAI = function (text) {
     window.startPoisonPlot = function (poisonId, immediate) {
         const h = gameState.harem && gameState.harem[currentIntrigueTarget];
         const d = ITEM_CATALOG[poisonId];
-        if (!h || h.isDead || !d || !d.poison) return;
+        if (!h || h.isDead || isNoIntrigue(h) || !d || !d.poison) return;
         const st = ensureIntrigueState();
         if (!immediate && st.activePlots.some(p => p.type === 'poison')) {
             showToast('你手中已有一桩正在筹谋的下毒案，请先推进收网或撤案后再另起新局。');
@@ -11785,7 +12037,7 @@ parseAndDisplayAI = function (text) {
     window.startRumorPlot = function (modeKey, immediate) {
         const m = RUMOR_MODES[modeKey];
         const h = gameState.harem && gameState.harem[currentIntrigueTarget];
-        if (!m || !h || h.isDead) return;
+        if (!m || !h || h.isDead || isNoIntrigue(h)) return;
         const st = ensureIntrigueState();
         if (!immediate && st.activePlots.some(p => p.type === 'rumor')) {
             showToast('你手中已有一桩正在造势的造谣案，请先推波助澜或引爆后再另起新局。');
@@ -12266,6 +12518,35 @@ parseAndDisplayAI = function (text) {
             }
         }
         if (typeof prevMorning === 'function') prevMorning();
+    };
+})();
+</script>
+<script>
+// ===== 圣宸宫与御书房是同一处；住处由游戏定，不让 AI 每次都挑清芷轩 =====
+(function () {
+    const one = l => l === '御书房' ? '皇帝寝宫' : l;
+    // 圣宸宫两张图：白天是理政的书房，夜里（含侍寝）是寝宫
+    const study = bgMap['皇帝寝宫'], bed = 'https://i.postimg.cc/yNb10rXt/huang-di-qin-gong-bai-tian-ban-ben.jpg';
+    Object.defineProperty(bgMap, '皇帝寝宫', { enumerable: true, configurable: true,
+        get: () => (gameState.timeSlot === 3 || gameState.dayStep === 'night' || gameState.dayStep === 'locked') ? bed : study });
+    const enter = enterLocation;
+    enterLocation = function (loc) { arguments[0] = one(loc); return enter.apply(this, arguments); };
+    const scene = setNightScene;
+    setNightScene = function (loc) { arguments[0] = one(loc); return scene.apply(this, arguments); };
+    const parse = parseAndDisplayAI;
+    parseAndDisplayAI = function (text) {
+        arguments[0] = String(text).replace(/(\[背景\s*[：:]\s*)(御书房|圣宸宫)/g, '$1皇帝寝宫');
+        return parse.apply(this, arguments);
+    };
+    const prompt = buildSystemPrompt;
+    buildSystemPrompt = function () {
+        let extra = '\n【地点】圣宸宫和御书房是同一处，一律称圣宸宫。';
+        if (!gameState.myPalace && window.inferPalace) window.inferPalace();
+        if (!gameState.myPalace) {
+            if (!CONCUBINE_PALACES.includes(gameState.palaceOffer)) gameState.palaceOffer = CONCUBINE_PALACES[Math.floor(Math.random() * CONCUBINE_PALACES.length)];
+            extra += `若本次要给玩家赐居，赐的是${gameState.palaceOffer}，并写 [赐居: ${gameState.palaceOffer}]。`;
+        }
+        return prompt.apply(this, arguments) + extra;
     };
 })();
 </script>
